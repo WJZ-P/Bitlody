@@ -1,0 +1,77 @@
+{
+  "title": "Bitlody · 能和 AI 一起動手的編曲軟體",
+  "description": "Windows 和 macOS 上的數位音訊工作站。介面裡能做的事，AI 都能透過同一套介面做到；它改過的地方看得見、聽得到，也能復原。",
+  "skip": "跳到內文",
+  "nav": { "look": "介面", "ai": "和 AI 一起", "download": "下載", "language": "語言" },
+  "hero": {
+    "title": "<span>能和 AI 一起動手的</span><span>編曲軟體</span>",
+    "lead": "你寫前半段，它接後半段。它改過的地方看得見、聽得到，也能復原。",
+    "download": "下載",
+    "download_windows": "下載 Windows 版",
+    "download_macos": "下載 macOS 版",
+    "source": "查看原始碼",
+    "note": "免費下載。支援 Windows 10 / 11 和 Apple 晶片的 Mac。"
+  },
+  "rows": { "kick": "大鼓", "snare": "小鼓", "hat": "腳踏鈸", "bass": "貝斯", "lead": "主音" },
+  "demo": {
+    "play": "播放", "stop": "停止",
+    "hint": "點亮格子，聽聽看",
+    "grid": "步進格，五列十六步",
+    "cell": "{row}，第 {step} 步",
+    "ask": "讓 AI 改一改",
+    "busy": "鼓再忙一點", "tune": "寫一段旋律", "calm": "安靜一點",
+    "idle": "網頁上的回答是預先寫好的，軟體裡由你連接的 AI 來寫。",
+    "offered": "提案：加 {added} 個，減 {removed} 個。現在聽到的是改完的樣子。",
+    "same": "已經是這樣了，換一個要求試試。",
+    "accepted": "已接受。整次修改只需復原一步。",
+    "rejected": "已放棄，什麼都沒有變。",
+    "undone": "已復原。",
+    "accept": "接受", "reject": "放棄", "undo": "復原"
+  },
+  "look": {
+    "title": "從第一個音符到混音",
+    "roll": "編曲與鋼琴捲軸", "steps": "步進格", "mixer": "混音台", "devices": "裝置鏈",
+    "roll_text": "上面排片段、畫自動化，下面寫音符。面板之間的縫都能拖曳。",
+    "steps_text": "按住左右拖可以連續點亮，上下拖調力度；每一步還有機率和連擊。",
+    "mixer_text": "傳送、側鏈、群組和響度表都在同一個畫面，外掛從插槽直接開啟。",
+    "devices_text": "樂器和效果器從左到右串成一條鏈，波形和包絡直接用滑鼠畫。"
+  },
+  "ai": {
+    "title": "AI 也有一雙能碰到專案的手",
+    "lead": "它能讀懂整首歌，寫音符、換音色、畫自動化、調混音，還能用響度和頻段數據檢查自己寫的東西。",
+    "undo": "<b>一輪對話只需復原一步。</b>也可以只撤掉它的修改，保留你後來的工作。",
+    "offer": "<b>拿不準的先給提案。</b>先看預覽，先聽前後對比，再決定要不要。",
+    "lock": "<b>鎖定的音軌它碰不了。</b>",
+    "local": "<b>連線只開在本機，並且需要權杖。</b>不用時可以關掉。",
+    "panel_title": "在軟體裡說",
+    "panel": "選取一段音樂，在右側的 AI 面板裡直接講你想要什麼。可以用這台電腦上的 Claude Code，也可以填自己的金鑰，或者連接本機模型。",
+    "tools_title": "從你常用的 AI 工具裡說",
+    "tools": "支援 Claude Code、Claude Desktop、Codex、Gemini CLI、Cursor 和 VS Code。在設定裡複製連線指令，或者在終端機裡執行：",
+    "copy": "複製", "copied": "已複製",
+    "script_title": "自己寫腳本",
+    "script": "同一套指令也能從命令列、HTTP 和 MCP 呼叫，用 <code>bitlody-cli list</code> 列出全部。"
+  },
+  "parts": {
+    "title": "不裝外掛，也能做完一首歌",
+    "instruments": "七件樂器", "instruments_text": "晶片合成器、FM 合成器、複音合成器、鼓機、取樣器、SoundFont 播放器和撥弦。",
+    "effects": "效果器", "effects_text": "等化、壓縮、殘響、延遲、失真、調變、節奏閘門，還有琶音、和弦、音階等音符效果。",
+    "plugins": "外掛", "plugins_text": "載入 VST3，Mac 上還有 Audio Unit。掃描放在獨立的程序裡，外掛當機不會帶走專案。",
+    "keyboard": "MIDI 鍵盤", "keyboard_text": "插上就能彈，旋鈕和推桿可以綁到任何參數。沒有鍵盤，用電腦鍵盤也能彈。",
+    "record": "錄音和匯出", "record_text": "錄音，匯出 WAV、FLAC、OGG，混音或分軌，附上響度和峰值報告。",
+    "light": "輕", "light_text": "每個控制項都有停留和按下的動畫；畫面不動的時候，不占顯示卡。"
+  },
+  "download": {
+    "title": "下載",
+    "lead": "每次更新後自動編譯、測試和打包。",
+    "nightly": "最新自動編譯版，{date}。每次更新後自動編譯、測試和打包。",
+    "version": "正式版 {version}，{date}。",
+    "windows": "Windows 10 或 11，64 位元。",
+    "installer": "安裝程式", "portable": "免安裝壓縮檔",
+    "windows_hint": "安裝檔還沒有簽章。出現「Windows 已保護您的電腦」時，點「其他資訊」，再點「仍要執行」。",
+    "macos": "macOS 12 以上，Apple 晶片。",
+    "dmg": "下載 .dmg",
+    "macos_hint": "安裝檔還沒有簽章。第一次開啟被擋下後，到「系統設定 → 隱私權與安全性」裡點「強制打開」。",
+    "language": "軟體介面目前有簡體中文和英文，第一次啟動時跟隨系統語言。"
+  },
+  "foot": { "readme": "說明", "guide": "使用手冊（簡體）", "releases": "全部版本", "issues": "回報問題", "parts": "第三方元件" }
+}

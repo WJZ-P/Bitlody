@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#252e35">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="{{site}}img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{site}}{{folder}}">
+{{alternates}}
+<link rel="icon" href="{{root}}img/icon-32.png">
+<link rel="apple-touch-icon" href="{{root}}img/icon-180.png">
+{{redirect}}
+{{fonts}}
+<link rel="stylesheet" href="{{root}}style.css?{{version}}">
+</head>
+<body data-shots="{{shots}}">
+<a class="skip" href="#main">{{skip}}</a>
+<header class="top">
+  <a class="brand" href="./"><img src="{{root}}img/icon-180.png" width="32" height="32" alt="">Bitlody</a>
+  <nav>
+    <a href="#look">{{nav.look}}</a>
+    <a href="#ai">{{nav.ai}}</a>
+    <a href="#download">{{nav.download}}</a>
+    <a href="{{repo}}">GitHub</a>
+  </nav>
+  <label class="language"><span class="hidden">{{nav.language}}</span><select id="language">{{languages}}</select></label>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="pitch">
+      <h1>{{hero.title}}</h1>
+      <p class="lead">{{hero.lead}}</p>
+      <p class="actions">
+        <a class="button main" data-download="main" href="#download">{{hero.download}}</a>
+        <a class="button" href="{{repo}}">{{hero.source}}</a>
+      </p>
+      <p class="quiet">{{hero.note}}</p>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="cat" id="cat" aria-hidden="true"></div>
+      <div class="bar">
+        <button class="play" id="play" type="button" aria-pressed="false" aria-label="{{demo.play}}"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="is-play" d="M5 3.2v9.6c0 .6.6.9 1.1.6l7-4.8c.4-.3.4-.9 0-1.2l-7-4.8C5.6 2.3 5 2.6 5 3.2z"/><path class="is-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+        <span class="lcd"><b id="step">1.1</b> 112 BPM</span>
+        <span class="hint">{{demo.hint}}</span>
+      </div>
+      <div class="grid" id="grid" role="group" aria-label="{{demo.grid}}"></div>
+      <div class="ask">
+        <span class="who">{{demo.ask}}</span>
+        <div class="chips">
+          <button type="button" data-idea="busy">{{demo.busy}}</button>
+          <button type="button" data-idea="tune">{{demo.tune}}</button>
+          <button type="button" data-idea="calm">{{demo.calm}}</button>
+        </div>
+      </div>
+      <div class="offer" id="offer" aria-live="polite">
+        <span id="said">{{demo.idle}}</span>
+        <span class="answer" hidden><button type="button" id="accept" class="yes">{{demo.accept}}</button><button type="button" id="reject">{{demo.reject}}</button></span>
+        <span class="after" hidden><button type="button" id="undo">{{demo.undo}}</button></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="look" id="look">
+    <h2>{{look.title}}</h2>
+    <div class="tabs" role="tablist" aria-label="{{look.title}}">
+      <button role="tab" id="tab-roll" aria-controls="shot" aria-selected="true" data-shot="roll">{{look.roll}}</button>
+      <button role="tab" id="tab-steps" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="steps">{{look.steps}}</button>
+      <button role="tab" id="tab-mixer" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="mixer">{{look.mixer}}</button>
+      <button role="tab" id="tab-devices" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="devices">{{look.devices}}</button>
+    </div>
+    <figure id="shot" role="tabpanel" aria-labelledby="tab-roll">
+      <a id="shot-link" href="{{root}}img/roll-{{shots}}.webp"><img id="shot-image" width="1920" height="1080" alt="{{look.roll_text}}"
+        srcset="{{root}}img/roll-{{shots}}-small.webp 960w, {{root}}img/roll-{{shots}}.webp 1920w" sizes="(max-width: 1240px) 94vw, 1180px" src="{{root}}img/roll-{{shots}}.webp"></a>
+      <figcaption id="shot-text">{{look.roll_text}}</figcaption>
+    </figure>
+  </section>
+
+  <section class="ai" id="ai">
+    <div>
+      <h2>{{ai.title}}</h2>
+      <p class="lead">{{ai.lead}}</p>
+      <ul class="promises">
+        <li>{{ai.undo}}</li>
+        <li>{{ai.offer}}</li>
+        <li>{{ai.lock}}</li>
+        <li>{{ai.local}}</li>
+      </ul>
+    </div>
+    <div class="ways">
+      <h3>{{ai.panel_title}}</h3>
+      <p>{{ai.panel}}</p>
+      <h3>{{ai.tools_title}}</h3>
+      <p>{{ai.tools}}</p>
+      <p class="command"><code id="command">bitlody-cli setup claude --write</code><button type="button" id="copy" data-done="{{ai.copied}}">{{ai.copy}}</button></p>
+      <h3>{{ai.script_title}}</h3>
+      <p>{{ai.script}}</p>
+    </div>
+  </section>
+
+  <section class="parts" id="parts">
+    <h2>{{parts.title}}</h2>
+    <dl class="tracks">
+      <div style="--c:#e4cd80;--from:0;--len:9"><dt>{{parts.instruments}}</dt><dd>{{parts.instruments_text}}</dd></div>
+      <div style="--c:#95d19b;--from:2;--len:9"><dt>{{parts.effects}}</dt><dd>{{parts.effects_text}}</dd></div>
+      <div style="--c:#7dc6da;--from:0;--len:8"><dt>{{parts.plugins}}</dt><dd>{{parts.plugins_text}}</dd></div>
+      <div style="--c:#9da5eb;--from:3;--len:9"><dt>{{parts.keyboard}}</dt><dd>{{parts.keyboard_text}}</dd></div>
+      <div style="--c:#d699d9;--from:1;--len:9"><dt>{{parts.record}}</dt><dd>{{parts.record_text}}</dd></div>
+      <div style="--c:#e99a8b;--from:4;--len:8"><dt>{{parts.light}}</dt><dd>{{parts.light_text}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="download" id="download">
+    <h2>{{download.title}}</h2>
+    <p class="quiet" id="build" data-nightly="{{download.nightly}}" data-version="{{download.version}}">{{download.lead}}</p>
+    <div class="systems">
+      <div>
+        <h3>Windows</h3>
+        <p>{{download.windows}}</p>
+        <p class="actions"><a class="button main" data-download="Bitlody-windows-x64-setup.exe" href="{{repo}}/releases/download/nightly/Bitlody-windows-x64-setup.exe">{{download.installer}}</a><a class="button" data-download="Bitlody-windows-x64.zip" href="{{repo}}/releases/download/nightly/Bitlody-windows-x64.zip">{{download.portable}}</a></p>
+        <p class="quiet">{{download.windows_hint}}</p>
+      </div>
+      <div>
+        <h3>macOS</h3>
+        <p>{{download.macos}}</p>
+        <p class="actions"><a class="button main" data-download="Bitlody-macos-arm64.dmg" href="{{repo}}/releases/download/nightly/Bitlody-macos-arm64.dmg">{{download.dmg}}</a></p>
+        <p class="quiet">{{download.macos_hint}}</p>
+      </div>
+    </div>
+    <p class="quiet">{{download.language}}</p>
+  </section>
+</main>
+
+<footer>
+  <a href="{{readme}}">{{foot.readme}}</a>
+  <a href="{{repo}}/blob/main/docs/USER_GUIDE.md">{{foot.guide}}</a>
+  <a href="{{repo}}/releases">{{foot.releases}}</a>
+  <a href="{{repo}}/issues">{{foot.issues}}</a>
+  <a href="{{repo}}/blob/main/third_party/README.md">{{foot.parts}}</a>
+</footer>
+<script type="application/json" id="words">{{words}}</script>
+<script src="{{root}}app.js?{{version}}" defer></script>
+</body>
+</html>

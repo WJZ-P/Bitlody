@@ -1,0 +1,77 @@
+{
+  "title": "Bitlody · A music studio you share with an AI",
+  "description": "A digital audio workstation for Windows and macOS. Whatever you can do in the window, an AI can do through the same commands, and you can see, hear and undo each of its changes.",
+  "skip": "Skip to the content",
+  "nav": { "look": "Interface", "ai": "Working with AI", "download": "Download", "language": "Language" },
+  "hero": {
+    "title": "<span>A music studio</span> <span>you share with an AI</span>",
+    "lead": "Write the first half and let it answer with the second. You can see, hear and undo everything it changes.",
+    "download": "Download",
+    "download_windows": "Download for Windows",
+    "download_macos": "Download for macOS",
+    "source": "View the source",
+    "note": "Free to download, for Windows 10 / 11 and Macs with Apple silicon."
+  },
+  "rows": { "kick": "Kick", "snare": "Snare", "hat": "Hi-hat", "bass": "Bass", "lead": "Lead" },
+  "demo": {
+    "play": "Play", "stop": "Stop",
+    "hint": "Light up some steps and listen",
+    "grid": "Step grid, five rows of sixteen steps",
+    "cell": "{row}, step {step}",
+    "ask": "Ask the AI for a change",
+    "busy": "Busier drums", "tune": "Write a melody", "calm": "Calm it down",
+    "idle": "On this page the answers are prepared. In the app, the AI you connect writes them.",
+    "offered": "Proposal: {added} added, {removed} removed. You are hearing the new version.",
+    "same": "It already sounds like that. Try another one.",
+    "accepted": "Accepted. The whole change is a single undo step.",
+    "rejected": "Discarded. Nothing has changed.",
+    "undone": "Undone.",
+    "accept": "Accept", "reject": "Discard", "undo": "Undo"
+  },
+  "look": {
+    "title": "From the first note to the mix",
+    "roll": "Arrangement and piano roll", "steps": "Step grid", "mixer": "Mixer", "devices": "Devices",
+    "roll_text": "Arrange clips and draw automation above, write notes below. Every gap between panels can be dragged.",
+    "steps_text": "Drag sideways to light up a run of steps, up and down for velocity. Each step also has a chance and a ratchet.",
+    "mixer_text": "Sends, sidechains, groups and loudness on one screen. Plug-ins open straight from their slot.",
+    "devices_text": "Instruments and effects form a chain from left to right. Draw waveforms and envelopes with the mouse."
+  },
+  "ai": {
+    "title": "The AI gets its hands on the project too",
+    "lead": "It reads the whole song, writes notes, picks sounds, draws automation and mixes. Then it checks its own work with loudness and spectrum measurements.",
+    "undo": "<b>One request is one undo step.</b> You can also take back only its changes and keep what you did afterwards.",
+    "offer": "<b>Unsure changes arrive as proposals.</b> Look at the preview, compare before and after, then decide.",
+    "lock": "<b>It cannot touch locked tracks.</b>",
+    "local": "<b>The interface only listens on your computer and asks for a token.</b> You can switch it off.",
+    "panel_title": "Ask inside the app",
+    "panel": "Select a passage and say what you want in the AI panel. Use Claude Code on this computer, your own API key, or a local model.",
+    "tools_title": "Ask from the AI tool you already use",
+    "tools": "Works with Claude Code, Claude Desktop, Codex, Gemini CLI, Cursor and VS Code. Copy the command from the settings, or run this in a terminal:",
+    "copy": "Copy", "copied": "Copied",
+    "script_title": "Write a script",
+    "script": "The same commands are available from the command line, HTTP and MCP. <code>bitlody-cli list</code> shows them all."
+  },
+  "parts": {
+    "title": "Finish a song without a single plug-in",
+    "instruments": "Seven instruments", "instruments_text": "Chip synth, FM synth, poly synth, drum machine, sampler, SoundFont player and plucked strings.",
+    "effects": "Effects", "effects_text": "EQ, compressor, reverb, delay, saturation, modulation and a rhythm gate, plus note effects such as arpeggios, chords and scales.",
+    "plugins": "Plug-ins", "plugins_text": "Loads VST3, and Audio Units on the Mac. Scanning runs in its own process, so a crashing plug-in does not take your song with it.",
+    "keyboard": "MIDI keyboards", "keyboard_text": "Plug one in and play. Knobs and faders can control any parameter. Without one, the computer keyboard plays notes too.",
+    "record": "Recording and export", "record_text": "Record audio, then export WAV, FLAC or OGG as a mix or as stems, with a loudness and peak report.",
+    "light": "Light", "light_text": "Every control reacts when you point at it and press it. When nothing moves, the graphics card rests."
+  },
+  "download": {
+    "title": "Download",
+    "lead": "Built, tested and packaged automatically after every update.",
+    "nightly": "Latest automatic build, {date}. Built, tested and packaged after every update.",
+    "version": "Version {version}, {date}.",
+    "windows": "Windows 10 or 11, 64-bit.",
+    "installer": "Installer", "portable": "Portable .zip",
+    "windows_hint": "The packages are not signed yet. If “Windows protected your PC” appears, choose “More info”, then “Run anyway”.",
+    "macos": "macOS 12 or later, Apple silicon.",
+    "dmg": "Download .dmg",
+    "macos_hint": "The package is not signed yet. After macOS blocks the first start, open System Settings → Privacy & Security and choose “Open Anyway”.",
+    "language": "The app speaks English and Simplified Chinese, and follows your system the first time it starts."
+  },
+  "foot": { "readme": "Read me", "guide": "User guide (Chinese)", "releases": "All versions", "issues": "Report a problem", "parts": "Third-party components" }
+}
