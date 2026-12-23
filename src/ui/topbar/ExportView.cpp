@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
 #include <string_view>
 #include <utility>
 
@@ -20,6 +21,7 @@ namespace fonts = gfx::fonts;
 namespace {
 
 constexpr int kGap = 16, kControl = 26, kCaption = 15;
+constexpr int kAround = 134;                             // title, buttons and margins of the dialog
 constexpr double kLookEvery = 1.0;                       // seconds, whether the file exists
 
 constexpr std::array<int, 3> kDepths{16, 24, 32};
@@ -67,10 +69,10 @@ std::string filesText(const UiContext& ui, const ExportResult& r) {
     return r.files.size() == 1 ? first : first + ui.tr(" and ", " 等 ") + std::to_string(r.files.size() - (ui.chinese ? 0 : 1)) + ui.tr(" more", " 个文件");
 }
 
-// The two errors that happen in real life in the language of the interface; the others come as they are.
+// The two errors that happen in real life, short and in the language of the interface; the others come as they are.
 std::string errorText(const UiContext& ui, const Error& e) {
-    if (ui.chinese && e.code == "out_of_memory") return "内存不够。请缩短范围、降低采样率，或者不导出分轨。";
-    if (ui.chinese && e.code == "write_failed") return "写不进这个文件夹。请检查权限和磁盘空间，或者换一个文件夹。";
+    if (e.code == "out_of_memory") return ui.tr("There is not enough memory. Take a shorter part, a lower sample rate, or no tracks besides the mix.", "内存不够。请缩短范围、降低采样率，或者不导出分轨。");
+    if (e.code == "write_failed") return ui.tr("This folder cannot be written to. Check its permissions and the space on the disk, or choose another one.", "写不进这个文件夹。请检查权限和磁盘空间，或者换一个文件夹。");
     return e.hint.empty() ? e.message : e.message + " " + e.hint;
 }
 
@@ -142,7 +144,8 @@ ExportView::ExportView(UiContext& context, ExportPage page, ExportSystem system)
       depth_(context, {}), rate_(context, rateOptions(), 1),
       files_(context, {{"mix", {}, {"One mix", "一个混音"}, {}, {}}, {"stems", {}, {"Mix + tracks", "混音 + 分轨"}, {"The mix, and a file for every track", "混音，再加每条轨道一个文件"}, {}}}), ring_(context, {"Ring out", "留尾音"}),
       tail_(context, ParamSpec::linear("tail", "At most", "最长", 0.5, 60.0, 8.0, "s")), level_(context, levelOptions()),
-      tracks_(context, {{"all", {}, {"All tracks", "全部轨道"}, {}, {}}}), swing_(context, {"With the swing", "带上摇摆"}), name_(std::make_unique<NameField>(context)), path_(context, {}, "folder-open"), note_(context), replace_(context, {"Replace it", "覆盖它"}), strip_(context) {
+      tracks_(context, {{"all", {}, {"All tracks", "全部轨道"}, {}, {}}}), swing_(context, {"With the swing", "带上摇摆"}), name_(std::make_unique<NameField>(context)), path_(context, {}, "folder-open"), note_(context), replace_(context, {"Replace it", "覆盖它"}), strip_(context),
+      low_(context.overlay != nullptr && context.overlay->getHeight() < kHeight + kAround) {
     id = "export";
     setWantsKeyboardFocus(true);                         // so that Return arrives here
     if (!system_.reveal) system_.reveal = [](const juce::File& file) { file.revealToUser(); };
@@ -208,7 +211,7 @@ ExportView::ExportView(UiContext& context, ExportPage page, ExportSystem system)
         addAndMakeVisible(*v);
     ring_.setOn(ringSong_);
     updateRanges();
-    setSize(kWidth, kHeight);
+    setSize(kWidth, low_ ? kHeight - kPicture - 8 : kHeight);
     setFolder(folder_);
     chinese_ = ui.chinese;
     optionChanged();
@@ -375,7 +378,7 @@ void ExportView::remember() const {
 
 // ------------------------------------------------------------------------------------------- texts
 void ExportView::updateNote() {
-    const auto quoted = [this](const juce::File& f) { return ui.tr("\"", "“") + fromJuce(f.getFileName()) + ui.tr("\"", "”"); };
+    const auto inQuotes = [this](const juce::File& f) { return ui.tr("\"", "“") + fromJuce(f.getFileName()) + ui.tr("\"", "”"); };
     bool asksToReplace = false;
     std::vector<std::string> lines;
     std::string icon = "info";
@@ -396,7 +399,7 @@ void ExportView::updateNote() {
         tint = &Theme::warn;
     } else if (taken_ != juce::File()) {
         asksToReplace = true;
-        lines.push_back(replace_.isOn() ? quoted(taken_) + ui.tr(" will be replaced.", " 会被覆盖。") : quoted(taken_) + ui.tr(" exists already. The new one will be ", " 已经存在，新文件会叫 ") + quoted(cmd::unusedFile(taken_)) + ui.tr(".", "。"));
+        lines.push_back(replace_.isOn() ? inQuotes(taken_) + ui.tr(" will be replaced.", " 会被覆盖。") : inQuotes(taken_) + ui.tr(" exists already. The new one will be ", " 已经存在，新文件会叫 ") + inQuotes(cmd::unusedFile(taken_)) + ui.tr(".", "。"));
         icon = "warning-circle";
         tint = &Theme::warn;
     } else if (isMidi()) {
@@ -556,7 +559,7 @@ void ExportView::failed(const std::string& message) {
     strip_.main.setIcon({});
     strip_.main.setEnabled(true);
     strip_.main.look = Button::Look::primary;
-    strip_.show(ExportStrip::State::failed, ui.tr("That did not work", "没有成功"), message);
+    strip_.show(ExportStrip::State::failed, ui.tr("That did not work", "没有成功"), ui.tr("No file was written.", "没有写入文件。"));
     note_.set({message}, "warning.fill", &Theme::danger);
     replace_.setVisible(false);
     requestFrame();
@@ -577,9 +580,10 @@ void ExportView::resized() {
     tabs_.setBounds(0, y, std::min(w, tabs_.idealWidth()), 28);
     y += 28 + 10;
     // MIDI has fewer choices. The picture gets their room and shows the notes.
-    const int picture = midi ? 78 + 8 + 42 + 14 + kCaption + kControl - 2 : 78;
-    picture_.setBounds(0, y, w, picture);
-    y += 78 + 8;
+    const int picture = low_ ? 0 : kPicture + 8;
+    picture_.setBounds(0, y, w, midi ? picture + 42 + 14 + kCaption + kControl - 2 : kPicture);
+    picture_.setVisible(midi || !low_);
+    y += picture;
     range_.setBounds(0, y, w, 42);
     y += 42 + 14 + kCaption;
     format_.setBounds(0, y, column, kControl);

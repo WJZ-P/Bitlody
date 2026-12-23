@@ -57,6 +57,7 @@ private:
     void updateTexts();                                      // language, keys and what undo would do
     void songChanged(const DocumentChange& change);
     void swapPositions();
+    void openHistory();
     bool showsEditor() const;
     void toggleDock(bool mixer);
     void toggle(bool EditorState::*what);

@@ -4,6 +4,9 @@
 #include "ui/topbar/History.h"
 #include "ui/topbar/Pickers.h"
 
+#include <cmath>
+#include <utility>
+
 using namespace bitlody;
 using namespace bitlody::testing;
 using Catch::Approx;
@@ -200,6 +203,24 @@ TEST_CASE("the history shows who did what and jumps to any step") {
     r.ui.chinese = false;
     CHECK(whenText(r.ui, 1000.0, 1010.0) == "just now");
     CHECK(whenText(r.ui, 1000.0, 1000.0 + 60.0 * 5) == "5 min ago");
+}
+
+TEST_CASE("the history opens in a window of any width") {
+    for (const int width : {1720, 1300, 1100, 960, 700}) {
+        INFO(width);
+        Rig r(width);
+        r.addTrack("Lead");
+        r.bar->menus().onHistory();
+        r.frames(20);
+        CHECK(r.shows("history"));
+        r.key("esc");
+        r.settle();
+        CHECK_FALSE(r.shows("history"));
+        if (!r.shows("topbar.undo")) continue;
+        r.rightClick("topbar.undo");
+        r.frames(20);
+        CHECK(r.shows("history"));
+    }
 }
 
 TEST_CASE("the hint line explains what the pointer is over") {

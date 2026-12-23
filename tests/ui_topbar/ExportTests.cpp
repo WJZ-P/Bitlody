@@ -321,6 +321,22 @@ TEST_CASE("the dialog: ranges, and what it remembers") {
     CHECK(dynamic_cast<Switch&>(*r.find("export.ring")).isOn());
 }
 
+TEST_CASE("the dialog: everything can be reached in a low window") {
+    for (const int height : {1000, 640, 540, 480}) {
+        for (const ExportPage page : {ExportPage::audio, ExportPage::midi}) {
+            INFO(height);
+            Rig r(1100, height);
+            Dialog d;
+            r.addTrack("Lead");
+            d.open(r, page);
+            CHECK(r.where("export.page").y > 0.0f);
+            CHECK(r.where("export.start").bottom() < static_cast<float>(height));
+            CHECK(r.where("dialog.0").bottom() < static_cast<float>(height));
+            CHECK(r.shows("export.picture") == (height >= 640 || page == ExportPage::midi));
+        }
+    }
+}
+
 TEST_CASE("the dialog: another folder") {
     Rig r;
     Dialog d;

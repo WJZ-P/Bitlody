@@ -19,7 +19,7 @@ namespace bitlody::ui::topbar {
 
 class ExportView final : public View {
 public:
-    static constexpr int kWidth = 564, kHeight = 426;
+    static constexpr int kWidth = 564, kHeight = 426, kPicture = 78;
     ExportView(UiContext& context, ExportPage page, ExportSystem system);
     ~ExportView() override;
 
@@ -89,6 +89,7 @@ private:
     std::uint64_t revision_ = 0;
     double began_ = 0.0, untilLook_ = 0.0;
     bool chinese_ = false;
+    const bool low_;                            // the window has no room for the picture
     bool ringSong_ = true, ringPart_ = false;   // the song rings out, a loop is cut so that it repeats cleanly
 };
 

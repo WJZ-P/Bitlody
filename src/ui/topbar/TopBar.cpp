@@ -71,8 +71,8 @@ TopBar::TopBar(UiContext& context)
     };
     undo_.onClick = [u] { u->run("edit_undo"); };
     redo_.onClick = [u] { u->run("edit_redo"); };
-    history_.onClick = [this] { showHistory(ui, history_, history_.area()); };
-    undo_.onMenu = redo_.onMenu = [this](float, float) { showHistory(ui, history_, history_.area()); };
+    history_.onClick = [this] { openHistory(); };
+    undo_.onMenu = redo_.onMenu = [this](float, float) { openHistory(); };
     menus_.onHistory = history_.onClick;
     menus_.onExportMidi = [u] { showExportDialog(*u, ExportPage::midi); };
     stop_.onClick = [u] { u->run("transport_stop"); };
@@ -434,6 +434,12 @@ void TopBar::swapPositions() {
     position_.setClock(clock);
     clock_.setClock(!clock);
     ui.session.settings().set(kClockFirst, clock);
+}
+
+// Below its own button. In a narrow window that has gone, and a popup does not outlive the view it belongs to.
+void TopBar::openHistory() {
+    View& owner = history_.isVisible() ? static_cast<View&>(history_) : undo_.isVisible() ? static_cast<View&>(undo_) : menus_;
+    showHistory(ui, owner, owner.area());
 }
 
 void TopBar::clearSolo() {

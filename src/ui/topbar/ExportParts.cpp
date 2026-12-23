@@ -345,7 +345,7 @@ void ExportStrip::show(State state, std::string title, std::string detail) {
     title_ = std::move(title);
     detail_ = std::move(detail);
     bar_.setVisible(state == State::running);
-    again.setVisible(state == State::done || state == State::failed);
+    again.setVisible(state == State::done);                     // after a failure the main button tries again
     resized();
     requestFrame();
 }

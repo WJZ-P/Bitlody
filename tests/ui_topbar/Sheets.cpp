@@ -194,6 +194,20 @@ TEST_CASE("pictures: the export dialog when things are not simple", "[.sheet]") 
     s.r.key("enter");
     REQUIRE(s.r.waitUntil([&] { return strip.state() != ExportStrip::State::running; }));
     s.r.frames(60);
+    s.save("export-level");
+    s.r.key("esc");
+    s.r.settle();
+
+    // Far too loud, and nobody asked for another level.
+    s.edit("Louder", Actor::user(), [](Project& p) {
+        for (auto& t : p.tracks) t.edit().volumeDb = 12.0;
+    });
+    settings.set("export.level", "as_is");
+    showExportDialog(s.r.ui, ExportPage::audio, {{}, [](const juce::File&) {}});
+    s.r.frames(40);
+    s.r.key("enter");
+    REQUIRE(s.r.waitUntil([&] { return dynamic_cast<ExportStrip&>(*s.r.find("export.status")).state() == ExportStrip::State::done; }));
+    s.r.frames(60);
     s.save("export-warning");
     s.r.key("esc");
     s.r.settle();
@@ -210,7 +224,7 @@ TEST_CASE("pictures: the export dialog when things are not simple", "[.sheet]") 
     folder.deleteFile();
 }
 
-TEST_CASE("pictures: typing, hovering and the performance", "[.sheet]") {
+TEST_CASE("pictures: values being typed and pointed at", "[.sheet]") {
     Studio s;
     s.r.addTrack("Lead");
     s.r.click("display.tempo", {}, 2);

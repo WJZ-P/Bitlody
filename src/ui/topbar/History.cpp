@@ -20,6 +20,14 @@ namespace {
 constexpr int kWidth = 340, kHeader = 36, kFooter = 24, kMostRows = 12;
 constexpr float kRow = 25.0f;
 
+// What a command has done is kept under the English title of the command; gestures use the language of the window.
+std::string stepText(UiContext& ui, const std::string& label) {
+    if (ui.chinese)
+        for (const auto& command : ui.session.commands().all())
+            if (command->title == label && !command->titleZh.empty()) return command->titleZh;
+    return label;
+}
+
 class HistoryView final : public View {
 public:
     explicit HistoryView(UiContext& context)
@@ -97,7 +105,7 @@ private:
         if (step.place >= history.size()) return;
         const HistoryEntry& entry = history[step.place];
         const bool undone = step.place >= ui.doc().historyPosition(), ai = entry.actor.isAi();
-        row.text = entry.label;
+        row.text = stepText(ui, entry.label);
         row.icon = undone ? "arrow-clockwise" : ai ? "sparkle" : entry.actor.kind == Actor::Kind::system ? "gear-six" : "user";
         if (ai) row.iconTint = Tint(&Theme::ai);
         row.dim = undone;
@@ -122,12 +130,12 @@ void showHistory(UiContext& ui, View& owner, RectF anchor) {
 
 std::string undoLabel(UiContext& ui) {
     const Document& d = ui.doc();
-    return d.canUndo() ? d.history()[d.historyPosition() - 1].label : std::string();
+    return d.canUndo() ? stepText(ui, d.history()[d.historyPosition() - 1].label) : std::string();
 }
 
 std::string redoLabel(UiContext& ui) {
     const Document& d = ui.doc();
-    return d.canRedo() ? d.history()[d.historyPosition()].label : std::string();
+    return d.canRedo() ? stepText(ui, d.history()[d.historyPosition()].label) : std::string();
 }
 
 std::string whenText(const UiContext& ui, double time, double now) {

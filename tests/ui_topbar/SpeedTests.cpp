@@ -6,6 +6,7 @@
 #include "ui/song/DragItems.h"
 
 #include <algorithm>
+#include <utility>
 
 using namespace bitlody;
 using namespace bitlody::testing;

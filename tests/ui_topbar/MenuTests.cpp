@@ -4,6 +4,7 @@
 #include "ui/overlay/Shortcuts.h"
 
 #include <set>
+#include <utility>
 
 using namespace bitlody;
 using namespace bitlody::testing;

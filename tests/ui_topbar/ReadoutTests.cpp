@@ -3,6 +3,8 @@
 
 #include "core/Edit.h"
 
+#include <cmath>
+
 using namespace bitlody;
 using namespace bitlody::testing;
 using Catch::Approx;
