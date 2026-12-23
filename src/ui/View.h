@@ -38,16 +38,17 @@ public:
     float slideX = 0.0f, slideY = 0.0f, opacity = 1.0f;
 
     // ---- Helpers
+    // (MSVC does not compare a SafePointer with a const View*, hence getComponent.)
     void requestFrame() noexcept { ui.requestFrame(); }
     RectF area() const noexcept { return {0, 0, static_cast<float>(getWidth()), static_cast<float>(getHeight())}; }
     RectF areaIn(const juce::Component& ancestor) const;       // own bounds in the coordinates of an ancestor
-    bool isHovered() const noexcept { return ui.hovered == this; }                    // the pointer is directly over this view
-    bool isHoveredWithin() const { return ui.hovered != nullptr && (ui.hovered == this || isParentOf(ui.hovered)); }
-    bool isPressed() const noexcept { return ui.pressed == this; }                    // holds the mouse button since it went down here
+    bool isHovered() const noexcept { return ui.hovered.getComponent() == this; }                    // the pointer is directly over this view
+    bool isHoveredWithin() const { return ui.hovered != nullptr && (ui.hovered.getComponent() == this || isParentOf(ui.hovered)); }
+    bool isPressed() const noexcept { return ui.pressed.getComponent() == this; }                    // holds the mouse button since it went down here
     // Keyboard focus. Unhandled keys travel up through the parents to the main view.
     void takeFocus();
     void dropFocus();
-    bool hasFocus() const noexcept { return ui.focused == this; }
+    bool hasFocus() const noexcept { return ui.focused.getComponent() == this; }
     const Theme& theme() const noexcept { return *ui.theme; }
 
     // Input arrives through the usual JUCE virtuals (mouseDown, mouseDrag, mouseWheelMove, keyPressed...).

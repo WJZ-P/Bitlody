@@ -3,6 +3,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <limits>
 #include <string>
 
 using namespace bitlody;
@@ -25,7 +26,7 @@ TEST_CASE("numbers are written without the help of the locale") {
     CHECK(decimal(-2.76, 1) == "-2.8");
     CHECK(decimal(-0.04, 1) == "0.0");                      // no "-0.0"
     CHECK(decimal(9.999, 2) == "10.00");
-    CHECK(decimal(1.0 / 0.0, 1) == "?");
+    CHECK(decimal(std::numeric_limits<double>::infinity(), 1) == "?");
     CHECK(std::string(ShortText().number(7, 2).view()) == "07");
     CHECK(std::string(ShortText().number(-3).view()) == "-3");
     CHECK(std::string(ShortText(std::string(60, 'x')).view()).size() == 48);
