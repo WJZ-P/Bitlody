@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - { name: windows-x64, os: windows-latest, preset: windows-ninja }
-          - { name: macos-arm64, os: macos-latest, preset: macos }
+          - { name: macos-arm64, os: macos-15, preset: macos }           # macos-latest often finds no free machine
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
