@@ -1,6 +1,7 @@
 #include "ui/overlay/Search.h"
 
 #include "gfx/Text.h"
+#include "gfx/Words.h"
 #include "ui/overlay/Pinyin.h"
 
 #include <juce_core/juce_core.h>
@@ -8,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <utility>
 
 namespace bitlody::ui {
 
@@ -76,7 +78,22 @@ SearchText::SearchText(std::string_view utf8) {
         if (start || !in) ++word;
         units_.push_back({lower(c), start, word});
         before = c;
+        if (isChinese(c) && chinese_.empty()) chinese_ = utf8;
     }
+}
+
+float SearchText::match(std::u32string_view term, std::vector<bool>* used) const {
+    const float found = matchUnits(term, used);
+    if (found > 0.0f || chinese_.empty() || std::none_of(term.begin(), term.end(), isChinese)) return found;
+    std::vector<bool> marks;
+    const float other = SearchText(gfx::WordTable::traditional().convert(chinese_)).matchUnits(term, used ? &marks : nullptr);
+    if (used && other > 0.0f) *used = std::move(marks);
+    return other;
+}
+
+bool SearchText::beginsWith(std::u32string_view typed) const {
+    if (unitsBeginWith(typed)) return true;
+    return !chinese_.empty() && std::any_of(typed.begin(), typed.end(), isChinese) && SearchText(gfx::WordTable::traditional().convert(chinese_)).unitsBeginWith(typed);
 }
 
 // Calls visit(n, penalty) for every way in which this character can stand for the next n characters of a term.
@@ -92,7 +109,7 @@ void SearchText::forEachReading(const Unit& unit, std::u32string_view rest, Visi
     }
 }
 
-float SearchText::match(std::u32string_view term, std::vector<bool>* used) const {
+float SearchText::matchUnits(std::u32string_view term, std::vector<bool>* used) const {
     const std::size_t n = term.size(), m = units_.size();
     if (used) used->assign(m, false);
     if (n == 0 || m == 0 || n > kLongestTerm) return 0.0f;
@@ -136,7 +153,7 @@ float SearchText::match(std::u32string_view term, std::vector<bool>* used) const
     return each * (0.8f + 0.2f * static_cast<float>(covered) / static_cast<float>(m));     // of two equal matches the shorter text is meant
 }
 
-bool SearchText::beginsWith(std::u32string_view typed) const {
+bool SearchText::unitsBeginWith(std::u32string_view typed) const {
     if (typed.empty() || typed.size() > kLongestTerm) return false;
     // reached[i]: the first i characters stand for everything from the word's start up to the unit being looked at.
     for (std::size_t from = 0; from < units_.size(); ++from) {

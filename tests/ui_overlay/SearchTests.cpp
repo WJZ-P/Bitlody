@@ -65,6 +65,20 @@ TEST_CASE("Chinese names are found by characters, pinyin and initials", "[overla
     CHECK(match("MIDI 导入", "daoru") > 0.0f);
 }
 
+TEST_CASE("Simplified texts are found by what they are in Traditional characters", "[overlay][search]") {
+    CHECK(match("导出音频", "匯出") > 0.0f);
+    CHECK(match("混响", "殘響") > 0.0f);
+    CHECK(match("快捷键", "快速鍵") > 0.0f);
+    CHECK(match("三角贝斯", "貝斯") > 0.0f);
+    CHECK(match("导出音频", "導入") == 0.0f);
+    CHECK(match("Export", "匯出") == 0.0f);
+    CHECK(marks("整理内存", "記憶體") == "..xxx");       // of the text on the screen: 整理記憶體
+    CHECK(marks("三角贝斯", "貝斯") == "..xx");
+    CHECK(marks("三角贝斯", "贝斯") == "..xx");
+    CHECK(beginsWithTyped("打开歌曲", "開"));
+    CHECK_FALSE(beginsWithTyped("打开歌曲", "存"));
+}
+
 TEST_CASE("Terms are split at spaces, and what follows them can be taken as it was typed", "[overlay][search]") {
     CHECK(searchTerms("  Set   Tempo ") == std::vector<std::u32string>{U"set", U"tempo"});
     CHECK(searchTerms("音量\u3000轨道").size() == 2);   // the wide space of Chinese input methods
