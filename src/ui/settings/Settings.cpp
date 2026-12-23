@@ -101,6 +101,7 @@ class Settings final : public SettingsView {
 public:
     Settings(UiContext& context, const std::string& page) : SettingsView(context), list_(context), pages_(settingsPages().size()) {
         id = "settings";
+        getProperties().set("noFirstText", true);       // a stray key must not change a setting
         list_.onChange = [this](int i) { show(i); };
         addAndMakeVisible(list_);
         const std::string wanted = page.empty() ? ui.session.settings().get<std::string>(kLastPage, "audio") : page;

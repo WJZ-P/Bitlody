@@ -15,7 +15,7 @@ class OverlayView;
 // Component::isShowing() this does not need a real window.
 bool isShownIn(const juce::Component& component, const juce::Component* root);
 
-// Gives the keyboard to the first text field in a view. False when there is none.
+// Gives the keyboard to the first text field in a view. False when there is none, or the view has the property "noFirstText".
 bool focusFirstText(juce::Component& content);
 
 // Who has the keyboard, so that it can be given back later. The interface keeps track of the focus itself

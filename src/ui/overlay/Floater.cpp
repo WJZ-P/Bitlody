@@ -31,7 +31,7 @@ bool isShownIn(const juce::Component& component, const juce::Component* root) {
 }
 
 bool focusFirstText(juce::Component& content) {
-    if (!content.isVisible() || !content.isEnabled()) return false;
+    if (!content.isVisible() || !content.isEnabled() || content.getProperties().contains("noFirstText")) return false;
     if (auto* box = dynamic_cast<TextBox*>(&content)) {
         if (box->isReadOnly()) return false;
         box->startTyping(true);
