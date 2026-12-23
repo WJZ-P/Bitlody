@@ -1,11 +1,18 @@
+# Builds, tests and packages Bitlody for Windows and macOS.
+#   push to main    the packages replace those of the "nightly" release
+#   push a tag v*   the packages become a release of their own
 name: build
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["site/**", "docs/**", "**.md", ".github/workflows/pages.yml"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,12 +30,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Visual Studio environment
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with: { arch: x64 }
+
+      # The installer is made with NSIS, which the build machines no longer bring along.
+      - name: NSIS
+        if: runner.os == 'Windows'
+        run: choco install nsis --yes --no-progress
 
       - name: Ninja
         if: runner.os == 'macOS'
@@ -41,7 +53,7 @@ jobs:
           max-size: 1G
 
       - name: Cache JUCE
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/${{ matrix.preset }}/_deps/juce-src
           key: juce-${{ hashFiles('cmake/BitlodyJuce.cmake') }}
@@ -49,21 +61,86 @@ jobs:
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
 
+      # "-k 0": go on after an error, so that one run shows everything there is to fix.
       - name: Build
-        run: cmake --build --preset ${{ matrix.preset }}
+        run: python3 scripts/ci/run.py cmake --build --preset ${{ matrix.preset }} -- -k 0
 
       # Everything here runs without a sound card, a window or a GPU.
       - name: Test
-        run: ctest --preset ${{ matrix.preset }} --parallel 4
+        run: python3 scripts/ci/run.py ctest --preset ${{ matrix.preset }} --parallel 4
 
       # A .zip and an installer on Windows, a .dmg on macOS; see cmake/BitlodyPackage.cmake.
       - name: Package
-        run: cmake --build --preset ${{ matrix.preset }} --target package
+        run: python3 scripts/ci/run.py cmake --build --preset ${{ matrix.preset }} --target package
 
-      - uses: actions/upload-artifact@v4
+      # Without the version in the name, so that links to a download stay valid.
+      - name: Name the packages
+        shell: bash
+        run: |
+          mkdir packages
+          cd build/${{ matrix.preset }}
+          for file in Bitlody-*.zip Bitlody-*.dmg; do
+            [ -f "$file" ] && mv "$file" "$GITHUB_WORKSPACE/packages/Bitlody-${{ matrix.name }}.${file##*.}"
+          done
+          for file in Bitlody-*.exe; do
+            [ -f "$file" ] && mv "$file" "$GITHUB_WORKSPACE/packages/Bitlody-${{ matrix.name }}-setup.exe"
+          done
+          ls -l "$GITHUB_WORKSPACE/packages"
+
+      - uses: actions/upload-artifact@v7
         with:
           name: Bitlody-${{ matrix.name }}
-          path: |
-            build/${{ matrix.preset }}/Bitlody-*.zip
-            build/${{ matrix.preset }}/Bitlody-*.exe
-            build/${{ matrix.preset }}/Bitlody-*.dmg
+          path: packages/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd packages && sha256sum Bitlody-* | tee SHA256SUMS.txt
+
+      - name: Release of a version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bitlody $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" packages/* --clobber
+
+      - name: Nightly
+        if: github.ref == 'refs/heads/main'
+        run: |
+          title="Nightly $(date -u +%Y-%m-%d)"
+          cat > notes.md <<NOTES
+          自动编译的最新版本，每次合入 main 后更新。
+          The newest build, replaced after every change to main.
+
+          | | |
+          |---|---|
+          | Windows 10 / 11 (x64) | \`Bitlody-windows-x64-setup.exe\` 安装程序 installer · \`Bitlody-windows-x64.zip\` 免安装 portable |
+          | macOS (Apple Silicon) | \`Bitlody-macos-arm64.dmg\` |
+
+          安装包还没有签名。Windows 提示“已保护你的电脑”时选“更多信息 → 仍要运行”；macOS 在“系统设置 → 隐私与安全性”里选“仍要打开”。
+          The packages are not signed yet. Windows: "More info → Run anyway". macOS: System Settings → Privacy & Security → "Open Anyway".
+
+          $GITHUB_SHA
+          NOTES
+          sed -i 's/^          //' notes.md
+          if gh release view nightly >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit nightly --prerelease --title "$title" --notes-file notes.md
+          else
+            gh release create nightly --prerelease --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+          fi
+          gh release upload nightly packages/* --clobber
