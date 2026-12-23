@@ -172,7 +172,7 @@ public:
             c.box(r, face);
             if (p.chosen > 0.01f) c.outline(r, t.accent.withAlpha(p.chosen), 6.0f, 1.6f);
             if (i == drop_) c.outline(r.inset(-1.0f), t.accent, 7.0f, 2.0f);
-            const Color ink = t.text.mix(paint::onFill(t, tint), p.light);
+            const Color ink = paint::onFill(t, face.fill);       // a mixture would be unreadable halfway
             const bool roomy = r.h > 34.0f;
             c.textIn(fonts::small, {r.x + 4.0f, roomy ? r.y + r.h * 0.42f : r.y, r.w - 8.0f, roomy ? r.h * 0.5f : r.h}, model_.name(i), ink.fade(0.92f), Align::center);
             if (!roomy) continue;
@@ -199,7 +199,7 @@ protected:
             if (safe != nullptr) m->link.setState(context->tr("Remove sample", "移除采样"), [&](Json& state) { for (const char* key : {"sample", "start", "end", "reverse"}) m->set(state, i, key, nullptr); });
         }));
         items.back().enabled = !model_.pad(i).sample.empty();
-        items.push_back(item(ui.tr("Play it backwards", "反向播放"), "arrow-u-up-left", [safe, m, context, i, now = model_.pad(i).reverse] {
+        items.push_back(item(ui.tr("Play it backwards", "反向播放"), "arrow-bend-up-left", [safe, m, context, i, now = model_.pad(i).reverse] {
             if (safe != nullptr) m->link.setState(context->tr("Reverse sample", "反转采样"), [&](Json& state) { m->set(state, i, "reverse", now ? Json(nullptr) : Json(true)); });
         }));
         items.back().enabled = !model_.pad(i).sample.empty();
@@ -323,7 +323,7 @@ protected:
                 return 0.5f + 0.46f * fall * (swing * (1.0f - 0.75f * noise) + dust * noise);
             }, 1.0f);
             fillTo(c, line_, plot.cy(), ink().withAlpha(0.22f + 0.3f * light_));
-            c.polyline(line_, ink().mix(t.text, 0.4f * light_), 1.3f);
+            stroke(c, line_, ink().mix(t.text, 0.4f * light_), 1.3f);
         }
         note(c, plot, pad.sample.empty() ? ui.tr("From the kit", "来自鼓组") : sampleName(ui.project(), pad.sample), Align::right);        // where the sound has died away
         if (drop_ > 0.01f) c.outline(area().inset(1.0f), t.accent.withAlpha(drop_), t.controlRadius, 2.0f);

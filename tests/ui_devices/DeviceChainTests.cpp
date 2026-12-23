@@ -33,6 +33,9 @@ TEST_CASE("the cards follow the song") {
     r.select(r.synth);
     r.frames(3);
     CHECK(r.find("device." + eq.str()) == nullptr);
+    CHECK(r.find("devices.add_instrument") == nullptr);        // it has one
+    r.removeAll(r.synth);
+    r.frames(3);
     CHECK(r.find("devices.add_instrument") != nullptr);
     REQUIRE(r.session->run("track_remove", {{"track", r.synth.str()}}));
     r.frames(3);
@@ -156,11 +159,11 @@ TEST_CASE("several cards are selected with Shift and Ctrl and act together") {
     r.frames(3);
     r.chain->takeFocus();
     r.key("ctrl+v");
-    REQUIRE(r.order(r.synth).size() == 2);
-    CHECK(r.model(r.order(r.synth)[0]).type == "eq");
-    CHECK(r.model(r.order(r.synth)[1]).type == "delay");
+    REQUIRE(r.order(r.synth).size() == 3);                      // behind the instrument
+    CHECK(r.model(r.order(r.synth)[1]).type == "eq");
+    CHECK(r.model(r.order(r.synth)[2]).type == "delay");
     r.key("ctrl+d");
-    CHECK(r.order(r.synth).size() == 4);
+    CHECK(r.order(r.synth).size() == 5);
 }
 
 TEST_CASE("folding belongs to the song but not to its history") {
@@ -196,7 +199,8 @@ TEST_CASE("the preset list plays what is selected; Return keeps it, Esc gives th
     r.frames(3);
     r.input.key(juce::KeyPress(juce::KeyPress::downKey));
     r.frames(3);
-    CHECK(r.model(reverb).params != original);
+    CHECK(r.steps() == before + 1);                             // two were tried, one step
+    CHECK(r.model(reverb).name != "Reverb");
     r.input.key(juce::KeyPress(juce::KeyPress::escapeKey));
     r.frames(10);
     CHECK(r.model(reverb).params == original);
@@ -208,7 +212,7 @@ TEST_CASE("the preset list plays what is selected; Return keeps it, Esc gives th
     r.frames(3);
     r.input.key(juce::KeyPress(juce::KeyPress::returnKey));
     r.frames(10);
-    CHECK(r.model(reverb).params != original);
+    CHECK(r.model(reverb).name != "Reverb");
     CHECK(r.steps() == before + 1);
 }
 
@@ -268,10 +272,17 @@ TEST_CASE("the menu of a parameter offers automation, MIDI learn and the way bac
         r.frames(20);
         CHECK(r.menu().empty());
     }
+}
+
+TEST_CASE("Automate in the menu of a parameter makes a lane for it") {
+    Rig r;
+    const DeviceId comp = r.device(r.audio, "compressor");
+    r.frames();
     const auto at = r.centre("device." + comp.str() + ".threshold");
     r.rightClick({at.x, at.y - 6.0f});
-    REQUIRE(Rig::item(r.menu(), "Automate") != nullptr);
-    Rig::item(r.menu(), "Automate")->action();
+    const auto items = r.menu();
+    REQUIRE(Rig::item(items, "Automate") != nullptr);
+    Rig::item(items, "Automate")->action();
     CHECK(r.track(r.audio).automation.size() == 1);
 }
 
@@ -394,4 +405,27 @@ TEST_CASE("a plug-in that is not installed is explained and can be removed") {
     r.click("device." + id.str() + ".remove");
     r.frames(30);
     CHECK(r.order(r.audio).empty());
+}
+
+TEST_CASE("the first unknown plug-in of an instrument track counts as its instrument") {
+    Rig r;
+    r.removeAll(r.synth);
+    REQUIRE(r.doc().edit(EditInfo("Add plug-ins"), [&](Project& p) -> Result<void> {
+        for (const char* name : {"Gone Synth", "Gone Reverb"}) {
+            auto d = Cow<Device>();
+            Device& made = d.edit();
+            made.id = p.makeId<DeviceId>();
+            made.type = "plugin";
+            made.name = made.plugin.name = name;
+            made.plugin.format = "VST3";
+            made.plugin.identifier = std::string("VST3-") + name;
+            p.editTrack(r.synth)->devices.push_back(d);
+        }
+        return {};
+    }));
+    r.select(r.synth);
+    r.frames(3);
+    CHECK(devices::roleOf(r.ui, r.model(r.order(r.synth)[0])) == edit::DeviceRole::instrument);
+    CHECK(devices::roleOf(r.ui, r.model(r.order(r.synth)[1])) == edit::DeviceRole::audioEffect);
+    CHECK(r.find("devices.add_instrument") == nullptr);
 }

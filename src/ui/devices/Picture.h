@@ -26,6 +26,10 @@ namespace bitlody::ui {
 // The dark screen that pictures are drawn on.
 void drawScreen(Canvas& c, const Theme& theme, RectF r);
 
+// The colours on a screen. Screens are dark in every theme; in a light one, lines and text that suit the panels
+// around them would be wrong, so they are derived from the screen itself.
+const Theme& screenTheme(const Theme& theme);
+
 class Picture : public Control {
 public:
     explicit Picture(DeviceLink& link);
@@ -46,12 +50,14 @@ protected:
     bool isStale();                                         // the curves have to be worked out again. Asks once per frame
     void sample(Line& line, RectF plot, const std::function<float(float x)>& y, float step = 1.5f) const;
     void drawCurve(Canvas& c, RectF plot, const Line& line, Color color, float from = 0.0f, float strength = 0.30f, float width = 1.8f) const;     // from: y (0..1) down to which it is filled, strength 0: not
+    void stroke(Canvas& c, const Line& line, Color color, float width) const;   // a line without a filling
     static void fillTo(Canvas& c, const Line& line, float y, Color color);      // the area between a curve and a height, on both sides of it
     void drawGrid(Canvas& c, RectF plot, int columns, int rows) const;
     void drawDot(Canvas& c, float x, float y, Color color, float radius = 3.2f) const;       // a light that moves
     void drawHandle(Canvas& c, float x, float y, Color color, float hover, float held, std::string_view label = {}) const;       // to take hold of
     void note(Canvas& c, RectF plot, std::string_view text, Align align = Align::left, bool below = false) const;                 // small dim text in a corner
 
+    const Theme& theme() const noexcept { return screenTheme(Control::theme()); }      // instead of that of the panel
     Color ink() const { return link_.tint.in(theme()).lighter(theme().dark ? 0.06f : 0.0f); }
     float level() const noexcept;                           // 0..1, how loud the output is right now
     DeviceLink& link_;
@@ -61,6 +67,7 @@ private:
     double wheelRests_ = 0.0;                               // seconds until the wheel has stopped
     float width_ = 0.0f, height_ = 0.0f, scale_ = 0.0f;
     float drawnScale_ = 1.0f;
+    mutable Line stroke_;
 };
 
 // A picture with handles to drag. The owner says where they are and what moving them means.

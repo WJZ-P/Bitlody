@@ -180,7 +180,7 @@ Body soundFont(DeviceLink& link) {
     auto body = std::make_unique<DeviceBody>(link);
     auto& s = body->section({"Sounds", "音色"}, 13);
     s.picture(std::make_unique<SoundList>(link), {110.0f, 250.0f, 320.0f});
-    for (const char* p : {"transpose", "fine", "velocity", "release", "cutoff"}) s.knob(p);
+    for (const char* p : {"transpose", "fine", "velocity", "attack", "release", "cutoff"}) s.knob(p);
     addVoiceSection(link, *body, 8, true);
     return body;
 }

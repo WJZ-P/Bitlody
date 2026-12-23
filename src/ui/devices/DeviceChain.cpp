@@ -388,6 +388,15 @@ void DeviceChain::tick(double dt) {
         moving = true;
     }
     this->place();
+    if (drop_.kind == Drop::Kind::gap) {                    // the line stands in the middle of the gap while that opens
+        lineX_ = tailX_ + (static_cast<float>(ChainLink::kWidth) - tailGap_.value()) / 2.0f;
+        std::size_t at = 0;
+        for (const auto& i : items_) {
+            if (i.isLeaving() || at++ != drop_.index) continue;
+            lineX_ = i.x - (static_cast<float>(ChainLink::kWidth) + i.gap.value()) / 2.0f;
+            break;
+        }
+    }
     lane_.opacity = swap_.easeOut();
     lane_.slideX = (1.0f - swap_.easeOut()) * 14.0f;
     // What is out of sight does not have to work.
@@ -490,6 +499,24 @@ void DeviceChain::select(devices::Ids ids, DeviceId first) {
         ui.editor().notify();
     }
     requestFrame();
+}
+
+// Runs something that may add several devices, and selects all of them afterwards.
+void DeviceChain::selectAdded(const std::function<void()>& run) {
+    const auto all = [this] {
+        devices::Ids ids;
+        if (const Track* t = ui.project().findTrack(track_))
+            for (const auto& d : t->devices) ids.push_back(d->id);
+        return ids;
+    };
+    const devices::Ids before = all();
+    run();
+    devices::Ids added = all();
+    added.erase(std::remove_if(added.begin(), added.end(), [&](DeviceId id) { return std::find(before.begin(), before.end(), id) != before.end(); }), added.end());
+    if (added.empty()) return;
+    anchor_ = added.front();
+    const DeviceId last = added.back();
+    select(std::move(added), last);
 }
 
 void DeviceChain::press(DeviceCard& card, juce::ModifierKeys mods) {
@@ -729,7 +756,7 @@ bool DeviceChain::keyPressed(const juce::KeyPress& key) {
 
 std::function<void()> DeviceChain::actionFor(const std::string& action) {
     if (!track_) return {};
-    if (action == "edit.paste") return devices::canPaste(ui) ? std::function<void()>([this] { devices::paste(ui, track_, [this] {
+    if (action == "edit.paste") return devices::canPaste(ui) ? std::function<void()>([this] { selectAdded([this] { devices::paste(ui, track_, [this] {
         // Behind the selected device.
         bool found = false;
         for (const auto& i : items_) {
@@ -737,7 +764,7 @@ std::function<void()> DeviceChain::actionFor(const std::string& action) {
             found = found || (i.id == primary_ && !i.isLeaving());
         }
         return DeviceId{};
-    }()); }) : std::function<void()>();
+    }()); }); }) : std::function<void()>();
     if (action == "edit.select_all") return [this] {
         devices::Ids all;
         for (const auto& i : items_)
@@ -751,7 +778,7 @@ std::function<void()> DeviceChain::actionFor(const std::string& action) {
     if (action == "edit.copy") return [this] { devices::copy(ui, selected_); };
     if (action == "edit.cut") return [this] { const auto ids = selected_; devices::copy(ui, ids); devices::remove(ui, ids); };
     if (action == "edit.delete") return [this] { devices::remove(ui, devices::Ids(selected_)); };
-    if (action == "edit.duplicate") return [this] { devices::duplicate(ui, devices::Ids(selected_)); };
+    if (action == "edit.duplicate") return [this] { selectAdded([this] { devices::duplicate(ui, devices::Ids(selected_)); }); };
     if (action == "edit.rename" && selected_.size() == 1) return [this] { renameDevice(ui, selected_.front()); };
     if (action == "menu.context") return [this] { if (auto* card = cardOf(primary_)) card->showMenu(20.0f, 26.0f); };
     return {};
@@ -805,18 +832,6 @@ bool DeviceChain::canDrop(const DragItem& item, float x, float) {
     dropping_ = drop_.kind != Drop::Kind::nowhere;
     dropX_ = x - static_cast<float>(lane_.getX());
     if (drop_.kind == Drop::Kind::instrument) lineX_ = -1.0f;
-    if (drop_.kind == Drop::Kind::gap) {
-        // In the middle of the gap as it opens.
-        std::size_t place = 0;
-        lineX_ = tailX_ + 2.0f;
-        for (const auto& i : items_) {
-            if (i.isLeaving()) continue;
-            if (place++ == drop_.index) {
-                lineX_ = i.x - static_cast<float>(ChainLink::kWidth) - i.gap.value() / 2.0f + 2.0f;
-                break;
-            }
-        }
-    }
     requestFrame();
     return dropping_;
 }
@@ -849,7 +864,7 @@ void DeviceChain::drop(const DragItem& item, float x, float) {
         dropOnTrack(ui, item, track_, before);
         return;
     }
-    devices::move(ui, cardsIn(item), track_, before, copying);
+    selectAdded([&] { devices::move(ui, cardsIn(item), track_, before, copying); });
 }
 
 // ----------------------------------------------------------------------------------------- locator

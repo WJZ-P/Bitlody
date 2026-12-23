@@ -217,8 +217,8 @@ protected:
         }
         drawHzGrid(c, t, plot, true);
         if (selected_ >= 0 && bands_[static_cast<std::size_t>(selected_)].on.on()) c.area(single_, yOf(0.0f, plot), t.accent.withAlpha(0.20f), t.accent.withAlpha(0.20f));
-        if (!proposed_.empty()) c.polyline(proposed_, t.ai.withAlpha(0.85f), 1.6f);
-        c.polyline(total_, t.dark ? t.text : t.text.lighter(0.1f), 2.0f);
+        if (!proposed_.empty()) stroke(c, proposed_, t.ai.withAlpha(0.85f), 1.6f);
+        stroke(c, total_, t.text, 2.0f);
         // The selected one lies on top.
         for (int pass = 0; pass < 2; ++pass)
             for (int i = 0; i < kEqBands; ++i) {
@@ -367,7 +367,8 @@ public:
 
     void tick(double dt) override {
         DeviceBody::tick(dt);
-        spectrum_.setSource(link_.visuals() != nullptr ? &link_.visuals()->output : nullptr);
+        const ScopeBuffer* now = link_.visuals() != nullptr ? &link_.visuals()->output : nullptr;
+        if (std::exchange(source_, now) != now) spectrum_.setSource(now);
         spectrum_.setSampleRate(ui.engine().sampleRate());
     }
     void resized() override {
@@ -443,6 +444,7 @@ private:
     }
 
     const Bands bands_;
+    const ScopeBuffer* source_ = nullptr;
     Screen screen_;
     SpectrumDisplay spectrum_;
     EqCurves curves_;

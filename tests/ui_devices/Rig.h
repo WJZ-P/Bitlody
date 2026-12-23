@@ -33,7 +33,7 @@ inline gfx::Resources& resources() {
     return r;
 }
 
-// The song has an instrument track and an audio track without devices.
+// The song has an instrument track with the instrument that every new one gets, and an audio track without devices.
 struct Rig {
     juce::ScopedJuceInitialiser_GUI init;
     std::unique_ptr<Session> session = createSession([] { SessionOptions o; o.openAudioDevice = false; o.startServer = false; return o; }());
@@ -72,6 +72,9 @@ struct Rig {
             if (d->type == type && d->id.value > newest.value) newest = d->id;
         REQUIRE(newest);
         return newest;
+    }
+    void removeAll(TrackId track) {
+        for (const DeviceId id : order(track)) REQUIRE(session->run("device_remove", {{"device", id.str()}}));
     }
     void select(TrackId track) {
         ui.editor().track = track;

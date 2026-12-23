@@ -89,6 +89,20 @@ edit::DeviceRole roleOf(UiContext& ui, const Device& d) {
     if (const auto* spec = findDeviceSpec(d.type)) return spec->kind == DeviceKind::instrument ? Role::instrument : spec->kind == DeviceKind::noteEffect ? Role::noteEffect : Role::audioEffect;
     if (d.isPlugin())
         if (const auto* info = ui.engine().plugins().resolve(d.plugin)) return info->isInstrument ? Role::instrument : info->isNoteEffect ? Role::noteEffect : Role::audioEffect;
+    // Nobody knows what a plug-in is that is not installed. Where the instrument should be, it is the instrument.
+    const Track* owner = nullptr;
+    if (!d.isPlugin() || ui.project().findDevice(d.id, &owner) == nullptr || owner->type != TrackType::instrument) return Role::audioEffect;
+    for (const auto& other : owner->devices) {
+        if (other->id == d.id) continue;
+        const auto* spec = findDeviceSpec(other->type);
+        const auto* info = other->isPlugin() ? ui.engine().plugins().resolve(other->plugin) : nullptr;
+        if ((spec != nullptr && spec->kind == DeviceKind::instrument) || (info != nullptr && info->isInstrument)) return Role::audioEffect;
+    }
+    for (const auto& other : owner->devices) {              // the first of the unknown ones, when no effect is in front of it
+        if (other->id == d.id) return Role::instrument;
+        const auto* spec = findDeviceSpec(other->type);
+        if (spec == nullptr || spec->kind != DeviceKind::noteEffect) return Role::audioEffect;
+    }
     return Role::audioEffect;
 }
 

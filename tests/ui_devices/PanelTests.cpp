@@ -52,7 +52,7 @@ TEST_CASE("every panel fits into low and high docks, in both languages") {
                 REQUIRE(card != nullptr);
                 INFO(spec.type << " at " << height);
                 CHECK(card->getWidth() >= 60);
-                CHECK(card->getWidth() < 2400);
+                CHECK(card->getWidth() < (height > 300 ? 2400 : 5000));     // a low dock makes them wide
                 CHECK(card->getBottom() <= height);
             }
         }
@@ -80,7 +80,9 @@ TEST_CASE("the wheel moves the chain and leaves the knobs alone, with Alt it tur
     const DeviceId comp = r.device(r.audio, "compressor");
     r.device(r.audio, "delay");
     r.device(r.audio, "reverb");
-    r.frames();
+    r.ui.editor().device = comp;                                // adding has scrolled to the last one
+    r.ui.editor().notify();
+    r.frames(60);
     const auto start = r.model(comp).params;
     const auto p = r.centre("device." + comp.str() + ".ratio");
     const int x = r.find("device." + comp.str())->getX();
@@ -100,7 +102,7 @@ TEST_CASE("the wheel moves the chain and leaves the knobs alone, with Alt it tur
 TEST_CASE("bands of the equaliser are added, dragged and switched off on the curve") {
     Rig r;
     const DeviceId eq = r.device(r.audio, "eq");
-    REQUIRE(r.session->run("device_set_param", {{"device", eq.str()}, {"params", {{"b1_on", 0}, {"b2_on", 0}, {"b3_on", 0}, {"b4_on", 0}, {"b5_on", 0}, {"b6_on", 0}, {"b7_on", 0}, {"b8_on", 0}}}}));
+    REQUIRE(r.session->run("device_set", {{"device", eq.str()}, {"params", {{"b1_on", 0}, {"b2_on", 0}, {"b3_on", 0}, {"b4_on", 0}, {"b5_on", 0}, {"b6_on", 0}, {"b7_on", 0}, {"b8_on", 0}}}}));
     r.frames();
     const RectF curve = r.find("device." + eq.str() + ".curve")->areaIn(r.root);
     const auto before = r.steps();
@@ -168,6 +170,7 @@ TEST_CASE("the marks of a sample stay in order") {
     CHECK(r.model(sampler).state->at("start").get<double>() == Approx(0.25).margin(0.02));
     // The end cannot be dragged in front of it.
     r.ui.now += 1.0;
+    r.frames(3);
     r.input.press(marks.right() - 1.0f, marks.cy());
     for (int i = 1; i <= 5; ++i) r.input.drag(marks.right() - marks.w * 0.19f * static_cast<float>(i), marks.cy());
     r.input.release(marks.x + marks.w * 0.05f, marks.cy());

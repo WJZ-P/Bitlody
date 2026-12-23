@@ -142,7 +142,7 @@ void ScopePicture::drawPicture(Canvas& c, RectF plot) {
         const auto at = static_cast<std::size_t>(i * (kLength - 1) / n);
         line_[static_cast<std::size_t>(i)] = {plot.x + plot.w * static_cast<float>(i) / static_cast<float>(n), plot.cy() - std::clamp(shown_[at] * level_, -1.0f, 1.0f) * plot.h * 0.5f};
     }
-    c.polyline(line_, ink(), 1.5f);
+    stroke(c, line_, ink(), 1.5f);
 }
 
 // ------------------------------------------------------------------------------------------ filter
@@ -231,7 +231,7 @@ void LfoWavePicture::drawPicture(Canvas& c, RectF plot) {
     }
     c.rect({plot.x, plot.cy(), plot.w, c.hairline()}, theme().gridBeat);
     const Color color = used ? ink() : ink().fade(0.45f);
-    if (right_.size() > 1) c.polyline(right_, color.fade(0.45f), 1.3f);
+    if (right_.size() > 1) stroke(c, right_, color.fade(0.45f), 1.3f);
     drawCurve(c, plot, left_, color, 0.5f, used ? 0.18f : 0.07f, 1.7f);
     if (used && now_ && link_.isActive()) drawDot(c, plot.right() - 2.0f, plot.cy() - 0.44f * plot.h * std::clamp(now_(), -1.0f, 1.0f), ink(), 2.6f);
 }
@@ -278,8 +278,12 @@ void LevelPicture::tick(double dt) {
     waited_ = std::min(waited_ + dt, 0.25);
     while (waited_ >= kEntry) {
         waited_ -= kEntry;
-        levels_.push(level_);
-        seconds_.push(second_);
+        // Falls no faster than a meter does, or the gaps between two beats of a wave would make a comb of it.
+        constexpr float kFall = 2.5f;
+        lastLevel_ = std::max(level_, lastLevel_ - kFall);
+        lastSecond_ = std::max(second_, lastSecond_ - kFall);
+        levels_.push(lastLevel_);
+        seconds_.push(lastSecond_);
         reductions_.push(reduction_);
         opens_.push(open_);
         ++quiet_;
@@ -310,11 +314,11 @@ void LevelPicture::drawPicture(Canvas& c, RectF plot) {
         const bool plain = !look_.open && !look_.second;
         const Color hill = ink();
         c.area(drawn_, plot.bottom(), hill.withAlpha(plain ? 0.42f : 0.20f), hill.withAlpha(0.06f));
-        c.polyline(drawn_, hill.withAlpha(plain ? 0.9f : 0.45f), 1.3f);
+        stroke(c, drawn_, hill.withAlpha(plain ? 0.9f : 0.45f), 1.3f);
         if (look_.second) {
             curve(drawn_, plot, seconds_, yOf);
             c.area(drawn_, plot.bottom(), hill.withAlpha(0.45f), hill.withAlpha(0.10f));
-            c.polyline(drawn_, hill, 1.4f);
+            stroke(c, drawn_, hill, 1.4f);
         }
         if (look_.open) {
             // Bright where the sound was let through.
@@ -328,7 +332,7 @@ void LevelPicture::drawPicture(Canvas& c, RectF plot) {
                 if (to > from) {
                     part_.assign(drawn_.begin() + static_cast<std::ptrdiff_t>(from), drawn_.begin() + static_cast<std::ptrdiff_t>(to) + 1);
                     c.area(part_, plot.bottom(), hill.withAlpha(0.45f), hill.withAlpha(0.12f));
-                    c.polyline(part_, hill, 1.4f);
+                    stroke(c, part_, hill, 1.4f);
                 }
                 from = to + 1;
             }
@@ -337,7 +341,7 @@ void LevelPicture::drawPicture(Canvas& c, RectF plot) {
             const float perDb = plot.h / (look_.top - look_.bottom);
             curve(drawn_, plot, reductions_, [&](float db) { return plot.y + std::min(db * perDb, plot.h * 0.9f); });
             fillTo(c, drawn_, plot.y, t.warn.withAlpha(0.28f));
-            c.polyline(drawn_, t.warn.withAlpha(0.9f), 1.3f);
+            if (std::any_of(drawn_.begin(), drawn_.end(), [&](const auto& p) { return p.y > plot.y + 0.5f; })) stroke(c, drawn_, t.warn.withAlpha(0.9f), 1.3f);
         }
     }
     if (!line_.exists()) return;
@@ -373,7 +377,7 @@ void drawHzGrid(Canvas& c, const Theme& t, RectF plot, bool named) {
         const float x = plot.x + plot.w * SpectrumDisplay::placeOf(hz);
         const bool strong = hz == 100 || hz == 1000 || hz == 10000;
         c.rect({x, plot.y, c.hairline(), plot.h}, t.gridBeat.fade(strong ? 0.85f : 0.35f));
-        if (named && strong) c.text(fonts::tiny, x + 3.0f, plot.bottom() - 4.0f, shortHz(hz), t.lcdDim.mix(t.textDim, 0.35f));
+        if (named && strong && x + 24.0f < plot.right()) c.text(fonts::tiny, x + 3.0f, plot.bottom() - 4.0f, shortHz(hz), t.lcdDim.mix(t.textDim, 0.35f));
     }
 }
 

@@ -21,6 +21,36 @@ void drawScreen(Canvas& c, const Theme& t, RectF r) {
     c.box(r, style);
 }
 
+const Theme& screenTheme(const Theme& theme) {
+    if (theme.dark) return theme;
+    static Theme screen;
+    static const Theme* from = nullptr;
+    if (from == &theme && screen.lcd == theme.lcd) return screen;
+    from = &theme;
+    screen = theme;
+    screen.dark = true;
+    const Color white(255, 250, 242);
+    const auto grey = [&](float amount) { return theme.lcd.mix(white, amount); };
+    screen.text = grey(0.9f);
+    screen.textDim = grey(0.62f);
+    screen.textFaint = grey(0.42f);
+    screen.lcdDim = grey(0.5f);
+    screen.panel = screen.keyBlack = grey(0.08f);
+    screen.panelHeader = grey(0.12f);
+    screen.raised = grey(0.2f);
+    screen.raisedHover = grey(0.26f);
+    screen.raisedPressed = screen.meterOff = grey(0.15f);
+    screen.inset = theme.lcd;
+    screen.line = screen.lineSoft = screen.gridBar = grey(0.16f);
+    screen.gridBeat = grey(0.12f);
+    screen.gridSub = grey(0.07f);
+    screen.rowWhite = screen.laneA = theme.lcd;
+    screen.rowBlack = screen.laneB = screen.rowOutside = theme.lcd.darker(0.12f);
+    screen.rowRoot = grey(0.06f);
+    for (Color* c : {&screen.accent, &screen.ai, &screen.good, &screen.warn, &screen.danger}) *c = c->mix(white, 0.32f);
+    return screen;
+}
+
 Picture::Picture(DeviceLink& link) : Control(link.ui), link_(link) { focusable = false; }
 
 void Picture::tick(double dt) {
@@ -63,7 +93,28 @@ void Picture::drawCurve(Canvas& c, RectF plot, const Line& line, Color color, fl
     if (line.size() < 2) return;
     if (strength > 0.0f && from <= 0.0f) c.area(line, plot.bottom() + plot.h * 0.2f, color.withAlpha(strength), color.withAlpha(strength * 0.08f));      // the curve may leave the picture
     else if (strength > 0.0f) fillTo(c, line, plot.bottom() - plot.h * from, color.withAlpha(strength));
-    c.polyline(line, color, width);
+    stroke(c, line, color, width);
+}
+
+// The renderer draws every piece of a line on its own, so the ends of two pieces would show as beads where they
+// overlap: the colour is solid here, and points on a straight line are left out.
+void Picture::stroke(Canvas& c, const Line& line, Color color, float width) const {
+    const Color solid = theme().lcd.mix(color.withAlpha(1.0f), static_cast<float>(color.a) / 255.0f);
+    stroke_.clear();
+    for (const auto& p : line) {
+        if (stroke_.size() >= 2) {
+            const auto a = stroke_[stroke_.size() - 2];
+            auto& b = stroke_.back();
+            const float length = std::hypot(p.x - a.x, p.y - a.y), off = std::abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / std::max(0.001f, length);
+            const bool onward = (b.x - a.x) * (p.x - b.x) + (b.y - a.y) * (p.y - b.y) > 0.0f;
+            if (onward && (off < 0.004f || (off < 0.03f && length < 10.0f))) {
+                b = p;
+                continue;
+            }
+        }
+        stroke_.push_back(p);
+    }
+    c.polyline(stroke_, solid, width);
 }
 
 void Picture::fillTo(Canvas& c, const Line& line, float y, Color color) {

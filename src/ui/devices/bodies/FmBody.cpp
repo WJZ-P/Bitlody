@@ -120,7 +120,7 @@ protected:
                 const float u = static_cast<float>(i) / n, s = u * u * (3.0f - 2.0f * u);
                 line.push_back({x0 + (x1 - x0) * u, y0 + (y1 - y0) * s});
             }
-            c.polyline(line, t.textFaint.mix(ink(), 0.35f + 0.65f * strength).withAlpha(0.45f + 0.55f * strength), 1.4f + 1.2f * strength);
+            stroke(c, line, t.textFaint.mix(ink(), 0.35f + 0.65f * strength).withAlpha(0.45f + 0.55f * strength), 1.4f + 1.2f * strength);
         };
         for (int k = 0; k < kOps; ++k) {
             const RectF b = box(k, plot);
@@ -136,7 +136,7 @@ protected:
         if (const auto amount = static_cast<float>(feedback_.shown() / 100.0); amount > 0.01f) {
             const RectF b = box(0, plot);
             line = {{b.right() - 6.0f, b.y}, {b.right() - 6.0f, b.y - 5.5f}, {b.x + 6.0f, b.y - 5.5f}, {b.x + 6.0f, b.y - 1.5f}};
-            c.polyline(line, ink().withAlpha(0.35f + 0.65f * amount), 1.2f + 1.2f * amount);
+            stroke(c, line, ink().withAlpha(0.35f + 0.65f * amount), 1.2f + 1.2f * amount);
         }
         for (int k = 0; k < kOps; ++k) {
             const auto i = static_cast<std::size_t>(k);

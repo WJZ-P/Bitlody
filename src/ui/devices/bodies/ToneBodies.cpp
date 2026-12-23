@@ -54,7 +54,7 @@ protected:
                 sample(live_, plot, response(hz), 3.0f);
                 drawCurve(c, plot, live_, ink().withAlpha(side == 0 ? 1.0f : 0.55f), 0.0f, side == 0 ? 0.26f : 0.0f);
             }
-            c.polyline(line_, t.textFaint.withAlpha(0.7f), 1.1f);
+            stroke(c, line_, t.textFaint.withAlpha(0.7f), 1.1f);
         } else {
             drawCurve(c, plot, line_, ink(), 0.0f, 0.28f);
         }
@@ -121,9 +121,9 @@ protected:
             convert(plot);
         }
         drawGrid(c, plot, 4, 4);
-        c.polyline(clean_, theme().textFaint.withAlpha(0.7f), 1.0f);
+        stroke(c, clean_, theme().textFaint.withAlpha(0.7f), 1.0f);
         fillTo(c, line_, plot.cy(), ink().withAlpha(0.20f));
-        c.polyline(line_, ink(), 1.6f);
+        stroke(c, line_, ink(), 1.6f);
         note(c, plot, rate_.spec().format(rate_.shown(), ui.chinese) + "  " + bits_.spec().format(std::round(bits_.shown() * 10.0) / 10.0, ui.chinese) + ui.tr(" bit", " 比特"), Align::right);
     }
 
@@ -221,7 +221,7 @@ protected:
         c.rect({plot.x, base, plot.w, c.hairline()}, t.gridBeat);
         line_.resize(wobble_.size());
         for (std::size_t i = 0; i < wobble_.size(); ++i) line_[i] = {plot.x + plot.w * static_cast<float>(i) / static_cast<float>(wobble_.size() - 1), base - std::clamp(wobble_[i] / 1.6f, -1.0f, 1.0f) * strip * 0.48f};
-        c.polyline(line_, tape, 1.5f);
+        stroke(c, line_, tape, 1.5f);
         // Hiss and dust.
         const float hiss = static_cast<float>(noise_.shown() / 100.0);
         for (int i = 0; i < static_cast<int>(hiss * 46.0f); ++i) {

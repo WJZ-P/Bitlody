@@ -373,7 +373,7 @@ public:
         load_.setBounds(getLocalBounds().withSizeKeepingCentre(load_.idealWidth(), 26).translated(0, 14));
     }
     void draw(Canvas& c) override {
-        const Theme& t = theme();
+        const Theme& t = screenTheme(theme());
         drawScreen(c, t, area());
         if (now_.sample.empty()) {
             c.iconIn("waveform", {0.0f, area().cy() - 44.0f, area().w, 26.0f}, 24.0f, t.textFaint);

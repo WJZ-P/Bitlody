@@ -218,7 +218,9 @@ AddTile::AddTile(UiContext& context, std::string icon, Caption title, Caption te
 }
 
 void AddTile::setInviting(bool inviting) {
-    inviting_.set(inviting ? 1.0f : 0.0f);
+    const float now = inviting ? 1.0f : 0.0f;
+    if (inviting_.target() == now) return;                  // asked with every frame
+    inviting_.set(now);
     requestFrame();
 }
 

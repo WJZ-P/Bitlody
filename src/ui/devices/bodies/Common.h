@@ -173,6 +173,7 @@ private:
     float level_ = -100.0f, second_ = -100.0f, reduction_ = 0.0f, open_ = 0.0f;       // most since the last entry
     double waited_ = 0.0;
     int quiet_ = 1 << 20;                                   // entries since the last sound
+    float lastLevel_ = -100.0f, lastSecond_ = -100.0f;
     Line drawn_, part_;
 };
 

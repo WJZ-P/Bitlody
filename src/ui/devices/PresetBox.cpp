@@ -226,6 +226,7 @@ private:
         rows_.clear();
         const auto terms = searchTerms(typed);
         searching_ = !terms.empty();
+        list_.emptyText = searching_ ? Caption{"Nothing found", "没有找到"} : Caption{"No presets yet", "还没有预设"};
         if (!searching_) {
             const auto group = [&](bool user) {
                 std::vector<std::string> names;

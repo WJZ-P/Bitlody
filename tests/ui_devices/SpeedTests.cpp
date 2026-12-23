@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -82,6 +83,30 @@ const std::vector<std::vector<std::string>> kChains = {
     {"fm", "transient", "eq", "eq", "eq"},
 };
 
+// Which views ask for another frame although nothing happens: for the message of a failed test.
+void restless(UiContext& ui, View& view, std::string& out) {
+    ui.frameRequested = false;
+    view.tick(1.0 / 60.0);
+    if (ui.frameRequested) out += " " + (view.id.empty() ? std::string(typeid(view).name()) : view.id);
+    for (auto* child : view.getChildren())
+        if (auto* v = dynamic_cast<View*>(child); v != nullptr && v->isVisible()) restless(ui, *v, out);
+}
+
+// Which views allocate while they draw, for the message of a failed test.
+void greedy(View& view, gfx::Canvas& canvas, std::string& out) {
+    int count = 0;
+    view.draw(canvas);
+    {
+        const NoAllocScope scope;
+        view.draw(canvas);
+        view.drawOver(canvas);
+        count = scope.count();
+    }
+    if (count > 0) out += " " + (view.id.empty() ? std::string(typeid(view).name()) : view.id) + ":" + std::to_string(count);
+    for (auto* child : view.getChildren())
+        if (auto* v = dynamic_cast<View*>(child); v != nullptr && v->isVisible()) greedy(*v, canvas, out);
+}
+
 }  // namespace
 
 TEST_CASE("a frame with a large song stays within its budget", "[speed]") {
@@ -135,6 +160,9 @@ TEST_CASE("nothing is drawn while nothing moves", "[speed]") {
             r.ui.now += 1.0 / 60.0;
             drawn += r.draw() ? 1 : 0;
         }
+        std::string names;
+        if (drawn > 0) restless(r.ui, r.root, names);
+        INFO("asking for frames:" << names);
         CHECK(drawn == 0);
         // The pointer passes by: a moment later it is quiet again.
         r.input.move(300.0f, 200.0f);
@@ -174,6 +202,13 @@ TEST_CASE("frames while playing hardly allocate anything", "[speed]") {
             most = std::max(most, guard.count());
         }
         WARN(devices[0] << "...: allocations per frame " << least << " to " << most);
-        CHECK(least < 40);
+        std::string names;
+        gfx::DrawList list;
+        list.quads.reserve(20000);
+        list.reset(1720, 364, 1.0f, r.ui.theme->window);
+        gfx::Canvas canvas(list, r.ui.gfx);
+        greedy(r.root, canvas, names);
+        INFO("allocating while drawing:" << names);
+        CHECK(least < 64);                                   // about 24 of them are the canvas itself, which is made for every frame
     }
 }

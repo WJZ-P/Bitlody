@@ -71,7 +71,7 @@ protected:
                 }
             }
             c.line(left, base, right, base, t.textFaint.withAlpha(0.25f), 1.0f);
-            c.polyline(line_, ink().lighter(0.25f * swing_), 1.9f);
+            stroke(c, line_, ink().lighter(0.25f * swing_), 1.9f);
         }
         if (mute_.shown() > 1.0) {
             const float w = 10.0f + 46.0f * mute_.place();      // the hand on the strings

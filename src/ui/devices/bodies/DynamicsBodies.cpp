@@ -154,7 +154,7 @@ protected:
             sample(after_, plot, [this](float x) { return level(hit(x) + gain(x)); }, 1.0f);
         }
         drawGrid(c, plot, 4, 3);
-        c.polyline(before_, theme().textFaint.withAlpha(0.8f), 1.2f);
+        stroke(c, before_, theme().textFaint.withAlpha(0.8f), 1.2f);
         drawCurve(c, plot, after_, ink(), 0.0f, 0.30f);
         if (link_.isActive() && std::abs(link_.visual(0)) > 0.05f) {
             // How much is added or taken away right now.
@@ -262,7 +262,7 @@ protected:
         const Param& p = handle == 0 ? low_ : high_;
         link_.change({{p, SpectrumDisplay::hzAt(x)}});
     }
-    RectF plotArea() const override { return area().inset(1.0f, 2.0f); }
+    RectF plotArea() const override { return area().inset(7.0f, 2.0f); }
 
 private:
     static float place(double db) noexcept { return std::clamp(static_cast<float>((db + 30.0) / 42.0), -0.15f, 1.0f); }

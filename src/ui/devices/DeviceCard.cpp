@@ -102,6 +102,8 @@ DeviceCard::DeviceCard(UiContext& context, CardOwner& owner, TrackId track, Cow<
     menu_.id = id + ".menu";
     menu_.fireOnPress = true;
     menu_.onClick = [this] {
+        // As with a right click: the device is the one that the keys and their menu items mean.
+        owner_.press(*this, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier));
         if (ui.overlay != nullptr) ui.overlay->showMenu(owner_.menuFor(this->device()), menu_, menu_.area());
     };
     for (View* v : {static_cast<View*>(power_.get()), static_cast<View*>(&preset_), static_cast<View*>(compare_.get()), static_cast<View*>(&menu_)}) addAndMakeVisible(v);
@@ -386,7 +388,12 @@ void DeviceCard::mouseDown(const juce::MouseEvent& e) {
 void DeviceCard::mouseDrag(const juce::MouseEvent& e) {
     if (!pressed_ || ui.overlay == nullptr) return;
     owner_.dragged(e.mods);
-    ui.overlay->dragFrom(*this, e, [this] { return chainDrag(ui, owner_.actingOn(device())); });
+    ui.overlay->dragFrom(*this, e, [this] {
+        const devices::Ids ids = owner_.actingOn(device());
+        DragItem item = chainDrag(ui, ids);
+        if (ids.size() == 1) item.label = devices::nameFor(ui, model());     // as in the title
+        return item;
+    });
 }
 
 void DeviceCard::mouseUp(const juce::MouseEvent& e) {

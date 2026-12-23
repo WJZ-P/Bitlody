@@ -10,6 +10,7 @@
 #include "ui/controls/TextField.h"
 #include "ui/controls/Value.h"
 #include "ui/devices/DeviceActions.h"
+#include "ui/devices/ChainTiles.h"
 #include "ui/devices/DeviceCard.h"
 #include "ui/devices/bodies/Bodies.h"
 #include "ui/devices/bodies/Common.h"
@@ -240,7 +241,7 @@ private:
 class TroubleView final : public View {
 public:
     explicit TroubleView(DeviceLink& link)
-        : View(link.ui), link_(link), spinner_(link.ui), again_(link.ui, {"Try again", "重试"}, "arrow-clockwise"), replace_(link.ui, {"Replace…", "替换…"}, "swap"), remove_(link.ui, {"Remove", "移除"}, "trash", Button::Look::flat) {
+        : View(link.ui), link_(link), spinner_(link.ui), again_(link.ui, {"Try again", "重试"}, "arrow-clockwise"), replace_(link.ui, {"Replace…", "替换…"}, "arrows-left-right"), remove_(link.ui, {"Remove", "移除"}, "trash", Button::Look::flat) {
         setInterceptsMouseClicks(false, true);
         const std::string id = "device." + link.id.str();
         again_.id = id + ".retry";
@@ -300,7 +301,7 @@ public:
         if (top >= 40.0f) c.iconIn(missing ? "plugs" : "warning", {0.0f, top - 40.0f, w, 32.0f}, 28.0f, t.warn);
         c.textIn(fonts::strong, {8.0f, top, w - 16.0f, 20.0f}, missing ? name + ui.tr(" is not installed", " 没有安装") : name + ui.tr(" could not be loaded", " 加载失败"), t.text, Align::center);
         const std::string more = missing ? (similar_.empty() ? ui.tr("The song keeps its settings until it is back", "歌曲会保留它的设置，装好后自动恢复") : ui.tr("Something similar is there:", "有相近的插件可以代替：")) : status_.message;
-        c.textBlock(fonts::small, {std::max(8.0f, w / 2.0f - 170.0f), top + 20.0f, std::min(w - 16.0f, 340.0f), 34.0f}, more, t.textDim);
+        more_.draw(c, more, w / 2.0f, top + 21.0f, std::min(w - 16.0f, 340.0f), top + 53.0f, t.textDim);
     }
 
 private:
@@ -331,7 +332,7 @@ private:
         similar_.clear();
         for (const auto& p : best) {
             const std::string text = p.ref.name + "  ·  " + p.ref.format;
-            auto button = std::make_unique<Button>(ui, Caption{text, text}, "arrow-bend-down-right");
+            auto button = std::make_unique<Button>(ui, Caption{text, text}, "arrow-elbow-down-right");
             button->id = "device." + link_.id.str() + ".similar." + std::to_string(similar_.size());
             button->setTip({"Use this one instead", "改用这个插件"});
             UiContext* context = &ui;
@@ -346,6 +347,7 @@ private:
     DeviceStatus status_;
     Spinner spinner_;
     Button again_, replace_, remove_;
+    StackedText more_;
     std::vector<std::unique_ptr<Button>> similar_;
     std::vector<std::string> names_;                        // identifiers of those
     Connection catalog_;

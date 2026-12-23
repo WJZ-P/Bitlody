@@ -103,6 +103,7 @@ private:
     void dragged(juce::ModifierKeys mods) override { dragMods_ = mods; }
 
     void select(devices::Ids devices, DeviceId first);
+    void selectAdded(const std::function<void()>& run);
     void selectNext(int by);
     void moveSelected(int by);
     void add(View& owner, std::vector<DeviceKind> kinds, DeviceId before);

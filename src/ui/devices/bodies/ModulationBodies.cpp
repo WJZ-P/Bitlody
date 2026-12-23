@@ -51,7 +51,7 @@ protected:
         drawGrid(c, plot, 4, 4);
         const float middle = 0.80f - 0.46f * delay_.place(), swing = 0.02f + 0.17f * static_cast<float>(depth_.shown() / 100.0);
         c.rect({plot.x, plot.bottom() - 2.0f, plot.w, c.hairline()}, t.textFaint.withAlpha(0.8f));
-        note(c, plot.inset(0.0f, 1.0f), ui.tr("Original", "原声"), Align::left, true);
+        note(c, plot.inset(0.0f, 5.0f), ui.tr("Original", "原声"), Align::left, true);
         for (std::size_t i = there_.size(); i-- > 0;) {
             const float there = there_[i];
             if (there < 0.01f) continue;
@@ -59,7 +59,7 @@ protected:
             const auto at = [&](double x) { return middle + swing * static_cast<float>(std::sin(2.0 * std::numbers::pi * ((cycles_ - (1.0 - x) * 1.6) * kSpeeds[i] + static_cast<double>(i) / 6.0))); };
             sample(line_, plot, [&](float x) { return 1.0f - at(x) + 0.12f; }, 3.0f);
             const Color color = ink().mix(t.text, 0.10f * static_cast<float>(i)).withAlpha((0.95f - 0.11f * static_cast<float>(i)) * there);
-            c.polyline(line_, color, 1.8f);
+            stroke(c, line_, color, 1.8f);
             if (run_ > 0.02f) drawDot(c, line_.back().x - 1.0f, line_.back().y, color.fade(run_), 2.6f);
         }
     }
@@ -93,7 +93,7 @@ protected:
             sample(lineL_, plot, [&](float x) { return place(response_(SpectrumDisplay::hzAt(x), left)); }, 1.5f);
             sample(lineR_, plot, [&](float x) { return place(response_(SpectrumDisplay::hzAt(x), right)); }, 1.5f);
         }
-        if (right != left) c.polyline(lineR_, ink().withAlpha(0.5f), 1.3f);
+        if (right != left) stroke(c, lineR_, ink().withAlpha(0.5f), 1.3f);
         drawCurve(c, plot, lineL_, ink(), 0.0f, 0.26f, 1.7f);
     }
     RectF plotArea() const override { return area().inset(1.0f, 3.0f); }
@@ -141,7 +141,7 @@ protected:
             sample(right_, plot, [&](float x) { return gain(static_cast<double>(x) * 1.9999 + phase_.shown() / 360.0); }, 1.0f);
         }
         drawGrid(c, plot, 4, 2);
-        if (phase_.shown() > 0.5) c.polyline(right_, ink().withAlpha(0.55f), 1.4f);
+        if (phase_.shown() > 0.5) stroke(c, right_, ink().withAlpha(0.55f), 1.4f);
         drawCurve(c, plot, left_, ink(), 0.0f, 0.28f, 2.0f);
         if (!link_.isActive()) return;
         const float x = plot.x + plot.w * 0.5f * link_.visual(2);
