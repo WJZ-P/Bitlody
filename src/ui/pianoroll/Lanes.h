@@ -125,7 +125,8 @@ private:
     bool open_ = true;
     std::vector<std::unique_ptr<Lane>> lanes_;
     std::vector<std::unique_ptr<Splitter>> handles_;
-    int before_ = 0;                                            // height of a lane when its handle was taken
+    int before_ = 0;                                            // height of a lane when its handle was taken,
+    int top_ = 0;                                               // and where this view began then
     int granted_ = 0;
 };
 

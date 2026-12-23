@@ -295,7 +295,7 @@ void NoteArea::tick(double dt) {
     if (inside_ && !gesture_) {
         // What is under the pointer changes when the picture moves, too.
         if (roll_.time.moving() || roll_.rows.moving()) hover(pointerAt(pointer_.x, pointer_.y, keys_));
-        if (over_ && roll_.motion.hasUnseen()) {
+        if (over_ && roll_.motion.hasUnseen() && roll_.motion.look(over_.id, 0).unseen) {
             watched_ += dt;
             moving = true;
             if (watched_ > kLookedAt) roll_.motion.seen(over_.id);
@@ -360,7 +360,7 @@ void NoteArea::drawPreview(Canvas& c) const {
         if (!(tool == Tool::split || (keys_.isAltDown() && over_.zone == Zone::body && (tool == Tool::draw || tool == Tool::select)))) return;
         roll_.visit(pointer_.tick, pointer_.tick + 1.0, [&](const Shown& s) {
             if (s.note->id != over_.id || s.pass != over_.pass) return;
-            const Tick exact = static_cast<Tick>(pointer_.tick), line = roll_.snaps(keys_) ? roll_.grid.near(roll_.tempo(), exact) : exact;
+            const Tick exact = static_cast<Tick>(pointer_.tick), line = roll_.snaps(keys_) ? roll_.grid.nearest(roll_.tempo(), exact) : exact;
             const float x = roll_.time.toView(static_cast<double>(line > s.start && line < s.end() ? line : exact));
             const RectF b = painter_.areaOf(s);
             for (float y = b.y - 3.0f; y < b.bottom() + 3.0f; y += 4.0f) c.rect({x - 0.75f, y, 1.5f, 2.5f}, theme().text);

@@ -128,6 +128,7 @@ TEST_CASE("the clip grows by whole bars for notes behind its end") {
     const ClipId first = r.addClip(track, 0, 2, {});
     r.addClip(track, 5, 1, {});
     r.show(first);
+    r.roll().time.zoomAt(0.25, 0.0, false);                  // so that six bars are in view
     r.click(r.at(3 * kBar + 10, 60));
     CHECK(r.text() == "60@11520+240");
     CHECK(r.clip().length == 4 * kBar);

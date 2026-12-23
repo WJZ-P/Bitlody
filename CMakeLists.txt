@@ -48,6 +48,7 @@ bitlody_add_module(ui_song     DEPS ui_overlay DIR ui/song)        # controls bo
 foreach(panel topbar browser arrange pianoroll stepgrid mixer devices audioclip ai statusbar settings gallery concept)
     bitlody_add_module(ui_${panel} DEPS ui_song DIR ui/${panel})
 endforeach()
+target_link_libraries(bitlody_ui_pianoroll PUBLIC bitlody_music)
 target_link_libraries(bitlody_ui_ai PUBLIC bitlody_assistant)
 bitlody_add_module(ui DIR ui/main DEPS ui_topbar ui_browser ui_arrange ui_pianoroll ui_stepgrid ui_mixer ui_devices ui_audioclip ui_ai ui_statusbar ui_settings ui_gallery ui_concept)
 

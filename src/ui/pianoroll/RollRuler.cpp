@@ -165,15 +165,15 @@ void RollRuler::draw(Canvas& c) {
 // ------------------------------------------------------------------------------------------- mouse
 RollRuler::Part RollRuler::partAt(float x, float y) const {
     if (y >= static_cast<float>(kHeight)) return chordAt(x) != nullptr ? Part::chord : Part::none;
-    const auto near = [&](Tick tick, float out) { return std::abs(x - roll_.time.toView(static_cast<double>(tick))) <= out; };
+    const auto nearby = [&](Tick tick, float out) { return std::abs(x - roll_.time.toView(static_cast<double>(tick))) <= out; };
     if (roll_.clip() != nullptr && y > static_cast<float>(kHeight) - 9.0f) {
-        if (near(roll_.frame().end, 5.0f)) return Part::clipEnd;
-        if (roll_.frame().loops && roll_.frame().passes() > 1 && near(roll_.frame().base(1), 5.0f)) return Part::passEnd;
+        if (nearby(roll_.frame().end, 5.0f)) return Part::clipEnd;
+        if (roll_.frame().loops && roll_.frame().passes() > 1 && nearby(roll_.frame().base(1), 5.0f)) return Part::passEnd;
     }
     if (y >= kLoopRow) return Part::numbers;
     const LoopRange& loop = roll_.song().loop;
-    if (near(loop.start, 4.0f)) return Part::loopStart;
-    if (near(loop.end, 4.0f)) return Part::loopEnd;
+    if (nearby(loop.start, 4.0f)) return Part::loopStart;
+    if (nearby(loop.end, 4.0f)) return Part::loopEnd;
     const double tick = roll_.time.toContent(x);
     return tick > static_cast<double>(loop.start) && tick < static_cast<double>(loop.end) ? Part::loopMiddle : Part::loopEmpty;
 }
@@ -199,7 +199,7 @@ void RollRuler::mouseExit(const juce::MouseEvent& e) {
 
 Tick RollRuler::snapped(double tick, juce::ModifierKeys mods) const {
     const Tick at = std::max<Tick>(0, static_cast<Tick>(std::llround(tick)));
-    return roll_.snaps(mods) ? roll_.grid.near(roll_.tempo(), at) : at;
+    return roll_.snaps(mods) ? roll_.grid.nearest(roll_.tempo(), at) : at;
 }
 
 void RollRuler::setLoop(Tick from, Tick to, bool on) {

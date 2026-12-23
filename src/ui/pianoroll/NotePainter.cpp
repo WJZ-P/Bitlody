@@ -143,10 +143,10 @@ void NotePainter::note(Canvas& c, const Note& n, RectF r, const Style& style, co
 
     Color fill = base.mix(theme.rowOutside, 0.42f * (1.0f - static_cast<float>(n.velocity) / 127.0f)).lighter(style.selected ? 0.35f : style.hovered ? 0.16f : 0.06f);
     if (style.muted) fill = fill.mix(theme.rowOutside, 0.72f);
-    if (lit > 0.0f) fill = fill.mix(Color(255, 255, 255), 0.85f * lit);
+    if (lit > 0.0f) fill = theme.dark ? fill.mix(Color(255, 255, 255), 0.85f * lit) : fill.mix(base.darker(0.45f), 0.9f * lit);       // away from the ground
     gfx::BoxStyle s;
     s.fill = fill;
-    s.fillBottom = lit > 0.0f ? fill.mix(base.lighter(0.4f), 0.5f * lit) : fill.darker(0.07f);
+    s.fillBottom = lit > 0.0f && theme.dark ? fill.mix(base.lighter(0.4f), 0.5f * lit) : fill.darker(0.07f);
     s.radius = radius;
     if (style.muted) {
         s.border = base.withAlpha(0.45f);

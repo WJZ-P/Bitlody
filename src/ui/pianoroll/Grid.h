@@ -27,7 +27,7 @@ public:
     // Lines around a place in the song.
     Tick down(const TempoMap& tempo, Tick song) const noexcept;
     Tick next(const TempoMap& tempo, Tick song) const noexcept;         // the first line behind it
-    Tick near(const TempoMap& tempo, Tick song) const noexcept;
+    Tick nearest(const TempoMap& tempo, Tick song) const noexcept;
 
     std::string name(bool chinese) const;                       // "1/16", "1/16 三连音"
 

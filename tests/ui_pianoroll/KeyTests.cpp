@@ -35,11 +35,11 @@ TEST_CASE("arrow keys walk from note to note and move what is selected") {
     CHECK(r.key("shift+down"));
     CHECK(r.key("down"));
     CHECK(r.key("ctrl+right"));
-    CHECK(r.text() == "60@240+720 62@960+960 64@1920+960");  // a step to the right; the note behind cuts it off
+    CHECK(r.text() == "60@240+960 62@960+960 64@1920+960");  // a step to the right
     CHECK(r.key("ctrl+left"));
-    CHECK(r.text() == "60@0+720 62@960+960 64@1920+960");
-    CHECK(r.key("alt+shift+right"));
     CHECK(r.text() == "60@0+960 62@960+960 64@1920+960");
+    CHECK(r.key("alt+shift+right"));
+    CHECK(r.text() == "60@0+1200 62@960+960 64@1920+960");
     CHECK(r.key("alt+up"));
     CHECK(r.notes()[0].velocity == 105);
     CHECK(r.steps() > before);
@@ -278,6 +278,7 @@ TEST_CASE("each entry of the generator menu writes notes into the clip") {
     for (const auto& path : names) {
         INFO(path);
         Rig r;
+        r.addClip(r.addTrack("Chords"), 0, 4, {{0, 4 * kBar, 57}, {0, 4 * kBar, 60}, {0, 4 * kBar, 64}});      // for the bass to follow
         r.open(kLine());
         r.click("roll.generate");
         auto items = r.menu();
@@ -300,6 +301,7 @@ TEST_CASE("each entry of the generator menu writes notes into the clip") {
         const auto before = r.text();
         action();
         r.settle();
+        INFO((r.toasts.empty() ? std::string() : r.toasts.back()));
         CHECK(r.toasts.empty());
         CHECK(r.text() != before);
         CHECK_FALSE(r.notes().empty());

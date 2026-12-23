@@ -35,7 +35,7 @@ Tick Grid::next(const TempoMap& tempo, Tick song) const noexcept {
     return std::min(down(tempo, song) + step(), tempo.barStart(bar + 1));
 }
 
-Tick Grid::near(const TempoMap& tempo, Tick song) const noexcept {
+Tick Grid::nearest(const TempoMap& tempo, Tick song) const noexcept {
     const Tick before = down(tempo, song), after = next(tempo, song);
     return song - before < after - song ? before : after;
 }

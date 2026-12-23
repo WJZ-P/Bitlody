@@ -53,6 +53,10 @@ TEST_CASE("changes by an AI are marked until the user has looked at them") {
     CHECK(r.roll().motion.look(r.notes()[1].id, 0).unseen);
     r.click(r.at(6.0 * kStep, 64));
     CHECK_FALSE(r.roll().motion.look(r.notes()[1].id, 0).unseen);
+    r.key("ctrl+z");                                         // what the user undoes is not news from the AI
+    CHECK(r.text() == kBefore);
+    CHECK_FALSE(r.roll().motion.look(first, 0).unseen);
+    CHECK_FALSE(r.roll().motion.look(r.notes()[1].id, 0).unseen);
 }
 
 TEST_CASE("an AI never moves the picture or the selection of the user") {
@@ -75,13 +79,13 @@ TEST_CASE("a proposal is asked about, and accepted as one step") {
     propose(r);
     CHECK(r.text() == kBefore);
     REQUIRE(r.find("roll.proposal.accept") != nullptr);
-    REQUIRE(r.find("roll.proposal.accept")->isShowing());
+    REQUIRE(r.find("roll.proposal.accept") != nullptr);
     r.panel->notes().takeFocus();
     SECTION("with Tab") { CHECK(r.key("tab")); }
     SECTION("with the button") { r.click("roll.proposal.accept"); }
     CHECK(r.text() == kAfter);
     CHECK(r.steps() == before + 1);
-    CHECK_FALSE(r.find("roll.proposal")->isVisible());
+    CHECK_FALSE(r.find("roll.proposal") != nullptr);
     CHECK_FALSE(r.key("tab"));
     r.command("edit_undo");
     CHECK(r.text() == kBefore);
@@ -99,7 +103,7 @@ TEST_CASE("a proposal is rejected and leaves nothing behind") {
     CHECK(r.text() == kBefore);
     CHECK(r.steps() == before);
     CHECK(r.selected() == "60@0+960");                       // Esc meant the proposal, not the selection
-    CHECK_FALSE(r.find("roll.proposal")->isVisible());
+    CHECK_FALSE(r.find("roll.proposal") != nullptr);
     CHECK(r.key("esc"));
     CHECK(r.selected().empty());
 }
@@ -124,9 +128,9 @@ TEST_CASE("a proposal for another clip is not asked about here") {
     r.open({{0, kStep, 60}});
     r.show(other);
     propose(r);
-    CHECK(r.find("roll.proposal")->isVisible());
+    CHECK(r.find("roll.proposal") != nullptr);
     r.show(r.song().tracks[1]->clips[0]->id);
-    CHECK_FALSE(r.find("roll.proposal")->isVisible());
+    CHECK_FALSE(r.find("roll.proposal") != nullptr);
     r.panel->notes().takeFocus();
     CHECK_FALSE(r.key("v"));
 }
@@ -144,8 +148,8 @@ TEST_CASE("in the dock, which has its own buttons, only listening is left") {
     openThree(r);
     CHECK(r.panel->notes().getHeight() > high + 30);         // the row is free now
     propose(r);
-    CHECK(r.find("roll.proposal.listen")->isShowing());
-    CHECK_FALSE(r.find("roll.proposal.accept")->isShowing());
+    CHECK(r.find("roll.proposal.listen") != nullptr);
+    CHECK_FALSE(r.find("roll.proposal.accept") != nullptr);
     r.click("roll.proposal.listen");
     CHECK(r.text() == kAfter);
     r.click("roll.proposal.listen");

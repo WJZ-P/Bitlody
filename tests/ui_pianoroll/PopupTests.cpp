@@ -122,7 +122,7 @@ TEST_CASE("the panel survives everything that can happen to its notes") {
     r.run(0.1);
     CHECK_FALSE(r.doc().inGroup());
     CHECK(r.doc().edit(EditInfo("Something"), [](Project& p) -> Result<void> {
-        p.title = "New";
+        p.name = "New";
         return {};
     }).ok());
 }

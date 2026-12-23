@@ -83,8 +83,9 @@ bool Roll::refresh() {
     }
     placedStart_ = frame_.start;
     const Tick moved = frame_.origin - std::exchange(placedOrigin_, frame_.origin);
+    const double along = time.targetStart() + static_cast<double>(moved);      // before the new limits hold it back
     updateLimits();
-    if (!another && moved != 0) time.scrollTo(time.targetStart() + static_cast<double>(moved), false);      // the clip went elsewhere and takes the view along
+    if (!another && moved != 0) time.scrollTo(along, false);      // the clip went elsewhere and takes the view along
     if (another && time.length() > 0.0) {
         if (const auto known = places_.find(placed_); known != places_.end()) {
             pending_ = false;

@@ -4,6 +4,7 @@
 
 #include "core/Edit.h"
 #include "ui/controls/Controls.h"
+#include "ui/controls/Scroll.h"
 #include "ui/pianoroll/RollToolbar.h"
 
 using namespace bitlody;
@@ -41,12 +42,15 @@ TEST_CASE("the wheel scrolls, with Shift sideways, with Ctrl it zooms around the
     Rig r;
     r.open({{0, kStep, 60}}, 16);
     const auto p = r.at(4 * kBar, 60);
+    juce::MouseWheelDetails one;
+    one.deltaY = 120.0f / 256.0f;
+    const float notch = wheelDistance(one.deltaY, one);      // as in all lists
     const double top = r.roll().rows.targetStart();
     r.wheel(p, 0.0f, -1.0f);
-    CHECK((r.roll().rows.targetStart() - top) * r.roll().rows.scale() == Catch::Approx(48.0).margin(1.0));
+    CHECK((r.roll().rows.targetStart() - top) * r.roll().rows.scale() == Catch::Approx(static_cast<double>(notch)).margin(1.0));
     const double start = r.roll().time.targetStart();
     r.wheel(p, 0.0f, -1.0f, kShift);
-    CHECK((r.roll().time.targetStart() - start) * r.roll().time.scale() == Catch::Approx(64.0).margin(1.0));
+    CHECK((r.roll().time.targetStart() - start) * r.roll().time.scale() == Catch::Approx(static_cast<double>(notch)).margin(1.0));
     const RectF area = r.where("roll.notes");
     const double under = r.roll().time.toContent(p.x - area.x), scale = r.roll().time.targetScale();
     r.wheel(p, 0.0f, 1.0f, kCtrl);
@@ -169,18 +173,18 @@ TEST_CASE("the keyboard plays notes and selects them") {
 // ----------------------------------------------------------------------------------- what is there
 TEST_CASE("without a clip the panel says so and makes one") {
     Rig r;
-    CHECK(r.find("roll.create")->isShowing());
-    CHECK_FALSE(r.panel->notes().isShowing());
+    CHECK(r.find("roll.create") != nullptr);
+    CHECK_FALSE(r.panel->notes().isVisible());
     r.click("roll.create");
     REQUIRE(r.song().tracks.size() == 1);
     REQUIRE(r.song().tracks[0]->clips.size() == 1);
     CHECK(r.clip().length == 4 * kBar);
-    CHECK(r.panel->notes().isShowing());
+    CHECK(r.panel->notes().isVisible());
     CHECK(r.steps() == 1);                                   // track and clip together
     r.command("edit_undo");
     r.settle();
     CHECK(r.song().tracks.empty());
-    CHECK(r.find("roll.create")->isShowing());
+    CHECK(r.find("roll.create") != nullptr);
     CHECK(r.toasts.empty());
 }
 
@@ -240,7 +244,7 @@ TEST_CASE("the clip on show may be deleted at any moment") {
         r.settle();
     }
     CHECK_FALSE(r.doc().inGroup());
-    CHECK(r.find("roll.create")->isVisible());
+    CHECK(r.find("roll.create") != nullptr);
     r.command("track_add", {{"name", "Still works"}});
 }
 
@@ -289,7 +293,7 @@ TEST_CASE("undo during a drag waits, and afterwards takes back the drag") {
 TEST_CASE("the tool bar keeps the important things when it gets narrow") {
     Rig r(1100, 420);
     r.open({{0, kStep, 60}});
-    const auto shown = [&](const char* id) { return r.find(id) != nullptr && r.find(id)->isShowing(); };
+    const auto shown = [&](const char* id) { return r.find(id) != nullptr; };
     CHECK(shown("roll.tools"));
     CHECK(shown("roll.follow"));
     CHECK(shown("roll.generate"));

@@ -95,6 +95,7 @@ int Rig::settle() {
     int n = 0;
     while (frame()) {
         ++n;
+        if (session->engine().transport().playing && n >= 60) break;      // then it never ends
         if (n > 900) FAIL("something keeps asking for frames");
     }
     return n;
@@ -155,7 +156,7 @@ ClipId Rig::addClip(TrackId track, int bar, int bars, std::initializer_list<Writ
             n.velocity = static_cast<std::uint8_t>(w.velocity);
             content.notes.push_back(n);
         }
-        content.sort();
+        std::sort(content.notes.begin(), content.notes.end(), noteOrder);
         return {};
     });
     REQUIRE(done.ok());
@@ -173,6 +174,8 @@ void Rig::show(ClipId clip) {
 ClipId Rig::open(std::initializer_list<Written> notes, int bars, int bar) {
     const ClipId id = addClip(addTrack(), bar, bars, notes);
     show(id);
+    panel->notes().takeFocus();
+    settle();
     return id;
 }
 
@@ -234,7 +237,7 @@ void Rig::click(gfx::Point p, int mods, int clicks) {
 
 void Rig::click(const std::string& id, int mods, int clicks) {
     const RectF r = where(id);
-    click({r.cx(), r.cy()}, mods, clicks);
+    click(gfx::Point{r.cx(), r.cy()}, mods, clicks);
 }
 
 void Rig::press(gfx::Point p, int mods, int clicks) {

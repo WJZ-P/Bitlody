@@ -13,12 +13,16 @@
 #include "ui/pianoroll/NoteArea.h"
 #include "ui/pianoroll/PianoRoll.h"
 
+#include <algorithm>
 #include <catch_amalgamated.hpp>
-
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace bitlody::testing {

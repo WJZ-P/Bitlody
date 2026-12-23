@@ -107,7 +107,7 @@ void PianoRoll::songChanged(const DocumentChange& change, const ProjectDiff* dif
         // What the hand is doing follows it without delay; only the way back after Esc glides.
         const bool undo = change.kind == DocumentChange::Kind::undo, history = !mine && (undo || change.kind == DocumentChange::Kind::redo);
         if (notes != diff->notes.end() && (!own || undo)) {
-            roll_.motion.change(*notes, history, change.actor.isAi());
+            roll_.motion.change(*notes, history, change.actor.isAi() && !history);        // it is the user who undoes what an AI did
             if (history) notes_->showChange(*notes);
         }
     }
@@ -122,7 +122,10 @@ void PianoRoll::editorChanged() {
     if (ui.editor().followPlayhead != std::exchange(following_, ui.editor().followPlayhead)) roll_.followPaused = false;
     const ClipId wanted = ui.editor().clip;
     if (wanted != roll_.clipId()) {
-        cancelGestures();
+        // When the clip was just deleted this comes in the middle of that change: then there is nothing to put back,
+        // and doing so would bring back what somebody else has deleted.
+        if (&roll_.song() != &ui.project()) abandonGestures();
+        else cancelGestures();
         if (roll_.refresh()) {
             heard_ = ui.engine().transport().tick;
             beforeZoom_ = zoomed_ = std::nullopt;
@@ -251,8 +254,10 @@ void PianoRoll::tick(double dt) {
         else if (loop.enabled && transport.tick < heard_ && static_cast<double>(loop.end) - heard_ < kNear && transport.tick - static_cast<double>(loop.start) < kNear) ++roll_.loopPass;
         // After a stall or a jump nothing in between counts as heard.
         const double way = transport.tick - heard_;
-        if (wasPlaying_ && way >= 0.0 && way < kNear) listen(heard_, transport.tick);
-        else listen(transport.tick - 1.0, transport.tick);
+        // The first frame comes a little after the start; what was right at the start counts as well.
+        constexpr double kStart = 0.25 * static_cast<double>(kTicksPerBeat);
+        if (way >= 0.0 && way < (wasPlaying_ ? kNear : kStart)) listen(wasPlaying_ ? heard_ : heard_ - 1.0, transport.tick);
+        else listen(transport.tick - std::clamp(dt * transport.bpm * static_cast<double>(kTicksPerBeat) / 60.0, 1.0, kStart), transport.tick);
         follow();
         requestFrame();
     } else {

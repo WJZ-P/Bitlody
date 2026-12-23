@@ -16,7 +16,8 @@ struct LaneKind {
     int high() const noexcept { return id == chance ? 100 : id == ControlPoint::pitchBend ? 16383 : 127; }
     int usual() const noexcept;                                 // what plays when nothing was drawn, and what a reset brings back
     bool isCentred() const noexcept { return id == ControlPoint::pitchBend || id == 10 || id == 8; }       // grows from the middle
-    std::string name(bool chinese) const;                       // "Velocity", "Modulation"; short enough for the margin
+    std::string name(bool chinese) const;                       // "Velocity", "Modulation"
+    std::string title(bool chinese) const;                      // short enough for the margin of a lane: "Mod"
     std::string longName(bool chinese) const;                   // with the number: "Modulation (CC 1)"
     std::string valueText(int value) const;                     // "96", "70%", "+50%" for bends, "L20" for the pan position
     friend bool operator==(LaneKind a, LaneKind b) noexcept { return a.id == b.id; }

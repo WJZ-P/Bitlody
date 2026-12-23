@@ -32,6 +32,15 @@ std::string LaneKind::name(bool chinese) const {
     return info != nullptr ? (chinese ? info->nameZh : info->name) : "CC " + std::to_string(id);
 }
 
+std::string LaneKind::title(bool chinese) const {
+    struct Short { int id; const char* name; };
+    static constexpr Short kShort[] = {{ControlPoint::pitchBend, "Bend"}, {1, "Mod"}, {5, "Glide"}, {11, "Express"}, {66, "Sosten."}, {67, "Soft"}, {71, "Reso"}};
+    if (!chinese)
+        for (const auto& s : kShort)
+            if (s.id == id) return s.name;
+    return name(chinese);
+}
+
 std::string LaneKind::longName(bool chinese) const {
     const std::string text = name(chinese);
     return id >= 0 && id < 128 && infoOf(id) != nullptr ? text + " (CC " + std::to_string(id) + ")" : text;

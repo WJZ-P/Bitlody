@@ -240,7 +240,7 @@ public:
     }
 
     void tick(double) override {
-        if (!focused_ && isShowing()) {
+        if (!focused_) {
             focused_ = true;
             takeFocus();                                // so that Return and Esc arrive here first
         }

@@ -56,6 +56,7 @@ TEST_CASE("Alt copies, and it can be pressed and released while dragging") {
     r.move(r.at(10.0 * kStep, 60));
     CHECK(r.text() == "60@1920+960 64@2880+960");
     r.move(r.at(10.0 * kStep, 60), kAlt);
+    juce::Thread::sleep(90);                                 // keys that change right before the release do not count
     r.release(kAlt);
     CHECK(r.text() == "60@0+960 64@960+960 60@1920+960 64@2880+960");
     CHECK(r.selected() == "60@1920+960 64@2880+960");        // the copies

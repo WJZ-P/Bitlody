@@ -11,6 +11,8 @@
 #include <bitset>
 #include <cmath>
 #include <cstdint>
+#include <sstream>
+#include <string>
 #include <utility>
 
 namespace bitlody::ui::roll {
@@ -73,7 +75,7 @@ void pasteNotes(Roll& roll, bool inPlace) {
         params["in_place"] = true;
     } else if (!roll.frame().heardAt(playhead)) {       // to where the user is looking
         const Tick seen = std::max(roll.frame().start, static_cast<Tick>(std::ceil(roll.time.targetStart())));
-        params["at"] = barBeat(roll.song(), std::max(roll.frame().start, roll.grid.near(roll.tempo(), seen)));
+        params["at"] = barBeat(roll.song(), std::max(roll.frame().start, roll.grid.nearest(roll.tempo(), seen)));
     }
     if (roll.ui.run("edit_paste", std::move(params))) roll.revealNotes(roll.selection());
 }
@@ -260,7 +262,7 @@ void insertChord(Roll& roll, const ChordShape& shape) {
         n.pitch = static_cast<std::uint8_t>(roll.allowed(roll.pitchAt(roll.rows.targetStart() + roll.rows.length() / roll.rows.targetScale() * 0.5)));
         n.velocity = static_cast<std::uint8_t>(std::clamp(roll.ui.editor().lastVelocity, 1, 127));
         n.length = std::max<Tick>(roll.ui.editor().lastLength, kTicksPerBeat);
-        n.start = roll.frame().toContent(roll.isFree(static_cast<double>(playhead)) ? roll.grid.near(roll.tempo(), playhead) : std::max(roll.frame().start, roll.grid.next(roll.tempo(), static_cast<Tick>(roll.time.targetStart()))));
+        n.start = roll.frame().toContent(roll.isFree(static_cast<double>(playhead)) ? roll.grid.nearest(roll.tempo(), playhead) : std::max(roll.frame().start, roll.grid.next(roll.tempo(), static_cast<Tick>(roll.time.targetStart()))));
         roots.push_back(n);
     }
     Stroke stroke(roll, roll.ui.tr("Add chord", "添加和弦"), Stroke::Kind::once);
@@ -288,13 +290,34 @@ void insertChord(Roll& roll, const ChordShape& shape) {
     hearSelection(roll);
 }
 
+namespace {
+// "I V vi IV" lasts a bar per chord. In a clip that is shorter the chords change faster: "I V | vi IV".
+std::string fitted(const std::string& chords, int bars) {
+    constexpr int kMostInBar = 4;
+    std::vector<std::string> names;
+    std::istringstream in(chords);
+    for (std::string name; in >> name;) names.push_back(name);
+    const int count = static_cast<int>(names.size());
+    if (count <= bars || chords.find('|') != std::string::npos) return chords;
+    const int each = std::min(kMostInBar, (count + bars - 1) / bars);
+    std::string out;
+    for (int i = 0; i < std::min(count, each * bars); ++i) {
+        if (i > 0) out += i % each == 0 ? " | " : " ";
+        out += names[static_cast<std::size_t>(i)];
+    }
+    return out;
+}
+}  // namespace
+
 void generate(Roll& roll, Json params) {
     if (roll.clip() == nullptr) return;
     const TempoMap& tempo = roll.tempo();
     const int first = tempo.barIndexAt(roll.frame().start), last = tempo.barIndexAt(std::max(roll.frame().start, roll.frame().end - 1));
     params["track"] = roll.track()->id.str();
     params["bars"] = std::to_string(first + 1) + "-" + std::to_string(last + 1);
-    if (!roll.ui.run("generate", params)) return;
+    Json now = params;
+    if (now.contains("chords")) now["chords"] = fitted(now["chords"].get<std::string>(), last - first + 1);
+    if (!roll.ui.run("generate", std::move(now))) return;
     roll.generated = std::move(params);
     if (roll.selection().empty()) roll.showAll(true);
 }

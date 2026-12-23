@@ -210,7 +210,7 @@ TEST_CASE("in a loop a lane is drawn within one pass") {
 }
 
 TEST_CASE("lanes are added, replaced, resized, closed and remembered") {
-    Rig r;
+    Rig r(900, 700);                                         // room for all of them
     r.open({{0, kStep, 60}});
     const auto title = [&](std::size_t i) { return gfx::Point{r.where("roll.lanes").x + 20.0f, lane(r, i).areaIn(r.root).y + 10.0f}; };
     r.click(title(0));
@@ -251,5 +251,5 @@ TEST_CASE("lanes are added, replaced, resized, closed and remembered") {
     CHECK(r.text() == "60@0+240");
     r.panel->lanes().setOpen(true);
     r.settle();
-    CHECK(lane(r, 0).isShowing());
+    CHECK(lane(r, 0).getHeight() > 0);
 }

@@ -71,7 +71,7 @@ void Lane::drawTitle(Canvas& c) const {
     const RectF name{2.0f, 3.0f, static_cast<float>(margin_) - 5.0f, 18.0f};
     if ((lit && name.contains(x_, y_)) || menu) c.box(name, theme().raisedHover.withAlpha(0.6f), 4.0f);
     // A long name takes the room of the arrow, until the pointer comes.
-    const std::string text = kind.name(ui.chinese);
+    const std::string text = kind.title(ui.chinese);
     const bool arrow = lit || menu || c.measure(gfx::fonts::small, text) <= name.w - 20.0f;
     c.textIn(gfx::fonts::small, {5.0f, name.y, name.w - (arrow ? 16.0f : 3.0f), name.h}, text, lit || menu ? theme().text : theme().textDim);
     if (arrow) c.iconIn("caret-down", {name.right() - 13.0f, name.y, 12.0f, name.h}, 9.0f, lit || menu ? theme().text : theme().textFaint);
@@ -183,7 +183,7 @@ std::vector<NoteId> Lane::notesNear(double from, double to) const {
         if (static_cast<double>(s.start) >= from - reach && static_cast<double>(s.start) <= to + reach) {
             out.push_back(s.note->id);
             if (selected && !selectedOnly) column = s.note->start;
-        } else if (static_cast<double>(s.start) < from && static_cast<double>(s.end()) > from && (covering == nullptr || s.note->start >= covering->start)) {
+        } else if (static_cast<double>(s.start) < from && static_cast<double>(s.end()) > from && (covering == nullptr || s.note->start > covering->start || (s.note->start == covering->start && (selected || !roll_.isSelected(covering->id))))) {
             covering = s.note;
         }
     });
@@ -228,7 +228,7 @@ void Lane::mouseMove(const juce::MouseEvent& e) {
     setMouseCursor(title ? juce::MouseCursor::NormalCursor : juce::MouseCursor::CrosshairCursor);
     NoteId hovered;
     if (!title && kind.ofNotes())
-        if (const auto near = notesNear(spotAt(x_, y_).tick, spotAt(x_, y_).tick); !near.empty()) hovered = near.back();
+        if (const auto nearby = notesNear(spotAt(x_, y_).tick, spotAt(x_, y_).tick); !nearby.empty()) hovered = nearby.back();
     roll_.hovered = hovered;
     requestFrame();
 }
@@ -521,9 +521,13 @@ Lane& LaneStack::add(LaneKind kind) {
     Lane* const raw = lane.get();
     lane->makeMenu = [this, raw] { return menu(raw); };
     lane->onChanged = [this] { save(); };
-    handle->onBegin = [this, raw] { before_ = raw->getHeight(); };
+    handle->onBegin = [this, raw] {
+        before_ = raw->getHeight();
+        top_ = getY();
+    };
     handle->onDrag = [this, raw](float distance) {
-        raw->height = std::clamp(before_ - static_cast<int>(std::lround(distance)), Lane::kLeast, Lane::kMost);
+        // Counted from this view, whose upper edge moves along with the handle.
+        raw->height = std::clamp(before_ - static_cast<int>(std::lround(distance)) - (getY() - top_), Lane::kLeast, Lane::kMost);
         if (onResize) onResize();
     };
     handle->onEnd = [this] { save(); };

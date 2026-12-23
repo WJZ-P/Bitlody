@@ -134,7 +134,7 @@ void MoveNotes::move(const Pointer& p) {
         return moved;
     });
     roll_.select(moved);
-    if (snap && by != 0) roll_.markLine(roll_.grid.near(roll_.tempo(), start_));
+    if (snap && by != 0) roll_.markLine(roll_.grid.nearest(roll_.tempo(), start_));
     if (pitch != pitch_) roll_.hear({{pitch, note_.velocity}});
     pitch_ = pitch;
 }
@@ -154,7 +154,7 @@ void MoveNotes::release(const Pointer& p, bool dragged) {
 void MoveNotes::click(const Pointer& p) {
     if (press_.mods.isAltDown() && !press_.mods.isCommandDown()) {
         const ClipFrame& f = stroke_.frame();
-        const Tick at = roll_.snaps(p.mods) ? roll_.grid.near(roll_.tempo(), static_cast<Tick>(press_.tick)) : static_cast<Tick>(press_.tick);
+        const Tick at = roll_.snaps(p.mods) ? roll_.grid.nearest(roll_.tempo(), static_cast<Tick>(press_.tick)) : static_cast<Tick>(press_.tick);
         const Tick start = f.toSong(note_.start, grab_.pass);
         // A note as short as the grid has no line inside: cut it where the pointer is.
         const Tick inside = at > start && at < start + note_.length ? at : static_cast<Tick>(press_.tick);
@@ -203,7 +203,7 @@ void ResizeNotes::move(const Pointer& p) {
     const Tick start = f.toSong(note_.start, grab_.pass), end = start + note_.length;
     const Tick least = snap ? std::min(roll_.grid.step(), note_.length) : edit::kShortest;
     Tick to = std::llround(static_cast<double>(atEnd ? end : start) + p.tick - press_.tick);
-    if (snap) to = roll_.grid.near(roll_.tempo(), to);
+    if (snap) to = roll_.grid.nearest(roll_.tempo(), to);
     if (atEnd) {
         to = std::max(to, start + least);
         if (f.loops) to = std::min(to, f.base(grab_.pass) + f.span);
@@ -294,7 +294,7 @@ void DrawNotes::move(const Pointer& p) {
     pulling_ = pulling_ || std::abs(p.tick - press_.tick) * roll_.time.scale() >= kPullAfter;
     if (pulling_) {
         const bool snap = roll_.snaps(p.mods);
-        const Tick to = snap ? std::max(roll_.grid.near(roll_.tempo(), static_cast<Tick>(p.tick)), roll_.grid.next(roll_.tempo(), song_)) : std::max(static_cast<Tick>(p.tick), song_ + edit::kShortest);
+        const Tick to = snap ? std::max(roll_.grid.nearest(roll_.tempo(), static_cast<Tick>(p.tick)), roll_.grid.next(roll_.tempo(), song_)) : std::max(static_cast<Tick>(p.tick), song_ + edit::kShortest);
         length = to - song_;
         if (snap && length != length_) roll_.markLine(to);
     }
@@ -511,7 +511,7 @@ void SplitNotes::release(const Pointer& p, bool dragged) {
     const bool snap = roll_.snaps(p.mods);
     std::vector<std::pair<NoteId, Tick>> cuts;
     const auto cut = [&](const Shown& s, double tick) {
-        const Tick exact = static_cast<Tick>(tick), line = snap ? roll_.grid.near(roll_.tempo(), exact) : exact;
+        const Tick exact = static_cast<Tick>(tick), line = snap ? roll_.grid.nearest(roll_.tempo(), exact) : exact;
         cuts.emplace_back(s.note->id, (line > s.start && line < s.end() ? line : exact) - f.base(s.pass));
     };
     if (!dragged) {
@@ -642,7 +642,7 @@ void PanView::move(const Pointer& p) {
 
 void Scrub::move(const Pointer& p) {
     const Tick at = std::max<Tick>(0, static_cast<Tick>(p.tick));
-    roll_.ui.engine().setPosition(roll_.snaps(p.mods) ? roll_.grid.near(roll_.tempo(), at) : at);
+    roll_.ui.engine().setPosition(roll_.snaps(p.mods) ? roll_.grid.nearest(roll_.tempo(), at) : at);
     roll_.ui.requestFrame();
 }
 
