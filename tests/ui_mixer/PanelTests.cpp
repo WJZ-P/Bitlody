@@ -540,3 +540,22 @@ TEST_CASE("the tools in the tab bar do the same") {
     CHECK(r.find("mixer.tools.unmute") != nullptr);
     r.root.removeChildComponent(tools);
 }
+
+TEST_CASE("another song starts afresh, also when its tracks have the same ids") {
+    Band r;
+    r.levels[r.kick] = levelOf(3.0);
+    r.run(0.05);
+    r.levels.clear();
+    CHECK(r.strip(r.kick).meter().hintText().find("+3.0") != std::string::npos);
+    r.press(r.id(r.kick, "name"));
+    r.move(150.0f, 0.0f);                                    // and right during a drag
+    const float home = r.x(r.snare);
+    r.doc().load(Project(r.song()));
+    r.settle();
+    r.move(170.0f, 0.0f);
+    r.release();
+    CHECK(r.order() == Names{"Kick", "Snare", "Bass", "Lead", "Hall"});
+    CHECK(r.x(r.kick) < r.x(r.snare));
+    CHECK(r.x(r.snare) >= home);
+    CHECK(r.strip(r.kick).meter().hintText().find("-inf") != std::string::npos);
+}

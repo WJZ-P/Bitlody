@@ -62,7 +62,7 @@ public:
     }
 };
 
-const TrackId kDrums(12), kBass(17), kPiano(23), kLead(30), kArp(37), kStrings(42), kVoice(49), kReverb(4), kDelay(6);
+const TrackId kDrums(12), kBass(17), kPiano(23), kLead(30), kArp(37), kStrings(42), kVoice(49), kDelay(6);
 
 }  // namespace
 

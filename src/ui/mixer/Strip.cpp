@@ -211,7 +211,7 @@ void OutputButton::draw(Canvas& c) {
     const float x = 6.0f, room = r.w - x - 12.0f;
     if (width_ != room) {
         width_ = room;
-        shown_ = c.measure(fonts::tiny, name_) > room ? ui.gfx.text.elide(fonts::tiny, name_, room) : name_;
+        shown_ = cutTo(ui.gfx.text, name_, room);
     }
     const Color ink = t.textFaint.mix(t.text, 0.75f * h);
     const float base = r.cy() + gfx::TextEngine::capHeight(fonts::tiny) / 2.0f, text = c.measure(fonts::tiny, shown_), left = std::max(2.0f, r.cx() - (text + 12.0f) / 2.0f);
@@ -520,6 +520,11 @@ void Strip::draw(Canvas& c) {
         const Overdraw room(c, area());
         c.shadow(r.moved(0.0f, 4.0f), t.panelRadius, 14.0f, t.shadow.fade(clamp01(lift_)));
     }
+    if (const float ai = ui.watch != nullptr ? ui.watch->aiGlow(id_) : 0.0f; ai > 0.0f) {
+        // An AI has changed it. The light is behind the strip, so that everything on it keeps its colour.
+        const Overdraw room(c, area());
+        c.glow({0.0f, 0.0f, std::min(r.w, area().w), r.h}, t.panelRadius, 8.0f, t.ai.withAlpha(0.7f * ai * t.glow));       // a new strip is still growing
+    }
     // For everything in the strip, also its children; drawOver() ends it.
     c.setDissolve(std::max(dissolve_, 1.0f - appear_.easeOut()));
     const float on = clamp01(selected_);
@@ -568,8 +573,6 @@ void Strip::drawOver(Canvas& c) {
     c.setDissolve(0.0f);
     const float ai = ui.watch != nullptr ? ui.watch->aiGlow(id_) : 0.0f;
     if (ai <= 0.0f) return;
-    const Overdraw room(c, area());
-    c.glow(r, t.panelRadius, 8.0f, t.ai.withAlpha(0.5f * ai * t.glow));
     c.outline(r, t.ai.withAlpha(ai), t.panelRadius, 1.6f);
 }
 
