@@ -102,7 +102,7 @@ void MentionList::tick(double dt) {
     else if (place_.step(dt)) requestFrame();
 }
 
-int MentionList::rowAt(float y) const noexcept { return std::clamp(static_cast<int>((y - 5.0f) / static_cast<float>(kRow)), 0, static_cast<int>(found_.size()) - 1); }
+int MentionList::rowAt(float y) const noexcept { return std::max(0, std::min(static_cast<int>((y - 5.0f) / static_cast<float>(kRow)), static_cast<int>(found_.size()) - 1)); }
 
 void MentionList::draw(Canvas& c) {
     const Theme& t = theme();

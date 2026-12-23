@@ -153,7 +153,7 @@ int ReplyBubble::heightFor(int width) {
     shown_.layOut(ui.gfx.text, text_, room);
     // While it is written the bubble keeps its full width as soon as there is a second line, or it would twitch.
     const float used = writing_ && shown_.height() > 1.5f * kLine ? std::max(shown_.width(), room - 24.0f) : shown_.width() + (writing_ ? 9.0f : 0.0f);
-    bubble_ = {kSide, 0.0f, std::ceil(std::clamp(used, 8.0f, room)) + 2.0f * kPadX, std::ceil(shown_.height()) + 2.0f * kPadY};
+    bubble_ = {kSide, 0.0f, std::ceil(std::max(8.0f, std::min(used, room))) + 2.0f * kPadX, std::ceil(shown_.height()) + 2.0f * kPadY};
     placeCopy(bubble_, true);
     return static_cast<int>(bubble_.h);
 }

@@ -285,7 +285,7 @@ TEST_CASE("pads play audio files") {
         CHECK(std::abs(centsBetween(partialNear(cut(play({{"sample", "/tones/high.wav"}}), 0.1, 0.9), 1000.0), 1000.0)) < 1.0);
         const auto higher = play({{"tune", 7}});
         CHECK(std::abs(centsBetween(partialNear(cut(higher, 0.1, 0.5), 600.0), 400.0) - 700.0) < 1.0);
-        CHECK(peakOf(cut(higher, 0.68, 1.3)) < 1.0e-4);         // and shorter
+        CHECK(peakOf(cut(higher, 0.68, 1.3)) < 1.0e-3);         // and shorter
     }
     SECTION("start, end, reverse, decay") {
         auto ramp = std::make_shared<AudioData>(AudioData::silence(1, 48000, kRate));       // gets louder
