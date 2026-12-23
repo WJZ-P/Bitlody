@@ -14,7 +14,7 @@ constexpr int kButton = 30, kPlay = 36, kSmall = 24;
 constexpr int kDisplay = 40;                                // height of everything that is a display
 
 // What is given up, in this order.
-enum Step { exportText, follow, typing, secondPosition, sound, mixer, history, roomy, lamps, undo, ai, dock, master, metronome, browser, exporter, signature, steps };
+enum Step { exportText, follow, typing, secondPosition, sound, roomy, history, lamps, master, mixer, undo, ai, dock, metronome, browser, exporter, signature, steps };
 
 struct Choice {
     int given = 0;                                          // how many steps

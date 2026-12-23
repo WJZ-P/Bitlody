@@ -38,7 +38,7 @@ TEST_CASE("nothing overlaps and nothing leaves the bar, however wide the window 
 TEST_CASE("what is needed all the time is there in the narrowest window, and everything in a usual one") {
     const Measures english{186, 6, 82};
     const Layout narrow = layOut(metrics::minWidth, metrics::topBar, english);
-    for (const Part part : {Part::cat, Part::menus, Part::hint, Part::stop, Part::play, Part::record, Part::loop, Part::metronome, Part::display, Part::master, Part::exporter, Part::browser}) CHECK(narrow.has(part));
+    for (const Part part : {Part::cat, Part::menus, Part::hint, Part::stop, Part::play, Part::record, Part::loop, Part::metronome, Part::display, Part::undo, Part::exporter, Part::browser, Part::dock, Part::ai}) CHECK(narrow.has(part));
     CHECK(narrow[Part::hint].getWidth() >= 220);
 
     const Layout usual = layOut(1720, metrics::topBar, english);
