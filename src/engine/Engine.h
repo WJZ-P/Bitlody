@@ -62,6 +62,7 @@ struct RenderResult {
     AudioData mix;
     std::vector<std::pair<std::string, AudioData>> stems;   // track name, audio
     std::vector<std::string> warnings;                      // e.g. plug-ins that could not be loaded
+    std::vector<std::string> warningsZh;                    // the same in Chinese, one for one
     double elapsedSeconds = 0.0;
 };
 

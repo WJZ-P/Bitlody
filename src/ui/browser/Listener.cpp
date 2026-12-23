@@ -1,5 +1,6 @@
 #include "ui/browser/Listener.h"
 
+#include "api/ErrorText.h"
 #include "engine/Engine.h"
 #include "ui/browser/Format.h"
 
@@ -53,7 +54,7 @@ void Listener::playClip(const std::string& key, const Entry& e) {
     const auto id = ClipId::parse(e.id);
     auto phrase = id ? phraseOfClip(ui_.project(), *id, ui_.chinese) : Result<Phrase>(makeError("not_found", {}));
     if (phrase) audition_.playPhrase(key, std::move(*phrase), "song " + std::to_string(ui_.doc().revision()));
-    else audition_.fail(key, phrase.error().message);
+    else audition_.fail(key, errorText(phrase.error(), ui_.chinese));
 }
 
 void Listener::playSound(const std::string& key, const Entry& e) {

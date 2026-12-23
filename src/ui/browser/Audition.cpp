@@ -1,5 +1,6 @@
 #include "ui/browser/Audition.h"
 
+#include "api/ErrorText.h"
 #include "engine/media/AudioFiles.h"
 #include "engine/media/Peaks.h"
 
@@ -104,7 +105,7 @@ void Audition::playPhrase(std::string key, std::function<Result<Phrase>()> make,
     worker_.run([make = std::move(make), phrase] { phrase->emplace(make()); }, [this, phrase, context = std::move(context), number = number_] {
         if (number != number_) return;
         if (**phrase) render(std::move((*phrase)->value()), context);
-        else fail(key_, (*phrase)->error().message);
+        else fail(key_, errorText((*phrase)->error(), ui_.chinese));
     });
     changed();
 }
@@ -137,7 +138,7 @@ void Audition::render(Phrase phrase, std::string context) {
     auto job = ui_.engine().render(std::move(request), [this, number, context = std::move(context), alive = std::weak_ptr<int>(alive_)](Result<RenderResult> result) {
         if (alive.expired() || number != number_) return;
         job_.reset();
-        if (!result) fail(key_, result.error().message);
+        if (!result) fail(key_, errorText(result.error(), ui_.chinese));
         else store(std::make_shared<RenderResult>(std::move(*result)), context);
     });
     if (number == number_ && state_ == State::preparing) job_ = std::move(job);     // it may have answered at once
@@ -154,7 +155,7 @@ void Audition::store(const std::shared_ptr<RenderResult>& result, std::string co
         if (rendered->silent) return;
         rendered->peaks = engine::peaksOf(result->mix);
         if (!writeAudioFile(result->mix, rendered->file, "wav32")) rendered->seconds = 0.0;
-    }, [this, rendered, warnings = result->warnings, number = number_] {
+    }, [this, rendered, warnings = ui_.chinese ? result->warningsZh : result->warnings, number = number_] {
         if (!rendered->silent && rendered->seconds > 0.0) {
             kept_.push_front(*rendered);
             forgetOldest();

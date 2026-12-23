@@ -356,6 +356,7 @@ TEST_CASE("Feedback is refused and the rest keeps playing") {
     addDevice(p, a, "listen", {}, {{"sidechain", two.str()}});
     GraphRig rig(p);
     CHECK(rig.plan->warnings.size() == 2);
+    CHECK(rig.plan->warningsZh.size() == 2);
     CHECK(rig.play(0, 1000).l[900] == 0.375f);          // itself, One, One through Two
 }
 

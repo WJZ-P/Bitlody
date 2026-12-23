@@ -318,6 +318,9 @@ TEST_CASE("Renders have plug-ins of their own, and warn about those that are mis
     CHECK(result->warnings[0].find("\"missing\" on \"Bass\" was left out") != std::string::npos);
     CHECK(result->warnings[1].find("Theremin") != std::string::npos);
     CHECK(result->warnings[2].find("Lost take") != std::string::npos);
+    REQUIRE(result->warningsZh.size() == 3);                                // the same, one for one
+    CHECK(result->warningsZh[1].find("Theremin") != std::string::npos);
+    CHECK(result->warningsZh[2].find("Lost take") != std::string::npos);
     CHECK(rig.engine.deviceStatus(effect).state == DeviceState::ready);
 }
 

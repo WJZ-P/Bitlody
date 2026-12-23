@@ -1,5 +1,6 @@
 #include "ui/audioclip/ClipAudition.h"
 
+#include "api/ErrorText.h"
 #include "core/TempoMap.h"
 #include "ui/Overlay.h"
 
@@ -73,7 +74,7 @@ void ClipAudition::rendered(Result<RenderResult> result) {
     job_.reset();
     owner_.requestFrame();
     if (!result) {
-        if (owner_.ui.overlay != nullptr) owner_.ui.overlay->toast(result.error().message, Overlay::Tone::error);
+        if (owner_.ui.overlay != nullptr) owner_.ui.overlay->toast(errorText(result.error(), owner_.ui.chinese), Overlay::Tone::error);
         return;
     }
     // Writing takes a moment for long clips, too.

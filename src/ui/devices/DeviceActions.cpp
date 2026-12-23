@@ -1,5 +1,6 @@
 #include "ui/devices/DeviceActions.h"
 
+#include "api/ErrorText.h"
 #include "core/ProjectJson.h"
 #include "devices/Device.h"
 #include "dsp/Oscillator.h"
@@ -25,7 +26,7 @@ namespace {
 constexpr const char* kClipboardKey = "bitlody_devices";
 
 void complain(UiContext& ui, const Error& e) {
-    if (ui.overlay != nullptr) ui.overlay->toast(e.message, Overlay::Tone::error);
+    if (ui.overlay != nullptr) ui.overlay->toast(errorText(e, ui.chinese), Overlay::Tone::error);
 }
 
 // One undo step that fails as a whole.

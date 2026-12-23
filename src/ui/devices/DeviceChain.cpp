@@ -602,7 +602,7 @@ void DeviceChain::openPluginWindow(DeviceId device) {
     PluginProcessor* plugin = ui.engine().plugin(device);
     if (plugin == nullptr) {
         const auto status = ui.engine().deviceStatus(device);
-        if (ui.overlay != nullptr) ui.overlay->toast(status.state == DeviceState::loading ? ui.tr("The plug-in is still loading", "插件还在加载") : status.message.empty() ? ui.tr("The plug-in is not running", "插件没有运行") : status.message, Overlay::Tone::warning);
+        if (ui.overlay != nullptr) ui.overlay->toast(status.state == DeviceState::loading ? ui.tr("The plug-in is still loading", "插件还在加载") : status.message.empty() ? ui.tr("The plug-in is not running", "插件没有运行") : ui.tr("The plug-in: ", "插件") + deviceTrouble(ui, status), Overlay::Tone::warning);
         return;
     }
     if (windows_ == nullptr) {

@@ -6,6 +6,7 @@
 #include "ui/settings/Settings.h"
 
 #include "BitlodyAssets.h"
+#include "api/ErrorText.h"
 #include "core/ProjectJson.h"
 #include "engine/Engine.h"
 #include "ui/Particles.h"
@@ -55,7 +56,7 @@ void openDemo(UiContext& ui, const Demo& demo) {
     auto song = readDemo(demo.resource);
     auto project = song ? projectFromJson(*song) : Result<Project>(makeError("not_found", "The demo song is missing."));
     if (!project) {
-        ui.overlay->toast(project.error().message, Overlay::Tone::error);
+        ui.overlay->toast(errorText(project.error(), ui.chinese), Overlay::Tone::error);
         return;
     }
     ui.session.newSong();
@@ -337,7 +338,7 @@ private:
             const auto now = hardware().audio(ui);
             if (i >= static_cast<int>(now.outputs.size())) return;
             const auto result = hardware().setAudio(ui, {{"output", now.outputs[static_cast<std::size_t>(i)]}});
-            if (!result.ok()) ui.overlay->toast(result.error().message, Overlay::Tone::warning);
+            if (!result.ok()) ui.overlay->toast(errorText(result.error(), ui.chinese), Overlay::Tone::warning);
             refreshSound();
         };
         test_ = &sound_->put(std::make_unique<Button>(ui, Caption{"Test", "试听"}, "music-note"), 78, 28);

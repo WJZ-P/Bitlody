@@ -1,5 +1,6 @@
 #include "ui/browser/Actions.h"
 
+#include "api/ErrorText.h"
 #include "engine/Engine.h"
 #include "ui/controls/TextField.h"
 #include "ui/overlay/Shortcuts.h"
@@ -120,7 +121,7 @@ void Actions::playWithSampler(const Entry& e) {
     }, [ui, arrived, known, name = fromJuce(file.getFileNameWithoutExtension())] {
         MediaId sample = known.value_or(MediaId{});
         if (arrived->media && !*arrived->media) {
-            if (ui->overlay != nullptr) ui->overlay->toast(arrived->media->error().message, Overlay::Tone::error);
+            if (ui->overlay != nullptr) ui->overlay->toast(errorText(arrived->media->error(), ui->chinese), Overlay::Tone::error);
             return;
         }
         const std::string label = ui->tr("Play with the sampler", "用采样器弹奏");

@@ -9,6 +9,7 @@
 //     --gl-check <folder>         compare the OpenGL and the software renderer, write a report and quit
 //     --scan-plugin ...           internal: scan one plug-in in this process
 #include "app/Autosave.h"
+#include "api/ErrorText.h"
 #include "app/Log.h"
 #include "app/MainWindow.h"
 #include "ui/View.h"
@@ -89,7 +90,7 @@ private:
             const auto open = [this, file] {
                 if (const auto r = session_->openSong(file); !r) {
                     juce::Logger::writeToLog("Bitlody: " + toJuce(r.error().message));
-                    if (session_->ui.toast) session_->ui.toast(r.error().message, "error");
+                    if (session_->ui.toast) session_->ui.toast(errorText(r.error(), session_->chinese()), "error");
                 }
             };
             if (window_) window_->confirmDiscard(open);

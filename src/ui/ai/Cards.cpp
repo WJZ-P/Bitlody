@@ -1,5 +1,6 @@
 #include "ui/ai/Cards.h"
 
+#include "api/ErrorText.h"
 #include "core/TempoMap.h"
 #include "ui/Particles.h"
 #include "ui/SongWatch.h"
@@ -268,7 +269,7 @@ void ProposalCard::setPart(std::size_t index, bool wanted) {
         return {};
     });
     if (done) done = leaveOut(*p, out);
-    if (!done && ui.overlay != nullptr) ui.overlay->toast(done.error().message, Overlay::Tone::error);
+    if (!done && ui.overlay != nullptr) ui.overlay->toast(errorText(done.error(), ui.chinese), Overlay::Tone::error);
     branch_ = p->doc->snapshot();
     stale_ = true;
     ui.session.proposals().touched(*p);

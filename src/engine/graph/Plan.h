@@ -166,6 +166,7 @@ struct Plan {
     int latency = 0;                        // of the whole graph
     int masterArrival = 0;                  // of the sound that reaches the master, in front of its devices
     std::uint64_t serial = 0;
+    std::vector<std::string> warningsZh;    // the same in Chinese
     std::vector<std::string> warnings;      // e.g. sends left out because they would feed back
 };
 

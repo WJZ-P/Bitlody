@@ -1,5 +1,6 @@
 #include "ui/mixer/MasterInfo.h"
 
+#include "api/ErrorText.h"
 #include "ui/controls/Paint.h"
 #include "ui/mixer/Levels.h"
 
@@ -124,7 +125,7 @@ void MasterInfo::measureSong() {
         self->measure_.setText({"Measure song", "测量整首歌"});
         self->requestFrame();
         if (!r) {
-            if (self->ui.overlay != nullptr) self->ui.overlay->toast(r.error().message, Overlay::Tone::error);
+            if (self->ui.overlay != nullptr) self->ui.overlay->toast(errorText(r.error(), self->ui.chinese), Overlay::Tone::error);
             return;
         }
         const Json mix = r->data.value("mix", Json::object());

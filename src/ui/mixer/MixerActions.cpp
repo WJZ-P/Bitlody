@@ -1,5 +1,6 @@
 // The second half of MixerPanel: what happens when somebody clicks, drags, drops or presses a key.
 #include "core/Edit.h"
+#include "api/ErrorText.h"
 #include "ui/controls/Paint.h"
 #include "ui/mixer/Levels.h"
 #include "ui/mixer/MixerPanel.h"
@@ -452,7 +453,7 @@ void MixerPanel::finishReorder(bool commit) {
         const auto moved = edit::moveTracks(result, r.tracks, r.before ? result.trackIndex(r.before) : -1, r.parent);
         for (const auto& t : result.tracks) after.push_back(t->id);
         const bool same = before == after && std::all_of(r.tracks.begin(), r.tracks.end(), [&](TrackId id) { const Track *a = ui.project().findTrack(id), *b = result.findTrack(id); return a != nullptr && b != nullptr && a->parent == b->parent; });
-        if (!moved && ui.overlay != nullptr) ui.overlay->toast(moved.error().message, Overlay::Tone::error);
+        if (!moved && ui.overlay != nullptr) ui.overlay->toast(errorText(moved.error(), ui.chinese), Overlay::Tone::error);
         if (moved && !same) ui.edit(label, {}, [&](Project& p) { (void)edit::moveTracks(p, r.tracks, r.before ? p.trackIndex(r.before) : -1, r.parent); });
     }
     layOut(!ui.reducedMotion);

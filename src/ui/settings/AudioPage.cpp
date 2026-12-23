@@ -1,4 +1,5 @@
 #include "ui/settings/Hardware.h"
+#include "api/ErrorText.h"
 #include "ui/settings/Pages.h"
 
 #include "ui/controls/Paint.h"
@@ -187,7 +188,7 @@ private:
             const auto result = hardware().setAudio(self->ui, params);
             self->switching_ = false;
             self->refresh();
-            if (!result.ok() && self->state_.error.empty()) self->state_.error = result.error().message;
+            if (!result.ok() && self->state_.error.empty()) self->state_.error = errorText(result.error(), self->ui.chinese);
             self->showState();
         });
     }

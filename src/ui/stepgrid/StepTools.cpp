@@ -1,5 +1,6 @@
 #include "ui/stepgrid/StepTools.h"
 
+#include "api/ErrorText.h"
 #include "core/Diff.h"
 #include "engine/Engine.h"
 #include "ui/controls/Paint.h"
@@ -275,7 +276,7 @@ void StepTools::setLength(UiContext& ui, const StepModel& model, Tick length, bo
     const auto done = ui.doc().edit(EditInfo(ui.tr("Pattern length", "图案长度")), [&](Project& p) { return withContent ? steps::doubleLength(p, clip) : steps::setLength(p, clip, length); });
     if (ui.overlay == nullptr) return;
     if (!done) {
-        ui.overlay->toast(done.error().message, Overlay::Tone::error);
+        ui.overlay->toast(errorText(done.error(), ui.chinese), Overlay::Tone::error);
         return;
     }
     const auto diff = diffProjects(*before, ui.project());

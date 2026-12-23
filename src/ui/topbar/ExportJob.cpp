@@ -134,7 +134,7 @@ void ExportJob::write(Work& work) {
     result.seconds = report.seconds;
     result.lufs = report.integratedLufs;
     result.truePeakDb = report.truePeakDb;
-    for (const auto& w : work.audio.warnings) result.warnings.emplace_back(w);
+    for (std::size_t i = 0; i < work.audio.warnings.size(); ++i) result.warnings.emplace_back(work.audio.warnings[i], work.audio.warningsZh[i]);
 
     if (result.isSilent()) {
         result.warnings.emplace_back("There is nothing to hear in it.", "这段里没有任何声音。");

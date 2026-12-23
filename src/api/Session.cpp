@@ -1,5 +1,6 @@
 #include "api/Session.h"
 
+#include "api/ErrorText.h"
 #include "core/Diff.h"
 #include "core/ProjectJson.h"
 
@@ -149,7 +150,7 @@ CommandResult Session::run(const std::string& command, Json params) {
     CommandResult result = CommandOutput();
     const Command* c = commands_.find(command);
     const auto report = [this](const Error& e) {
-        if (ui.toast) ui.toast(e.message, "error");
+        if (ui.toast) ui.toast(errorText(e, chinese()), "error");
     };
     if (c && c->runAsync) {
         commands_.execute(context, command, std::move(params), [report](CommandResult r) { if (!r) report(r.error()); });

@@ -1,5 +1,6 @@
 #include "ui/topbar/ExportView.h"
 
+#include "api/ErrorText.h"
 #include "api/commands/support/OutputFiles.h"
 #include "api/commands/support/Paths.h"
 #include "api/commands/support/Reading.h"
@@ -73,6 +74,7 @@ std::string filesText(const UiContext& ui, const ExportResult& r) {
 std::string errorText(const UiContext& ui, const Error& e) {
     if (e.code == "out_of_memory") return ui.tr("There is not enough memory. Take a shorter part, a lower sample rate, or no tracks besides the mix.", "内存不够。请缩短范围、降低采样率，或者不导出分轨。");
     if (e.code == "write_failed") return ui.tr("This folder cannot be written to. Check its permissions and the space on the disk, or choose another one.", "写不进这个文件夹。请检查权限和磁盘空间，或者换一个文件夹。");
+    if (ui.chinese) return bitlody::errorText(e, true);
     return e.hint.empty() ? e.message : e.message + " " + e.hint;
 }
 

@@ -1,5 +1,6 @@
 #include "ui/song/DragItems.h"
 
+#include "api/ErrorText.h"
 #include "core/Edit.h"
 #include "core/TempoMap.h"
 #include "engine/Engine.h"
@@ -46,7 +47,7 @@ std::vector<DeviceId> devicesOf(const DragItem& item) {
 DeviceKind roleOf(DragContent content) { return content == DragContent::instrument ? DeviceKind::instrument : content == DragContent::noteEffect ? DeviceKind::noteEffect : DeviceKind::audioEffect; }
 
 void complain(UiContext& ui, const Error& e) {
-    if (ui.overlay != nullptr) ui.overlay->toast(e.message, Overlay::Tone::error);
+    if (ui.overlay != nullptr) ui.overlay->toast(errorText(e, ui.chinese), Overlay::Tone::error);
 }
 
 // Hands over the description of the audio, with an id when it is in the song already. Other files are copied

@@ -1,6 +1,7 @@
 #include "ui/song/SongMenus.h"
 
 #include "devices/Device.h"
+#include "engine/Engine.h"
 #include "ui/overlay/Shortcuts.h"
 
 #include <algorithm>
@@ -63,6 +64,13 @@ std::string deviceIcon(const Device& device) {
 std::string deviceKind(const UiContext& ui, const Device& device) {
     if (const auto* spec = findDeviceSpec(device.type)) return ui.tr(spec->name, spec->nameZh);
     return device.plugin.name + (device.plugin.format.empty() ? "" : " · " + device.plugin.format);
+}
+
+std::string deviceTrouble(const UiContext& ui, const DeviceStatus& status) {
+    if (status.state == DeviceState::ready) return {};
+    if (status.state == DeviceState::loading) return ui.tr("loading", "加载中");
+    if (!ui.chinese && !status.message.empty()) return status.message;
+    return status.state == DeviceState::missing ? ui.tr("not installed", "没有安装") : ui.tr("could not be loaded", "加载失败");
 }
 
 const std::string& deviceName(const UiContext& ui, const Device& device) {

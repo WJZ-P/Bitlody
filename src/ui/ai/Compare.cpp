@@ -1,5 +1,6 @@
 #include "ui/ai/Compare.h"
 
+#include "api/ErrorText.h"
 #include "engine/MediaPool.h"
 
 #include <algorithm>
@@ -99,7 +100,7 @@ void Compare::render(Version version) {
         take(version).job.reset();
         if (!result) {
             if (result.error().code == "cancelled") return;
-            problem_ = result.error().message;
+            problem_ = errorText(result.error(), ui_.chinese);
             if (version == version_) stop();
             changed();
             return;

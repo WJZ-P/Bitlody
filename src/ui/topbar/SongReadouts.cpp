@@ -1,5 +1,6 @@
 #include "ui/topbar/SongReadouts.h"
 
+#include "api/ErrorText.h"
 #include "core/Edit.h"
 #include "core/Music.h"
 #include "ui/SongWatch.h"
@@ -199,7 +200,7 @@ void TempoReadout::set(double bpm, const std::string& gesture) {
     const TempoPoint point = SongState::tempoAt(ui.project(), target_);
     if (point.pos != target_) return;                   // somebody has removed it meanwhile, and it should stay away
     const auto r = ui.doc().edit(EditInfo(ui.tr("Change tempo", "修改速度"), Actor::user(), gesture), [&](Project& p) { return edit::setTempo(p, point.pos, bpm, point.ramp); });
-    if (!r && ui.overlay != nullptr) ui.overlay->toast(r.error().message, Overlay::Tone::error);
+    if (!r && ui.overlay != nullptr) ui.overlay->toast(errorText(r.error(), ui.chinese), Overlay::Tone::error);
 }
 
 void TempoReadout::beginSteps() {

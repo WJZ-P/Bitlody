@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+namespace bitlody { struct DeviceStatus; }
+
 namespace bitlody::ui {
 
 // ---- Looks
@@ -16,6 +18,7 @@ std::string trackIcon(const Track& track);                          // by its in
 std::string trackKind(const UiContext& ui, const Track& track);     // "Chip Synth", "Audio track", "Group" in the language of the interface
 std::string deviceIcon(const Device& device);
 std::string deviceKind(const UiContext& ui, const Device& device);  // name of the type: "Chip Synth", "Serum · VST3"
+std::string deviceTrouble(const UiContext& ui, const DeviceStatus& status);         // why it does not run: "not installed"; empty when it does
 const std::string& deviceName(const UiContext& ui, const Device& device);       // the one it was given; types and presets in the language of the interface
 
 // ---- Items

@@ -1,5 +1,6 @@
 #include "ui/topbar/Pickers.h"
 
+#include "api/ErrorText.h"
 #include "core/Music.h"
 #include "ui/controls/Button.h"
 #include "ui/controls/Choice.h"
@@ -231,7 +232,7 @@ private:
             p.key = key;
             return {};
         });
-        if (!r && ui.overlay != nullptr) ui.overlay->toast(r.error().message, Overlay::Tone::error);
+        if (!r && ui.overlay != nullptr) ui.overlay->toast(errorText(r.error(), ui.chinese), Overlay::Tone::error);
         requestFrame();
     }
 

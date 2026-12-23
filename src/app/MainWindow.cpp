@@ -1,5 +1,6 @@
 #include "app/MainWindow.h"
 
+#include "api/ErrorText.h"
 #include "app/Autosave.h"
 #include "app/NativeWindow.h"
 #include "gfx/GLRenderer.h"
@@ -303,7 +304,7 @@ void MainWindow::offerRecovery(const juce::File& copy) {
     const auto time = copy.getLastModificationTime().formatted("%m-%d %H:%M");
     ctx.overlay->showDialog(ctx.tr("Unsaved work found", "找到没保存的工作"),
                             ui::fromJuce(toJuce(ctx.tr("Bitlody did not close normally last time. A copy from ", "上次 Bitlody 没有正常关闭，这里有一份 ")) + time + toJuce(ctx.tr(" is available.", " 的副本。"))),
-                            {{ctx.tr("Restore", "恢复"), Role::primary, [this, copy] { if (const auto r = Autosave::recover(session_, copy); !r) session_.ui.toast(r.error().message, "error"); }},
+                            {{ctx.tr("Restore", "恢复"), Role::primary, [this, copy] { if (const auto r = Autosave::recover(session_, copy); !r) session_.ui.toast(errorText(r.error(), session_.chinese()), "error"); }},
                              {ctx.tr("Discard", "丢弃"), Role::danger, [copy] { copy.deleteFile(); }}});
 }
 

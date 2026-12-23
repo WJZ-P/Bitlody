@@ -233,11 +233,16 @@ Result<RenderResult> Renderer::render(Task& task) const {
                 const DeviceStatus status = device->enabled ? rack.status(device->id) : DeviceStatus{};
                 if (status.state == DeviceState::ready) continue;
                 result.warnings.push_back("\"" + device->name + "\" on \"" + track.name + "\"" + (rack.playable(device->id) ? ": " : " was left out: ") + status.message);
+                result.warningsZh.push_back("“" + track.name + "”上的“" + device->name + (rack.playable(device->id) ? "”没有完全就绪。" : "”无法加载，已跳过。"));
             }
         }
         for (const MediaId id : clips.unreadable())
-            if (const Media* media = project.findMedia(id)) result.warnings.push_back("The audio file \"" + media->name + "\" could not be read.");
+            if (const Media* media = project.findMedia(id)) {
+                result.warnings.push_back("The audio file \"" + media->name + "\" could not be read.");
+                result.warningsZh.push_back("音频文件“" + media->name + "”无法读取。");
+            }
         result.warnings.insert(result.warnings.end(), plan->warnings.begin(), plan->warnings.end());
+        result.warningsZh.insert(result.warningsZh.end(), plan->warningsZh.begin(), plan->warningsZh.end());
 
         Transport transport;
         Graph graph;

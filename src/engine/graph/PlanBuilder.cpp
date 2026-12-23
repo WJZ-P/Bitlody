@@ -111,6 +111,7 @@ struct PlanBuilder::Work {
                 if (to < 0) continue;
                 if (reaches(to, i)) {
                     warnings.push_back("The send from \"" + track(i).name + "\" to \"" + track(to).name + "\" was left out because it would feed back into itself.");
+                    warningsZh.push_back("从“" + track(i).name + "”到“" + track(to).name + "”的发送会形成反馈回路，已忽略。");
                     continue;
                 }
                 feeds[at(i)].push_back(to);
@@ -123,6 +124,7 @@ struct PlanBuilder::Work {
                 if (from < 0) continue;
                 if (reaches(i, from)) {
                     warnings.push_back("\"" + device->name + "\" on \"" + track(i).name + "\" cannot listen to \"" + track(from).name + "\" because that would feed back into itself.");
+                    warningsZh.push_back("“" + track(i).name + "”上的“" + device->name + "”不能用“" + track(from).name + "”做侧链，会形成反馈回路。");
                     continue;
                 }
                 feeds[at(from)].push_back(i);
@@ -214,7 +216,7 @@ struct PlanBuilder::Work {
     bool anySolo = false;
     std::vector<int> latency;                           // of the sound that leaves a node
     std::vector<int> place;                             // index in Plan::tracks, -1 = left out
-    std::vector<std::string> warnings;
+    std::vector<std::string> warnings, warningsZh;
 };
 
 // ------------------------------------------------------------------------------- compiled parts
@@ -341,6 +343,7 @@ std::unique_ptr<const Plan> PlanBuilder::build(const Request& request) {
     plan->serial = ++serial_;
     plan->chaseNotes = request.chaseNotes;
     plan->warnings = std::move(work.warnings);
+    plan->warningsZh = std::move(work.warningsZh);
     if (request.loop && project.loop.enabled) {
         plan->loop.start = time_->frameAt(static_cast<double>(project.loop.start));
         plan->loop.end = time_->frameAt(static_cast<double>(project.loop.end));

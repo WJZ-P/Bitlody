@@ -70,9 +70,10 @@ void SlotRow::setCount(int hidden, bool all) {
 void SlotRow::refreshStatus() {
     if (kind_ != Kind::device || isGhost()) return;
     const auto status = ui.engine().deviceStatus(device_);
-    if (status.state != state_ || status.message != problem_) requestFrame();
+    std::string trouble = deviceTrouble(ui, status);
+    if (status.state != state_ || trouble != problem_) requestFrame();
     state_ = status.state;
-    problem_ = status.message;
+    problem_ = std::move(trouble);
 }
 
 void SlotRow::tick(double dt) {
