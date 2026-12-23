@@ -4,7 +4,7 @@
 usage: make_ui_fonts.py <folder with ResourceHanRoundedCN-Medium.ttf and -Bold.ttf> <output folder>
 
 Needs `pip install fonttools`. Keeps Latin, Greek, kana, symbols, all of GB 2312 and the common characters of
-Big5; anything rarer comes from a system font at run time. Output: "TTZ1", u32 size, zlib stream of the font.
+Big5, and everything the program itself says; anything rarer comes from a system font at run time. Output: "TTZ1", u32 size, zlib stream of the font.
 """
 import io
 import os
@@ -12,8 +12,24 @@ import struct
 import sys
 import zlib
 
+from pathlib import Path
+
 from fontTools import subset
 from fontTools.ttLib import TTFont
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def own_characters():
+    """What the program says, in Simplified and in Traditional characters."""
+    texts = "".join(p.read_text(encoding="utf-8") for kind in ("*.cpp", "*.h", "*.mm") for p in (ROOT / "src").rglob(kind))
+    chars = {c for c in texts if "\u3400" <= c <= "\u9fff"}
+    for line in (ROOT / "assets/lang/zh-Hant.txt").read_text(encoding="utf-8").splitlines():
+        source, _, target = line.partition("\t")
+        if not line.startswith("#") and set(source) <= chars:
+            chars |= set(target)
+    return {ord(c) for c in chars}
 
 
 def characters(levels):
@@ -34,7 +50,7 @@ def characters(levels):
                 chars.add(ord(bytes((hi, lo)).decode("big5")))
             except UnicodeDecodeError:
                 pass
-    return chars
+    return chars | own_characters()
 
 
 def build(source, target, levels):
