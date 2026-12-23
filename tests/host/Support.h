@@ -4,6 +4,7 @@
 #include "host/PluginInstance.h"
 #include "host/Text.h"
 #include "support/NoAlloc.h"
+#include "support/Patience.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -68,7 +69,7 @@ inline bool pumpUntil(const std::function<bool()>& done, int milliseconds = 9000
     }
     return true;
 }
-inline void pump(int milliseconds) { pumpUntil([] { return false; }, milliseconds); }
+inline void pump(int milliseconds) { pumpUntil([] { return false; }, static_cast<int>(milliseconds * bitlody::testing::slowness())); }
 
 struct TempFolder {
     juce::File path = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("bitlody-test-" + juce::Uuid().toString());

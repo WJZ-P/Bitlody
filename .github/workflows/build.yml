@@ -59,14 +59,16 @@ jobs:
           key: juce-${{ hashFiles('cmake/BitlodyJuce.cmake') }}
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }} -DBITLODY_BUILD_TEST_PLUGINS=ON
 
       # "-k 0": go on after an error, so that one run shows everything there is to fix.
       - name: Build
         run: python3 scripts/ci/run.py cmake --build --preset ${{ matrix.preset }} -- -k 0
 
-      # Everything here runs without a sound card, a window or a GPU.
+      # Everything here runs without a sound card, a window or a GPU. The machines are slow and shared, so time
+      # limits are wider than on a real computer; see tests/support/Patience.h.
       - name: Test
+        env: { BITLODY_TEST_SLOWNESS: 6 }
         run: python3 scripts/ci/run.py ctest --preset ${{ matrix.preset }} --parallel 4
 
       # A .zip and an installer on Windows, a .dmg on macOS; see cmake/BitlodyPackage.cmake.

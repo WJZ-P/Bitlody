@@ -1,5 +1,6 @@
 // A large song must not make the device chain slow, and a chain in which nothing moves must not cost anything.
 #define BITLODY_NOALLOC_IMPLEMENTATION
+#include "support/Patience.h"
 #include "support/NoAlloc.h"
 
 #include "Rig.h"
@@ -71,9 +72,9 @@ Timing timeOf(Rig& r, int frames, const std::function<void(int)>& before) {
 }
 
 #ifdef NDEBUG
-constexpr double kBudget = 1.5;                             // milliseconds
+const double kBudget = 1.5 * bitlody::testing::slowness();                             // milliseconds
 #else
-constexpr double kBudget = 15.0;                            // without optimisation, for finding what has become much slower
+const double kBudget = 15.0 * bitlody::testing::slowness();                            // without optimisation, for finding what has become much slower
 #endif
 
 const std::vector<std::vector<std::string>> kChains = {

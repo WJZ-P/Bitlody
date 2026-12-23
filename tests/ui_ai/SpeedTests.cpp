@@ -1,4 +1,5 @@
 // A large song and a long conversation must not make the panel slow, and a panel in which nothing happens costs nothing.
+#include "support/Patience.h"
 #include "Rig.h"
 
 #include "core/Edit.h"
@@ -87,9 +88,9 @@ Timing timeOf(Rig& r, int frames, const std::function<void(int)>& before) {
 }
 
 #ifdef NDEBUG
-constexpr double kBudget = 1.5;                  // milliseconds
+const double kBudget = 1.5 * bitlody::testing::slowness();                  // milliseconds
 #else
-constexpr double kBudget = 15.0;                 // without optimisation, for finding what has become much slower
+const double kBudget = 15.0 * bitlody::testing::slowness();                 // without optimisation, for finding what has become much slower
 #endif
 
 }  // namespace

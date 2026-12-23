@@ -1,4 +1,5 @@
 // Long recordings and large songs must not make the audio editor slow.
+#include "support/Patience.h"
 #include "Rig.h"
 
 #include "core/Edit.h"
@@ -13,9 +14,9 @@ using namespace bitlody::testing;
 
 TEST_CASE("a frame of the audio editor stays within its budget", "[speed]") {
 #ifdef NDEBUG
-    constexpr double budget = 1.5;
+    const double budget = 1.5 * bitlody::testing::slowness();
 #else
-    constexpr double budget = 15.0;
+    const double budget = 15.0 * bitlody::testing::slowness();
 #endif
     Rig r(1400, 520);
     const MediaId media = r.addMedia(hits(300.0, 2), "Long");

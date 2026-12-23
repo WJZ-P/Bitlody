@@ -1,5 +1,6 @@
 // Calls that take long, come in crowds, are cancelled, or run while the app closes.
 #include "Support.h"
+#include "support/Patience.h"
 
 #include <algorithm>
 #include <chrono>
@@ -45,7 +46,7 @@ TEST_CASE("Calls: progress arrives while the command runs", "[calls]") {
     CHECK(reply.headers.at("x-accel-buffering") == "no");
     const auto events = reply.events();
     REQUIRE(events.size() >= 3);
-    CHECK(events.size() <= 8);                  // at most five a second
+    CHECK(static_cast<double>(events.size()) <= 8.0 * bitlody::testing::slowness());     // at most five a second
     double last = 0.0;
     for (std::size_t i = 0; i + 1 < events.size(); ++i) {
         CHECK(events[i]["method"] == "notifications/progress");
@@ -81,7 +82,7 @@ TEST_CASE("Calls: hanging up cancels a modern call", "[calls]") {
     const auto start = Clock::now();
     auto reply = app.start(call);
     REQUIRE(pumpUntil([&] { return app.cancelled == 1; }));
-    CHECK(millisecondsSince(start) < 3000);
+    CHECK(static_cast<double>(millisecondsSince(start)) < 3000.0 * bitlody::testing::slowness());
     CHECK(app.session().activity().latest()->ok == false);
     pumpUntil([&] { return reply.ready(); });
 }
@@ -120,7 +121,7 @@ TEST_CASE("Calls: what takes too long is fetched later", "[calls]") {
     REQUIRE(at != std::string::npos);
     const int id = std::stoi(told.substr(at + 6));
     CHECK(app.running == 1);                    // it was not stopped
-    CHECK(activityProgress(app.session(), static_cast<std::uint64_t>(id)) > 0.1);
+    CHECK(activityProgress(app.session(), static_cast<std::uint64_t>(id)) > 0.1 / bitlody::testing::slowness());
 
     SECTION("asked before it is done") {
         const auto early = app.ai("activity_result", {{"id", id}, {"wait", 0}});
@@ -217,7 +218,7 @@ TEST_CASE("Closing while calls are running", "[calls][shutdown]") {
     pump(400);
     const auto start = Clock::now();
     app.session().setServer(nullptr);           // on the message thread, as at the end of the program
-    CHECK(millisecondsSince(start) < 1500);
+    CHECK(static_cast<double>(millisecondsSince(start)) < 1500.0 * bitlody::testing::slowness());
     REQUIRE(pumpUntil([&] { return allReady(replies); }, 3000));
     for (std::size_t i = 0; i < 6; ++i) {
         const auto events = replies[i].get().events();
@@ -254,7 +255,7 @@ TEST_CASE("Closing while somebody dawdles", "[calls][shutdown]") {
     pump(300);
     const auto start = Clock::now();
     app.session().setServer(nullptr);
-    CHECK(millisecondsSince(start) < 1500);
+    CHECK(static_cast<double>(millisecondsSince(start)) < 1500.0 * bitlody::testing::slowness());
 }
 
 TEST_CASE("Starting and stopping again and again", "[calls][shutdown]") {

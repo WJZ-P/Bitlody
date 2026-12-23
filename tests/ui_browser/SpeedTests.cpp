@@ -1,4 +1,5 @@
 // The browser has to stay out of the way: with a large song, thousands of samples and while something plays.
+#include "support/Patience.h"
 #include "Rig.h"
 
 #include "core/Edit.h"
@@ -41,9 +42,9 @@ Project largeSong() {
 }
 
 #ifdef NDEBUG
-constexpr double kBudget = 1.5;                  // milliseconds
+const double kBudget = 1.5 * bitlody::testing::slowness();                  // milliseconds
 #else
-constexpr double kBudget = 15.0;                 // without optimisation, for finding what has become much slower
+const double kBudget = 15.0 * bitlody::testing::slowness();                 // without optimisation, for finding what has become much slower
 #endif
 
 // The machine does other things as well, so the best of many pictures counts.

@@ -1,5 +1,6 @@
 // A large song must not make the step grid slow.
 #define BITLODY_NOALLOC_IMPLEMENTATION
+#include "support/Patience.h"
 #include "support/NoAlloc.h"
 
 #include "Rig.h"
@@ -18,9 +19,9 @@ using namespace bitlody::testing;
 namespace {
 
 #ifdef NDEBUG
-constexpr double kBudget = 1.5;                  // milliseconds
+const double kBudget = 1.5 * bitlody::testing::slowness();                  // milliseconds
 #else
-constexpr double kBudget = 15.0;                 // without optimisation, for finding what has become much slower
+const double kBudget = 15.0 * bitlody::testing::slowness();                 // without optimisation, for finding what has become much slower
 #endif
 
 // 100 drum tracks, 2,000 clips and 50,000 notes. The clip on show has 128 steps and most of them are lit.

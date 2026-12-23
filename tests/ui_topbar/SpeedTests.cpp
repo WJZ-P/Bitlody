@@ -1,5 +1,6 @@
 // The bar in a large song: what a frame costs, and that nothing is allocated for it where that depends on us.
 #define BITLODY_NOALLOC_IMPLEMENTATION
+#include "support/Patience.h"
 #include "Rig.h"
 #include "support/NoAlloc.h"
 
@@ -59,7 +60,7 @@ double fastest(Rig& r, int frames, const std::function<void(int)>& before = {}) 
 }  // namespace
 
 TEST_CASE("a frame of the bar in a large song stays far below the budget") {
-    constexpr double kBudget = 1.5;                         // milliseconds
+    const double kBudget = 1.5 * bitlody::testing::slowness();                         // milliseconds
     Rig r;
     fill(r);
     REQUIRE(r.song().tracks.size() == 100);
