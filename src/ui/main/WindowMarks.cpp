@@ -38,7 +38,8 @@ WindowMarks::WindowMarks(UiContext& context) : View(context) { setInterceptsMous
 
 RectF WindowMarks::corners() const { return between(from_, to_, travel_.easeOut()); }
 
-void WindowMarks::setActive(const View* panel, RectF area) {
+void WindowMarks::setActive(const View* panel, RectF area, RectF visible) {
+    visible_ = visible;
     if (panel != panel_) {
         from_ = panel_ != nullptr ? corners() : area;
         panel_ = panel;
@@ -80,6 +81,7 @@ void WindowMarks::tick(double dt) {
 void WindowMarks::draw(Canvas& c) {
     const Theme& t = theme();
     if (panel_ != nullptr && !to_.empty()) {
+        const gfx::ScopedClip free(c, visible_);
         c.setSnap(travel_.done());
         drawCorners(c, corners(), t.panelRadius, t.accent.fade(0.85f));
         c.setSnap(true);

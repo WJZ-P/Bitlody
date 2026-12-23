@@ -176,26 +176,39 @@ TEST_CASE("no shortcut is without effect") {
     REQUIRE(rig.session->run("track_add", {{"name", "Lead"}}));
     REQUIRE(rig.session->run("clip_add", {{"track", rig.editor().track.str()}, {"at", "1"}, {"length", "4 bars"}}));
     auto& e = rig.editor();
-    e.clip = rig.song().findTrack(e.track)->clips.front()->id;
-    e.clips = {e.clip};
+    const ClipId clip = rig.song().findTrack(e.track)->clips.front()->id;
+    e.clip = clip;
+    e.clips = {clip};
     e.notify();
     rig.session->proposals().begin("Something", Actor::ai("Claude Code"));
-    std::vector<std::string> dead;
+    std::set<std::string> alive;
     const std::pair<unsigned, const char*> panels[] = {{scope::arrangement, "view.arrangement"}, {scope::roll, "view.piano_roll"}, {scope::steps, "view.step_grid"}, {scope::audio, "view.audio_clip"}, {scope::mixer, "view.mixer"}};
-    for (const auto& s : shortcuts(rig.ui()).all()) {
-        bool works = false;
-        for (const auto& [scopes, show] : panels) {
-            if ((s.scopes & scopes) == 0 && s.scopes != scope::everywhere && s.scopes != scope::proposal) continue;
-            const View* before = rig.window->activePanel();
-            runShortcut(rig.ui(), show);
-            if (rig.editor().dock == DockTab::none && rig.window->activePanel() == before) runShortcut(rig.ui(), show);
-            rig.frames(1);
-            works = works || canRunShortcut(rig.ui(), s.id);
+    const auto tryAll = [&] {
+        for (const auto& s : shortcuts(rig.ui()).all()) {
+            for (const auto& [scopes, show] : panels) {
+                if ((s.scopes & scopes) == 0 && s.scopes != scope::everywhere && s.scopes != scope::proposal) continue;
+                const View* before = rig.window->activePanel();
+                runShortcut(rig.ui(), show);
+                if (rig.editor().dock == DockTab::none && rig.window->activePanel() == before) runShortcut(rig.ui(), show);
+                rig.frames(1);
+                if (canRunShortcut(rig.ui(), s.id)) alive.insert(s.id);
+            }
         }
-        if (!works) dead.push_back(s.id);
-    }
-    std::string list;
-    for (const auto& id : dead) list += id + " ";
-    INFO("without effect: " << list);
+    };
+    tryAll();                                       // a clip is selected
+    REQUIRE(rig.session->run("notes_write", {{"clip", clip.str()}, {"notes", Json::array({Json({{"p", "C3"}, {"at", "1:1"}, {"len", 1}}), Json({{"p", "C3"}, {"at", "1:2"}, {"len", 1}})})}}));
+    e.notes.clear();
+    for (const auto& n : rig.song().findClip(clip)->midi->notes) e.notes.push_back(n.id);
+    e.notify();
+    tryAll();                                       // and now some notes
+    const TrackId group = rig.addTrack("Group", "group");
+    e.track = group;
+    e.notify();
+    tryAll();                                       // and a group
+
+    std::string dead;
+    for (const auto& s : shortcuts(rig.ui()).all())
+        if (alive.count(s.id) == 0) dead += s.id + std::string(" ");
+    INFO("without effect: " << dead);
     CHECK(dead.empty());
 }

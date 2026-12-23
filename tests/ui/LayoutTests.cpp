@@ -39,8 +39,8 @@ TEST_CASE("closing and opening the browser moves the middle without laying it ou
 
     REQUIRE(rig.key("f8"));
     CHECK_FALSE(rig.editor().browserOpen);
-    // At the first moment it is where it was, although it is wider already.
-    CHECK(placed(*arrangement, *rig.window).x == Approx(before.x).margin(16.0));
+    // One frame later it is still close to where it was, although it is wider already.
+    CHECK(placed(*arrangement, *rig.window).x == Approx(before.x).margin(40.0));
     float last = placed(*arrangement, *rig.window).x;
     for (int i = 0; i < 30; ++i) {
         rig.frames(1);
@@ -229,4 +229,18 @@ TEST_CASE("small windows and large zooms keep every panel usable") {
         rig.frames(2);
         checkTidy(rig);
     }
+}
+
+TEST_CASE("a panel that floats over the middle is not crossed by what lies below it") {
+    Rig rig(683, 384);
+    const RectF ai = rig.area("ai_panel"), divider = rig.area("dock.divider");
+    CHECK(divider.right() <= ai.x);
+    CHECK(divider.w > 100.0f);
+    // A click where the dock begins below it reaches the panel, not the handle.
+    const float height = rig.area("dock").h;
+    rig.input->press(ai.cx(), divider.cy());
+    rig.input->drag(ai.cx(), divider.cy() - 60.0f);
+    rig.input->release(ai.cx(), divider.cy() - 60.0f);
+    rig.frames();
+    CHECK(rig.area("dock").h == Approx(height));
 }

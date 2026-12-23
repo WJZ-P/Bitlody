@@ -67,6 +67,9 @@ public:
     std::string hintText() override { return typing_.hint(); }
     bool keyPressed(const juce::KeyPress& key) override;
     bool keyStateChanged(bool isKeyDown) override;
+    // Keys that no panel may take first: notes of the typing keyboard and the answer to a proposal. PanelFocus asks
+    // before the focused view gets the key.
+    bool firstLook(const juce::KeyPress& key);
 
     // ---- ShortcutTarget: what belongs to the window; the rest goes on to the panel used last.
     std::function<void()> actionFor(const std::string& id) override;
@@ -110,7 +113,6 @@ private:
 
     // ---- Keys and actions
     bool isTyping() const;
-    bool firstLook(const juce::KeyPress& key);
     void changeEditor(void (*change)(EditorState&));
     void acceptProposal();
     void rejectProposal();

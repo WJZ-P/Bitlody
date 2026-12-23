@@ -13,7 +13,8 @@ public:
     explicit WindowMarks(UiContext& context);
 
     // The panel with the keyboard. The marks travel when it is another one than before, and stay with it otherwise.
-    void setActive(const View* panel, RectF area);
+    // They are drawn only in `visible`: a panel that floats above the others hides those of what lies below it.
+    void setActive(const View* panel, RectF area, RectF visible);
     void showDrop(const std::string& icon, const std::string& text);
     void hideDrop();
     void point(RectF area, Color color);            // "here": a ring that spreads and fades
@@ -25,7 +26,7 @@ public:
 private:
     RectF corners() const;
     const View* panel_ = nullptr;                   // only compared
-    RectF from_, to_;
+    RectF from_, to_, visible_;
     Progress travel_{0.14f};
     Spring drop_{0.0f, 0.12f};
     std::string dropIcon_, dropText_;

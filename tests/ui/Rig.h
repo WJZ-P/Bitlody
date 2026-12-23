@@ -110,7 +110,8 @@ struct Rig {
         if (k->control) flags |= juce::ModifierKeys::ctrlModifier;
         const bool letter = k->code >= 'A' && k->code <= 'Z';
         const auto character = static_cast<juce::juce_wchar>(k->main || k->alt || k->control || k->code > 126 || k->code < 32 ? 0 : letter && !k->shift ? k->code + 32 : k->code);
-        const bool used = input->key(juce::KeyPress(k->code, juce::ModifierKeys(flags), character));
+        const juce::KeyPress press(k->code, juce::ModifierKeys(flags), character);
+        const bool used = window->firstLook(press) || input->key(press);     // in this order, as in a real window
         frames(1);
         return used;
     }
@@ -126,8 +127,8 @@ struct Rig {
     }
     bool sounds(int pitch) { return session->engine().midi().isKeyDown(pitch); }
 
-    TrackId addTrack(const char* name = "Lead") {
-        const auto r = session->run("track_add", {{"name", name}});
+    TrackId addTrack(const char* name = "Lead", const char* type = "instrument") {
+        const auto r = session->run("track_add", {{"name", name}, {"type", type}});
         REQUIRE(r);
         return *TrackId::parse(r->data.at("track").get<std::string>());
     }

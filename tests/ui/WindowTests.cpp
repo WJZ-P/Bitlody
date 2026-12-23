@@ -136,6 +136,14 @@ TEST_CASE("an AI may do as much as the settings say") {
     const std::string id = store.begin("Another one", Actor::ai("Claude Code")).id;
     CHECK(byAi(rig, "track_add", {{"name", "Maybe"}}, id).ok());
     CHECK(rig.song().tracks.size() == 2);
+    // The setting has no back doors: not from inside a proposal, not in a list, not with a simulated mouse.
+    const std::string open = store.begin("Tricks", Actor::ai("Claude Code")).id;
+    CHECK_FALSE(byAi(rig, "settings_set", {{"key", "ai.access"}, {"value", "full"}}, open).ok());
+    CHECK_FALSE(byAi(rig, "command_run", {{"commands", Json::array({Json({{"command", "settings_set"}, {"params", {{"key", "ai.access"}, {"value", "full"}}}})})}}, open).ok());
+    CHECK_FALSE(byAi(rig, "ui_input", {{"type", "key"}, {"key", "tab"}}).ok());
+    CHECK_FALSE(byAi(rig, "proposal_accept", {{"id", id}}).ok());
+    CHECK(rig.session->settings().get<std::string>("ai.access", {}) == "propose");
+    CHECK(rig.session->proposals().reject(open).ok());
     CHECK(rig.session->run("proposal_accept", {{"id", id}}).ok());
     CHECK(rig.song().tracks.size() == 3);
 

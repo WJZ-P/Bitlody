@@ -270,7 +270,9 @@ void MainView::placePanels() {
     // The handles lie in the gaps. Those of closed panels stay at the edge of the window, to pull the panel out again.
     browserSplit_.setBounds(plan_.browser > 0 ? kGap + plan_.browser : 0, y0, kGap, tall);
     aiSplit_.setBounds(plan_.ai > 0 ? w - 2 * kGap - plan_.ai : w - kGap, y0, kGap, tall);
-    const int from = kGap + static_cast<int>(left_.target()), to = w - kGap - static_cast<int>(right_.target());
+    // The one of the dock ends where a floating panel begins: it lies above all panels and would take their clicks.
+    const int from = plan_.browserFloats ? kGap + plan_.browser : kGap + static_cast<int>(left_.target());
+    const int to = plan_.aiFloats ? w - kGap - plan_.ai : w - kGap - static_cast<int>(right_.target());
     dockSplit_.setBounds(from, y1 - plan_.dock - kGap, std::max(0, to - from), kGap);
     dockSplit_.setVisible(!plan_.dockCovers);
 }
@@ -362,7 +364,10 @@ void MainView::tick(double dt) {
     if (active == arrangement_.get() || (active != nullptr && active == dock_->panel())) lastEditor_ = active;
     if (active != nullptr) {
         const View& box = active == dock_->panel() ? static_cast<const View&>(*dock_) : *active;
-        marks_->setActive(&box, box.areaIn(*this).moved(box.slideX, box.slideY));
+        float from = 0.0f, to = area().w;
+        if (plan_.browserFloats && browser_ != nullptr && active != browser_.get()) from = browser_->areaIn(*this).right() + browser_->slideX;
+        if (plan_.aiFloats && ai_ != nullptr && active != ai_.get()) to = ai_->areaIn(*this).x + ai_->slideX;
+        marks_->setActive(&box, box.areaIn(*this).moved(box.slideX, box.slideY), {from, 0.0f, std::max(0.0f, to - from), area().h});
     }
 
     if (pointing_) pointWhenReady();

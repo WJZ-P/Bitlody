@@ -155,7 +155,11 @@ void Dock::show(DockTab tab) {
     if (tab != DockTab::none && !slot) {
         slot = create(tab, ui);
         if (slot) addChildComponent(*slot);
-        if (auto* tools = dynamic_cast<DockTools*>(slot.get()); tools != nullptr && tools->dockTools() != nullptr) addChildComponent(*tools->dockTools());
+        if (auto* tools = dynamic_cast<DockTools*>(slot.get()); tools != nullptr && tools->dockTools() != nullptr) {
+            addChildComponent(*tools->dockTools());
+            // Between its buttons the bar stays the bar: double click and menu work there too.
+            tools->dockTools()->setInterceptsMouseClicks(false, true);
+        }
     }
     for (const auto& e : entries()) {
         View* const p = panel(e.tab);
@@ -182,7 +186,7 @@ void Dock::show(DockTab tab) {
 void Dock::setFull(bool full) {
     isFull_ = full;
     full_.setIcon(full ? "arrows-in-simple" : "arrows-out-simple");
-    full_.setTip(full ? Caption{"Show the arrangement again\nDouble click on the bar does the same", "恢复编曲区\n双击标签栏也可以"} : Caption{"Use the whole height\nDouble click on the bar does the same", "占满整个高度\n双击标签栏也可以"});
+    full_.setTip(full ? Caption{"Show the arrangement again · Double click on the bar does the same", "恢复编曲区 · 双击标签栏也可以"} : Caption{"Use the whole height · Double click on the bar does the same", "占满整个高度 · 双击标签栏也可以"});
 }
 
 // What is there first when it gets narrow: the buttons of a proposal without its text, then the tabs without the names
@@ -265,6 +269,7 @@ void Dock::menu(float x, float y) {
     std::vector<MenuItem> list;
     for (const auto& e : entries()) {
         auto one = shortcutItem(ui, e.shortcut, e.icon);
+        one.text = e.name.in(ui);                   // as on the tab
         one.checked = shown_ == e.tab;
         list.push_back(std::move(one));
     }
