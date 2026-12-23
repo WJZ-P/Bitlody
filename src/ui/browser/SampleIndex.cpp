@@ -4,6 +4,7 @@
 #include "core/TempoMap.h"
 #include "engine/Engine.h"
 #include "engine/media/AudioFiles.h"
+#include "host/Folders.h"
 #include "ui/View.h"
 #include "ui/browser/Letters.h"
 #include "ui/overlay/Search.h"
@@ -102,7 +103,7 @@ private:
             const auto file = entry.getFile();
             if (!entry.isDirectory()) {
                 if (extensions_.contains(file.getFileExtension(), true)) files.push_back(file.getFileName());
-            } else if (!leadsBack(file)) {
+            } else if (!host::leadsInCircles(file)) {
                 folders.push_back(file);
             }
         }
@@ -129,9 +130,6 @@ private:
             readInto(inside, f, depth + 1);
         }
     }
-
-    // A link to a folder around it would go on for ever.
-    static bool leadsBack(const juce::File& f) { return f.isSymbolicLink() && (f.isAChildOf(f.getLinkedTarget()) || f.getLinkedTarget() == f); }
 
     // A first look at a large library takes a while: show what is there already.
     void publishNowAndThen() {

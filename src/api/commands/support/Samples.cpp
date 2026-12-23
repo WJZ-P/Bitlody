@@ -1,6 +1,7 @@
 #include "api/commands/support/Samples.h"
 
 #include "api/commands/support/Paths.h"
+#include "host/Folders.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -22,11 +23,10 @@ std::vector<SampleFile> SampleIndex::files(const std::vector<juce::File>& folder
     if (folders == folders_ && !files_.empty() && now - read_ < kFreshSeconds) return files_;
     files_.clear();
     for (const auto& folder : folders)
-        for (const auto& entry : juce::RangedDirectoryIterator(folder, true, MediaPool::supportedPatterns(), juce::File::findFiles, juce::File::FollowSymlinks::noCycles)) {
-            if (files_.size() >= kMostFiles) break;
-            const auto file = entry.getFile();
+        host::forEachFile(folder, MediaPool::supportedPatterns(), [&](const juce::File& file) {
             files_.push_back({file, fromJuce(file.getRelativePathFrom(folder).replaceCharacter('\\', '/'))});
-        }
+            return files_.size() < kMostFiles;
+        });
     std::sort(files_.begin(), files_.end(), [](const SampleFile& a, const SampleFile& b) { return a.path < b.path; });
     folders_ = folders;
     read_ = juce::Time::getMillisecondCounterHiRes() * 0.001;

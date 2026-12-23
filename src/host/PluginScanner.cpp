@@ -1,5 +1,6 @@
 #include "host/PluginScanner.h"
 
+#include "host/Folders.h"
 #include "host/PluginNative.h"
 #include "host/Text.h"
 
@@ -67,9 +68,6 @@ ScannedFile describe(juce::AudioPluginFormat& format, const std::string& file) {
 }
 
 [[noreturn]] void leaveAtOnce(int code) { std::_Exit(code); }
-
-// A link to a folder that contains it would find everything in there once more on every level.
-bool leadsInCircles(const juce::File& folder) { return folder.isSymbolicLink() && folder.isAChildOf(folder.getLinkedTarget()); }
 
 void collectFiles(juce::AudioPluginFormat& format, const juce::File& folder, int depth, const juce::Thread& thread, juce::StringArray& found) {
     for (const auto& entry : juce::RangedDirectoryIterator(folder, false, "*", juce::File::findFilesAndDirectories)) {
