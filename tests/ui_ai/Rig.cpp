@@ -109,6 +109,12 @@ bool Rig::until(const std::function<bool()>& there, int milliseconds) {
 
 void Rig::settle() {
     REQUIRE(until([this] { return !panel->assistant().isBusy(); }));
+    rest();
+}
+
+void Rig::rest() {
+    const auto end = juce::Time::getMillisecondCounter() + 200;         // some things follow the song after a tenth of a second
+    until([&] { return juce::Time::getMillisecondCounter() >= end; });
     run(0.5);
 }
 

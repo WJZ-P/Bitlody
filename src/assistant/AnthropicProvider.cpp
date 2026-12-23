@@ -1,5 +1,6 @@
 #include "assistant/AnthropicProvider.h"
 
+#include "assistant/Conversation.h"
 #include "assistant/Models.h"
 
 #include <algorithm>
@@ -180,14 +181,7 @@ Json AnthropicProvider::bodyOf(const ModelRequest& r) const {
         if (official_) tools.back()["eager_input_streaming"] = true;        // long lists of notes come as they are written
     }
     Json messages = r.messages;
-    if (withoutThinking_) {
-        for (auto& m : messages) {
-            Json kept = Json::array();
-            for (const auto& block : memberOf(m, "content"))
-                if (!isThinking(block)) kept.push_back(block);
-            m["content"] = std::move(kept);
-        }
-    }
+    if (withoutThinking_) removeThinking(messages);
     // The first mark covers the tools and the instructions, which are the same for every song. The second one moves
     // along with the end of the conversation.
     Json body = {

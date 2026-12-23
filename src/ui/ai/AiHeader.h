@@ -26,11 +26,14 @@ public:
     void draw(Canvas& c) override;
     void tick(double dt) override;
     void resized() override;
+    void mouseMove(const juce::MouseEvent& e) override;
     void mouseUp(const juce::MouseEvent& e) override;
     std::string hintText() override;
 
 private:
     struct Client { std::string name, version; int calls = 0; };
+    enum class Part { none, cat, status };
+    static Part partAt(float x, float y) noexcept { return x < 56.0f ? Part::cat : x > 58.0f && y > 32.0f && y < 52.0f ? Part::status : Part::none; }
     std::vector<Client> clients() const;
     void showConversations();
     void showClients();
@@ -41,6 +44,7 @@ private:
     IconButton stop_, new_, history_, setup_;
     ProgressBar progress_;
     std::string status_;
+    Part over_ = Part::none;
     bool busy_ = false, connected_ = false;
     double happyUntil_ = -1.0, quietSince_ = -1.0;
     Spring working_{0.0f, 0.2f};

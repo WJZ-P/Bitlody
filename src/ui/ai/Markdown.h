@@ -35,6 +35,7 @@ private:
 
     std::vector<Letter> read(const std::string& line, bool bold);
     void put(gfx::TextEngine& engine, const std::vector<Letter>& letters, gfx::Font font, float left, float width);
+    void putGrid(gfx::TextEngine& engine, const std::vector<Letter>& letters, gfx::Font font, float left, float cell);
     void addLine(gfx::TextEngine& engine, const std::vector<Letter>& letters, std::size_t from, std::size_t to, gfx::Font font, float left);
 
     std::string text_;

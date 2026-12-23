@@ -69,7 +69,7 @@ Words namesOf(const std::vector<const Track*>& tracks) {
     static constexpr std::size_t kMost = 3;
     for (std::size_t i = 0; i < std::min(tracks.size(), kMost); ++i) {
         const std::string name = shortened(tracks[i]->name.empty() ? tracks[i]->id.str() : tracks[i]->name, 36);
-        w.en += (i == 0 ? "" : ", ") + ("“" + name + "”");
+        w.en += (i == 0 ? "" : ", ") + ("\"" + name + "\"");
         w.zh += "“" + name + "”";
     }
     if (tracks.size() > kMost) {
@@ -103,7 +103,7 @@ Danger removalOf(const std::vector<const Track*>& named, const Project& song, bo
     d.key = "remove";
     d.title = {(all.size() == 1 ? "Delete the track " : "Delete the tracks ") + names.en + "?", "删除轨道" + names.zh + "？"};
     d.detail = {count(clips, "clip") + " and " + count(devices, "device") + (clips + devices == 2 ? " goes" : " go") + " with " + (all.size() == 1 ? "it" : "them") + ". You can undo this.",
-                "上面的 " + std::to_string(clips) + " 个片段和 " + std::to_string(devices) + " 个设备会一起删除，可以撤销。"};
+                "连同 " + std::to_string(clips) + " 个片段和 " + std::to_string(devices) + " 个设备，之后可以撤销。"};
     return d;
 }
 
@@ -195,7 +195,7 @@ Danger dangerOf(const Step& step, const Project& song, bool unsaved) {
                 {"The open song has changes that are not saved.", "当前歌曲有未保存的修改。"}};
     if (isYes(step.params, "overwrite")) {
         const std::string name = fileName(step.name == "export_audio" ? "file" : "path");
-        return {"overwrite", {"Replace the file " + (name.empty() ? std::string("that exists already") : "“" + name + "”") + "?", "覆盖已有的文件" + (name.empty() ? std::string() : "“" + name + "”") + "？"},
+        return {"overwrite", {"Replace the file " + (name.empty() ? std::string("that exists already") : "\"" + name + "\"") + "?", "覆盖已有的文件" + (name.empty() ? std::string() : "“" + name + "”") + "？"},
                 {"This cannot be undone.", "此操作无法撤销。"}};
     }
     if (step.command->destructive && step.name != "command_run" && step.name != "song_save_as" && step.name != "song_new" && step.name != "song_open")

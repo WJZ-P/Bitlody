@@ -79,17 +79,39 @@ void forSong(std::vector<Suggestion>& out, const Project& p, const Song& song) {
     if (p.contentEnd() <= 32 * kBar && song.tracks >= 3) out.push_back({"arrows-left-right", {"Make it a whole song", "扩展成完整的歌"}, {"Arrange this into a whole song with an intro, a verse, a chorus and an ending.", "把它编成一首完整的歌：前奏、主歌、副歌和结尾。"}});
 }
 
+// "Shall I start with the bass?"
+bool endsWithQuestion(const std::string& answer) {
+    const std::string end = answer.size() > 60 ? answer.substr(answer.size() - 60) : answer;
+    return end.find('?') != std::string::npos || end.find("？") != std::string::npos;
+}
+
 // After an answer.
-void follow(std::vector<Suggestion>& out, const assistant::Turn& last) {
-    if (last.reverted) {
+void follow(std::vector<Suggestion>& out, const assistant::Turn& turn, const std::string& answer) {
+    if (turn.reverted) {
         out.push_back({"shuffle", {"Another idea", "换个思路"}, {"I took that back. Try something quite different.", "我撤销了。换个完全不同的思路试试。"}});
-    } else if (last.edits > 0 || !last.proposal.empty()) {
-        out.push_back({"shuffle", {"Another version", "再来一个版本"}, {"Make another version with a different idea.", "换个思路，再做一个版本。"}});
-        out.push_back({"minus", {"Keep it simpler", "再克制一点"}, {"Make it simpler and softer, so that it supports the rest.", "再简单、再轻一点，让它衬托其他声部。"}});
-        out.push_back({"question", {"What did you change?", "改了什么？"}, {"What exactly did you change, and why?", "具体改了什么？为什么这样改？"}});
-    } else {
-        out.push_back({"check", {"Go ahead", "就这么做"}, {"Good, please do that.", "好，就这么做。"}});
+        return;
     }
+    if (endsWithQuestion(answer)) out.push_back({"check", {"Go ahead", "就这么做"}, {"Good, please do that.", "好，就这么做。"}});
+    if (turn.edits == 0 && turn.proposal.empty()) return;
+    out.push_back({"shuffle", {"Another version", "再来一个版本"}, {"Make another version with a different idea.", "换个思路，再做一个版本。"}});
+    out.push_back({"minus", {"Keep it simpler", "再克制一点"}, {"Make it simpler and softer, so that it supports the rest.", "再简单、再轻一点，让它衬托其他声部。"}});
+    out.push_back({"question", {"What did you change?", "改了什么？"}, {"What exactly did you change, and why?", "具体改了什么？为什么这样改？"}});
+}
+
+// What is selected first, then the song as a whole.
+void forSituation(std::vector<Suggestion>& out, const Project& p, const EditorState& editor, const Song& song) {
+    if (song.clips == 0) {
+        beginnings(out);
+        return;
+    }
+    std::vector<Suggestion> here;
+    const Track* owner = nullptr;
+    const Clip* clip = p.findClip(editor.clip, &owner);
+    if (clip != nullptr) forClip(here, *clip, *owner);
+    else if (const Track* t = p.findTrack(editor.track); t != nullptr && t->type != TrackType::master) forTrack(here, *t);
+    if (here.size() > 2) here.resize(2);            // room for the song as a whole
+    out.insert(out.end(), here.begin(), here.end());
+    forSong(out, p, song);
 }
 
 }  // namespace
@@ -100,17 +122,19 @@ std::vector<Suggestion> suggestionsFor(const Project& p, const EditorState& edit
     if (!conversation.turns.empty()) {
         // Nobody wants to go on right after an error; what helps then is on its notice.
         const auto& last = conversation.entries.empty() ? assistant::Entry() : conversation.entries.back();
-        if (last.kind != assistant::Entry::Kind::notice) follow(out, conversation.turns.back());
-    } else if (song.clips == 0) {
-        beginnings(out);
+        if (last.kind == assistant::Entry::Kind::notice) return out;
+        const auto& turn = conversation.turns.back();
+        follow(out, turn, last.text);
+        // After mere talk something else may be wanted just as well.
+        if (turn.edits == 0 && turn.proposal.empty()) forSituation(out, p, editor, song);
     } else {
-        const Track* owner = nullptr;
-        const Clip* clip = p.findClip(editor.clip, &owner);
-        if (clip != nullptr) forClip(out, *clip, *owner);
-        else if (const Track* t = p.findTrack(editor.track); t != nullptr && t->type != TrackType::master) forTrack(out, *t);
-        if (out.size() > 2) out.resize(2);          // room for the song as a whole
-        forSong(out, p, song);
+        forSituation(out, p, editor, song);
     }
+    // What was asked in this conversation already is no news.
+    const auto asked = [&](const Suggestion& s) {
+        return std::any_of(conversation.entries.begin(), conversation.entries.end(), [&](const assistant::Entry& e) { return e.kind == assistant::Entry::Kind::user && (e.text == s.text.en || e.text == s.text.zh); });
+    };
+    if (conversation.turns.empty() || conversation.turns.back().edits == 0) out.erase(std::remove_if(out.begin(), out.end(), asked), out.end());
     if (out.size() > most) out.resize(most);
     return out;
 }

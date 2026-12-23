@@ -29,7 +29,7 @@ std::vector<Step> stepsOf(const CommandRegistry& registry, const ToolCall& call)
 
 struct Danger {
     std::string key;                        // the same for the same kind of thing, so that one "yes" can count for more
-    Words title;                            // "Delete the track “Bass”?"
+    Words title;                            // "Delete the track "Bass"?"
     Words detail;                           // what is lost
     bool any() const noexcept { return !title.empty(); }
 };

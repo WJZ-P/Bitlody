@@ -60,7 +60,7 @@ void StepsBlock::draw(Canvas& c) {
     if (steps_.empty()) return;
     const Theme& t = theme();
     const float left = kSide, w = area().w - 2.0f * kSide;
-    if (over_ == -1 && (opens() || steps_.front().activity != 0)) c.box({left, 0.0f, w, kHead}, t.raised.fade(0.5f), 6.0f);
+    if (over_ == -1 && leads(-1)) c.box({left, 0.0f, w, kHead}, t.raised.fade(0.5f), 6.0f);
     const bool running = steps_.back().running;
     if (!running) {
         Step all = steps_.back();
@@ -79,7 +79,7 @@ void StepsBlock::draw(Canvas& c) {
     for (std::size_t i = 0; i < steps_.size(); ++i, y += kRow) {
         if (!c.isVisible({left, y, w, kRow})) continue;
         const Step& s = steps_[i];
-        if (over_ == static_cast<int>(i) && s.activity != 0) c.box({left + 18.0f, y, w - 18.0f, kRow - 1.0f}, t.raised.fade(0.5f), 5.0f);
+        if (over_ == static_cast<int>(i) && leads(over_)) c.box({left + 18.0f, y, w - 18.0f, kRow - 1.0f}, t.raised.fade(0.5f), 5.0f);
         drawState(c, s, left + 24.0f, y + kRow / 2.0f - 0.5f);
         c.textIn(fonts::small, {left + 41.0f, y, w - 47.0f, kRow - 1.0f}, say(ui, s.title), s.ok ? t.textDim : t.text);
     }
@@ -88,6 +88,13 @@ void StepsBlock::draw(Canvas& c) {
 int StepsBlock::rowAt(float y) const noexcept {
     if (y < kHead || !open_) return -1;
     return std::min(static_cast<int>((y - kHead - 1.0f) / kRow), static_cast<int>(steps_.size()) - 1);
+}
+
+bool StepsBlock::leads(int row) const {
+    if (row < -1 || steps_.empty()) return false;
+    if (row < 0 && opens()) return true;
+    const std::uint64_t activity = steps_[static_cast<std::size_t>(std::max(0, row))].activity;
+    return activity != 0 && hasPlace && hasPlace(activity);
 }
 
 void StepsBlock::mouseMove(const juce::MouseEvent& e) {
@@ -104,7 +111,7 @@ void StepsBlock::mouseExit(const juce::MouseEvent& e) {
 
 void StepsBlock::mouseUp(const juce::MouseEvent& e) {
     Block::mouseUp(e);
-    if (steps_.empty() || e.mods.isPopupMenu() || !contains(e.getPosition())) return;
+    if (steps_.empty() || e.mods.isPopupMenu() || !area().contains(mouseX(e), mouseY(e))) return;
     const int row = rowAt(mouseY(e));
     if (row < 0 && opens()) {
         open_ = !open_;
@@ -112,13 +119,12 @@ void StepsBlock::mouseUp(const juce::MouseEvent& e) {
         requestFrame();
         return;
     }
-    const std::uint64_t activity = steps_[static_cast<std::size_t>(std::max(0, row))].activity;
-    if (activity != 0 && onShow) onShow(activity);
+    if (leads(row) && onShow) onShow(steps_[static_cast<std::size_t>(std::max(0, row))].activity);
 }
 
 std::string StepsBlock::hintText() {
     if (over_ == -1 && opens()) return open_ ? ui.tr("Click to fold the list", "点一下收起") : ui.tr("Click to see every step", "点一下查看每一步");
-    return ui.tr("Click to see where it happened", "点一下跳到改动的位置");
+    return leads(over_) ? ui.tr("Click to see where it happened", "点一下跳到改动的位置") : "";
 }
 
 // -------------------------------------------------------------------------------------- TurnFooter
@@ -141,7 +147,7 @@ void TurnFooter::set(const assistant::Turn& turn, bool canRevert, const std::str
     cost_.clear();
     detail_.clear();
     if (all > 0) {
-        cost_ = assistant::tokenText(all) + (turn.priced && !turn.included ? " · " + assistant::costText(turn.dollars) : std::string());
+        cost_ = assistant::tokenText(all) + ui.tr(" tokens", " token") + (turn.priced && !turn.included ? " · " + assistant::costText(turn.dollars) : std::string());
         detail_ = assistant::modelName(turn.model) + (turn.model.empty() ? "" : " · ") + ui.tr("read ", "读入 ") + assistant::tokenText(u.input + u.cacheRead + u.cacheWrite) + ui.tr(" tokens (", " token（") + assistant::tokenText(u.cacheRead) + ui.tr(" of them from the cache), wrote ", " 来自缓存），写出 ") + assistant::tokenText(u.output);
         if (turn.included) detail_ += ui.tr(" · part of your subscription", " · 包含在订阅中");
     }

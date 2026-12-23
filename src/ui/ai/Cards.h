@@ -75,6 +75,7 @@ private:
     Proposal* pending() const { return ui.session.proposals().pending(); }
     bool isOff(const ProposalPart& p) const;
     void read();                                                // works out what there is to show
+    std::string summaryOf(const ProjectDiff& diff, const Project& before, const Project& after) const;
     void showWhere();
     TickRange heardRange(const ProjectDiff& diff, const Project& before, const Project& after) const;
     int visibleParts() const noexcept;

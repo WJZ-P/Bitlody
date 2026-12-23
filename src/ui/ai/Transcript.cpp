@@ -190,6 +190,7 @@ std::unique_ptr<Block> Transcript::create(const Wanted& w) {
         case Kind::steps: {
             auto b = std::make_unique<StepsBlock>(ui);
             b->onShow = [this](std::uint64_t activity) { if (onShow) onShow(activity); };
+            b->hasPlace = [this](std::uint64_t activity) { return hasPlace && hasPlace(activity); };
             return b;
         }
         case Kind::notice: {

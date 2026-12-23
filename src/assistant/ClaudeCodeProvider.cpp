@@ -38,17 +38,18 @@ Error problemIn(const std::string& text, int status) {
     if (status == 404) return makeError("no_model", message);
     if (status == 529 || status >= 500) return makeError("busy", message);
     if (has("prompt is too long")) return makeError("too_long", message);
+    if (has("unknown option")) return makeError("old_program", message);
     if (has("connection error") || has("unable to connect") || has("enotfound") || has("econnrefused")) return makeError("offline", message);
     return makeError("failed", message);
 }
 
 }  // namespace
 
-std::vector<std::string> ClaudeCodeProvider::argumentsFor(const ModelRequest& r, const std::string& newSession, const juce::File& configuration, const juce::File& system) {
+std::vector<std::string> ClaudeCodeProvider::argumentsFor(const ModelRequest& r, const std::string& newSession, const Files& files) {
     std::vector<std::string> a = {"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
                                   // Only the tools of Bitlody: no terminal, no files, no servers that are set up for other work.
-                                  "--tools", "", "--mcp-config", fromJuce(configuration.getFullPathName()), "--strict-mcp-config", "--allowedTools", std::string("mcp__") + ToolEndpoint::kName,
-                                  "--disable-slash-commands", "--system-prompt-file", fromJuce(system.getFullPathName())};
+                                  "--tools", "", "--mcp-config", fromJuce(files.tools.getFullPathName()), "--strict-mcp-config", "--allowedTools", std::string("mcp__") + ToolEndpoint::kName,
+                                  "--disable-slash-commands", "--settings", fromJuce(files.settings.getFullPathName()), "--system-prompt-file", fromJuce(files.system.getFullPathName())};
     if (!r.model.empty()) a.insert(a.end(), {"--model", r.model});
     if (!r.effort.empty()) a.insert(a.end(), {"--effort", r.effort});
     if (r.session.empty()) a.insert(a.end(), {"--session-id", newSession});
@@ -82,15 +83,21 @@ void ClaudeCodeProvider::start(ModelRequest request, ModelEvents events) {
 
     endpoint_ = std::make_unique<ToolEndpoint>(request_.tools, request_.runTool);
     const std::string name = "turn-" + randomHex(6);
-    const juce::File configuration = folder_.getChildFile(toJuce(name + ".json")), system = folder_.getChildFile(toJuce(name + "-instructions.txt")), prompt = folder_.getChildFile(toJuce(name + "-prompt.txt"));
-    files_ = {configuration, system, prompt};
-    const bool ready = endpoint_->isRunning() && server::writePrivateFile(configuration, dump(endpoint_->configuration())) && server::writePrivateFile(system, request_.system) && server::writePrivateFile(prompt, promptFor(request_));
+    const auto file = [&](const char* ending) { return folder_.getChildFile(toJuce(name + ending)); };
+    const Files files{file("-tools.json"), file("-settings.json"), file("-instructions.txt")};
+    const juce::File prompt = file("-prompt.txt");
+    files_ = {files.tools, files.settings, files.system, prompt};
+    // The user's own instructions and sign-in count here too, but not what they have automated for writing programs.
+    const Json settings = {{"disableAllHooks", true}};
+    const bool ready = endpoint_->isRunning() && server::writePrivateFile(files.tools, dump(endpoint_->configuration())) && server::writePrivateFile(files.settings, dump(settings))
+                       && server::writePrivateFile(files.system, request_.system) && server::writePrivateFile(prompt, promptFor(request_));
 
-    ProgramStart s = program_.start(argumentsFor(request_, reply_.session, configuration, system), fromJuce(prompt.getFullPathName()));
+    ProgramStart s = program_.start(argumentsFor(request_, reply_.session, files), fromJuce(prompt.getFullPathName()));
     s.folder = fromJuce(folder_.getFullPathName());
     s.environment.emplace_back("CLAUDECODE", "");           // set when Bitlody was started from a terminal in Claude Code
     s.environment.emplace_back("CLAUDE_CODE_ENTRYPOINT", "");
     s.environment.emplace_back("MCP_TOOL_TIMEOUT", "3600000");
+    s.environment.emplace_back("ENABLE_TOOL_SEARCH", "false");      // all tools are at hand at once
     s.environment.emplace_back("NO_PROXY", withoutProxyForThisComputer());
     if (!ready) s.program.clear();          // reported like a program that does not start
     ChildProgram::Listener listener;
@@ -121,6 +128,7 @@ void ClaudeCodeProvider::line(const std::string& text) {
         withKey_ = !source.empty() && source != "none";
         for (const auto& server : memberOf(message, "mcp_servers"))
             if (textOf(server, "name") == ToolEndpoint::kName && textOf(server, "status") == "failed") {
+                const auto useless = std::move(child_);         // ends with this function
                 finish(makeError("failed", "Claude Code could not reach the tools of Bitlody."));
                 return;
             }

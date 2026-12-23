@@ -152,10 +152,18 @@ void AiHeader::draw(Canvas& c) {
     if (working) requestFrame();
 }
 
+void AiHeader::mouseMove(const juce::MouseEvent& e) {
+    const Part part = partAt(mouseX(e), mouseY(e));
+    if (part == over_) return;
+    over_ = part;
+    requestFrame();
+}
+
 void AiHeader::mouseUp(const juce::MouseEvent& e) {
     View::mouseUp(e);
-    if (!contains(e.getPosition()) || e.mods.isPopupMenu()) return;
-    if (mouseX(e) < 56.0f) {                        // everybody wants to stroke the cat
+    if (!area().contains(mouseX(e), mouseY(e)) || e.mods.isPopupMenu()) return;
+    const Part part = partAt(mouseX(e), mouseY(e));
+    if (part == Part::cat) {                        // everybody wants to stroke it
         cheer();
         if (const auto* root = getTopLevelComponent(); root != nullptr && ui.particles != nullptr && !ui.reducedMotion) {
             const RectF at = cat_.areaIn(*root);
@@ -163,10 +171,10 @@ void AiHeader::mouseUp(const juce::MouseEvent& e) {
         }
         return;
     }
-    if (mouseY(e) > 32.0f && mouseY(e) < 52.0f) showClients();
+    if (part == Part::status) showClients();
 }
 
-std::string AiHeader::hintText() { return status_ + (connected_ ? ui.tr(" · click to see who is connected", " · 点击查看已连接的 AI") : std::string()); }
+std::string AiHeader::hintText() { return over_ == Part::status ? status_ + ui.tr(" · click to see who is connected", " · 点击查看已连接的 AI") : std::string(); }
 
 void AiHeader::showClients() {
     if (ui.overlay == nullptr) return;

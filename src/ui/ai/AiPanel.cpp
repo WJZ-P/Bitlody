@@ -37,6 +37,7 @@ AiPanel::AiPanel(UiContext& context, assistant::AssistantOptions options)
         composer_.startTyping();
     };
     transcript_.onShow = [this](std::uint64_t activity) { activity_.show(activity); };
+    transcript_.hasPlace = [this](std::uint64_t activity) { return activity_.hasPlace(activity); };
     transcript_.onSetup = [this] { showSetup(true); };
     question_.onAnswer = [this](assistant::Consent consent) { assistant_.answer(consent); };
     activity_.isInternal = [this](std::uint64_t activity) { return assistant_.isInternal(activity); };
@@ -95,7 +96,7 @@ void AiPanel::saveLayout() { ui.session.settings().set(kLayout, {{"activity", ac
 
 // "Follow": the panels go where the AI has just changed something, but not faster than the eye.
 void AiPanel::follow(const Activity& a) {
-    if (!activity_.follows() || a.running || !a.ok || (!a.track && !a.clip && !a.device)) return;
+    if (!activity_.follows() || a.running || !a.ok || !activity_.hasPlace(a.id)) return;
     const Command* c = ui.session.commands().find(a.command);
     if (c == nullptr || c->kind != CommandKind::edit) return;
     followNext_ = a.id;
@@ -118,6 +119,7 @@ void AiPanel::refresh() {
     wasBusy_ = busy;
     question_.set(assistant_.question());
     header_.refresh();
+    activity_.leaveOutInternal();
     setup_.setBack(assistant_.isReady() || !assistant_.conversation().empty());
     setup_.setVisible(inSetup_);
     transcript_.setVisible(!inSetup_);

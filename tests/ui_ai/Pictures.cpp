@@ -4,6 +4,7 @@
 //
 // BITLODY_SHEET_THEME, _LANGUAGE ("en"), _SCALE and _SCENE (the beginning of a name) choose what is drawn.
 #include "Rig.h"
+#include "api/ApiServer.h"
 
 #include <cstdlib>
 #include <functional>
@@ -65,7 +66,7 @@ std::shared_ptr<Script> conversation() {
     s->call("notes_write", {{"clip", "c28"}, {"notes", notes(12, 8)}}).usage = {2100, 21400, 0, 420};
     s->say(words("There you go: 8 notes in the second half of bar 12, climbing up **A minor** right into the first beat of the chorus.", "好喵～第 12 小节后半补了 8 个音，沿 **A 小调**往上爬，正好落进副歌第一拍。")).usage = {900, 23400, 0, 180};
     s->call("track_edit", {{"ops", Json::array({Json({{"op", "add"}, {"name", words("String pad", "弦乐铺底 2")}, {"color", 11}, {"volume", "-14dB"}})})}});
-    s->call("device_edit", {{"ops", Json::array({Json({{"op", "set"}, {"device", "d50"}, {"params", {{"mix", 90}}}})})}});
+    s->call("device_edit", {{"ops", Json::array({Json({{"op", "set"}, {"device", "d50"}, {"params", {{"b5_freq", 2800}, {"b5_gain", -3.5}}}})})}});
     s->say(words("Done, an octave lower at -14 dB. I left some room for the voice at 2.8 kHz.", "写好啦，低八度铺在 -14 dB，2.8 kHz 让出了一点位置。"));
     return s;
 }
@@ -213,4 +214,39 @@ TEST_CASE("the panel in all its states", "[.picture]") {
     scene("18-narrow", conversation(), playConversation, 240, 620);
     scene("19-wide", conversation(), playConversation, 560, 700);
     scene("20-low", conversation(), playConversation, 316, 360);
+    scene("21-tiny", conversation(), playConversation, 170, 200);
+    scene("22-huge", conversation(), playConversation, 900, 1300);
+    {
+        const auto s = std::make_shared<Script>();
+        const std::string name = words("Extraordinarily long name of a string ensemble that nobody would ever write", "一个长得不可思议的弦乐合奏轨道名字没有人会真的这样写它但总有人试");
+        s->call("track_edit", {{"ops", Json::array({Json({{"op", "add"}, {"name", name}, {"volume", "-14dB"}}), Json({{"op", "set"}, {"track", "t23"}, {"name", name + " 2"}})})}});
+        s->say("https://example.com/" + std::string(80, 'a') + "/index.html " + name);
+        scene("23-long", s, [name](Rig& r) {
+            selectClip(r, "c28");
+            ask(r, name + " " + std::string(90, 'x'));
+            r.settle();
+            r.command("track_edit", {{"ops", Json::array({Json({{"op", "set"}, {"track", "t17"}, {"volume", "-9dB"}})})}}, "An external client with a very long name indeed 1.0");
+            r.click("ai.input");
+            r.type("one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine");
+            r.run(0.5);
+        });
+    }
+    scene("24-clients", conversation(), [](Rig& r) {
+        playConversation(r);
+        r.command("track_edit", {{"ops", Json::array({Json({{"op", "set"}, {"track", "t17"}, {"mute", true}})})}}, "Claude Code");
+        runForAi(*r.session, Actor::ai("Codex"), "notes_read", {{"clip", "c99999"}}, [](CommandResult result) { CHECK_FALSE(result.ok()); });
+        r.command("notes_read", {{"clip", "c28"}}, "Claude Code");
+        r.rest();
+        if (!r.sees("ai.activity.follow")) r.click("ai.steps");
+        r.run(0.5);
+        r.hover("ai.activity.follow");
+        r.run(0.4);
+    });
+    scene("25-setup-other", nullptr, [](Rig& r) {
+        const RectF card = r.where("ai.setup.service.other");
+        r.input->click(card.cx(), card.y + 24.0f);
+        r.run(0.6);
+        r.hover("ai.setup.other.use");
+        r.run(0.3);
+    });
 }

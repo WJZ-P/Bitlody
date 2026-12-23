@@ -84,7 +84,7 @@ struct ModelReply {
 
 // Codes of errors, so that the interface can say what to do about them:
 //   no_key  bad_key  no_credit  not_allowed  no_model  too_long  limit  busy  offline  timeout  bad_request
-//   not_signed_in  no_program  failed
+//   not_signed_in  no_program  old_program  failed
 // `message` is what the server or the program said; it may be in any language.
 
 // What happens while an answer is being made. All on the message thread, and nothing after Provider::stop().

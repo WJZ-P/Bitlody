@@ -200,6 +200,50 @@ void MarkdownText::put(gfx::TextEngine& engine, const std::vector<Letter>& lette
     if (start < letters.size() || letters.empty()) addLine(engine, letters, start, letters.size(), font, left);
 }
 
+// One line of a drum pattern or a table in code: every character has its column, wide ones have two.
+void MarkdownText::putGrid(gfx::TextEngine& engine, const std::vector<Letter>& letters, gfx::Font font, float left, float cell) {
+    addLine(engine, letters, 0, 0, font, left);
+    Line& line = lines_.back();
+    float x = left;
+    for (const Letter& l : letters) {
+        const float room = isWide(l.code) ? 2.0f * cell : cell;
+        Run run;
+        run.font = font;
+        append(run.text, l.code);
+        run.width = engine.advance(font, l.code);
+        run.x = x + (room - run.width) / 2.0f;
+        runs_.push_back(std::move(run));
+        x += room;
+    }
+    line.to = runs_.size();
+    end_.x = x;
+}
+
+namespace {
+
+int columnsOf(std::string_view line) {
+    int n = 0;
+    for (std::size_t i = 0; i < line.size();) n += isWide(gfx::nextCodepoint(line, i)) ? 2 : 1;
+    return n;
+}
+
+// Do the columns of this code mean something, and is there room for them?
+bool isGrid(std::string_view code, float room, float cell) {
+    bool grid = false;
+    for (std::size_t from = 0; from < code.size();) {
+        const std::size_t end = std::min(code.find('\n', from), code.size());
+        const std::string_view line = code.substr(from, end - from);
+        from = end + 1;
+        if (static_cast<float>(columnsOf(line)) * cell > room) return false;
+        const std::size_t text = line.find_first_not_of(' ');
+        if (text == std::string_view::npos) continue;
+        for (const char* gap : {"  ", "..", "--"}) grid = grid || line.find(gap, text) != std::string_view::npos;
+    }
+    return grid;
+}
+
+}  // namespace
+
 void MarkdownText::layOut(gfx::TextEngine& engine, const std::string& text, float width) {
     if (text == text_ && width == wanted_) return;
     text_ = text;
@@ -212,7 +256,8 @@ void MarkdownText::layOut(gfx::TextEngine& engine, const std::string& text, floa
     links_.clear();
 
     const float line = gfx::TextEngine::lineHeight(fonts::body) + 1.0f;
-    bool inCode = false, gap = false, tableHead = true;
+    bool inCode = false, inGrid = false, gap = false, tableHead = true;
+    const float cell = engine.advance(fonts::small, '0');
     float codeTop = 0.0f;
     const auto closeCode = [&] {
         height_ += kCodePad - 2.0f;
@@ -236,6 +281,7 @@ void MarkdownText::layOut(gfx::TextEngine& engine, const std::string& text, floa
             else {
                 space(kParagraphGap);
                 inCode = true;
+                inGrid = isGrid(std::string_view(text).substr(std::min(from, text.size()), text.find("```", from) - std::min(from, text.size())), width - 2.0f * kCodePad, cell);
                 codeTop = height_;
                 height_ += kCodePad - 1.0f;
             }
@@ -246,7 +292,8 @@ void MarkdownText::layOut(gfx::TextEngine& engine, const std::string& text, floa
             std::vector<Letter> letters;
             for (std::size_t i = 0; i < whole.size();)
                 if (const auto c = gfx::nextCodepoint(whole, i); c != '\r') letters.push_back({c == '\t' ? ' ' : c, Style::plain, -1});
-            put(engine, letters, fonts::small, kCodePad + 1.0f, width - kCodePad);
+            if (inGrid) putGrid(engine, letters, fonts::small, kCodePad + 1.0f, cell);
+            else put(engine, letters, fonts::small, kCodePad + 1.0f, width - kCodePad);
             continue;
         }
         if (bare.empty()) {

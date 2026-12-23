@@ -142,7 +142,7 @@ void MentionList::mouseMove(const juce::MouseEvent& e) {
 
 void MentionList::mouseUp(const juce::MouseEvent& e) {
     View::mouseUp(e);
-    if (!isOpen() || !contains(e.getPosition())) return;
+    if (!isOpen() || !area().contains(mouseX(e), mouseY(e))) return;
     move(rowAt(mouseY(e)) - at_);
     choose();
 }
@@ -160,6 +160,8 @@ public:
 protected:
     RectF textArea() const override { return {6.0f, 5.0f, std::max(0.0f, area().w - 16.0f), std::max(0.0f, area().h - 10.0f)}; }
     std::string describe() const override { return tooltip; }
+    // For the status bar only: `hint` would also come up as a tooltip and cover what the text is about.
+    std::string hintText() override { return ui.tr("Enter sends · Shift+Enter starts a line · @ mentions a track or clip", "回车发送 · Shift+回车换行 · @ 提到轨道或片段"); }
 };
 
 // --------------------------------------------------------------------------------------- composer
@@ -170,7 +172,6 @@ Composer::Composer(UiContext& context, assistant::Assistant& assistant)
     field_->id = "ai.input";
     field_->returnCommits = true;
     field_->commitsOnLeave = false;
-    field_->hint = ui.tr("Enter sends · Shift+Enter starts a line · @ mentions a track or clip", "回车发送 · Shift+回车换行 · @ 提到轨道或片段");
     field_->onKey = [this](const juce::KeyPress& k) { return key(k); };
     field_->onChange = [this](const std::string&) { typed(); };
     field_->onCommit = [this](const std::string&) { send(); };
@@ -529,8 +530,10 @@ void Composer::resized() {
     send_.setBounds(right - kButton + 2, static_cast<int>(b.bottom()) - kButton - 5, kButton, kButton);
     const int row = static_cast<int>(b.bottom()) - 30;
     add_.setBounds(left - 2, row, 24, 24);
-    const int room = send_.getX() - 6 - (add_.getRight() + 2);
-    const int modeWidth = std::min(mode_.idealWidth(), std::max(44, room / 2));
+    const int room = std::max(0, send_.getX() - 6 - (add_.getRight() + 2));
+    // Where there is no room for both texts, the icon of the mode has to be enough.
+    static constexpr int kJustIcon = 44;
+    const int modeWidth = std::min(room, mode_.idealWidth() + 2 + model_.idealWidth() <= room ? mode_.idealWidth() : kJustIcon);
     mode_.setBounds(add_.getRight() + 2, row, modeWidth, 24);
     model_.setBounds(mode_.getRight() + 2, row, std::max(0, std::min(model_.idealWidth(), room - modeWidth - 2)), 24);
 }

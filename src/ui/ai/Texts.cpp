@@ -1,6 +1,7 @@
 #include "ui/ai/Texts.h"
 
 #include "core/TempoMap.h"
+#include "devices/Device.h"
 
 #include <juce_core/juce_core.h>
 
@@ -19,13 +20,114 @@ std::string number(std::size_t n) { return std::to_string(n); }
 
 std::string named(const UiContext& ui, const std::string& name) { return ui.tr("\"", "“") + name + ui.tr("\"", "”"); }
 
-// "new track "Strings"" for one, "3 new tracks" for several.
+const Track* ownerOf(const Project& song, ClipId id) {
+    const Track* t = nullptr;
+    song.findClip(id, &t);
+    return t;
+}
+const Track* ownerOf(const Project& song, DeviceId id) {
+    const Track* t = nullptr;
+    song.findDevice(id, &t);
+    return t;
+}
+const Track* ownerOf(const Project& song, LaneId id) {
+    const Track* t = nullptr;
+    song.findLane(id, &t);
+    return t;
+}
+
+bool isIn(const std::vector<TrackId>& tracks, TrackId id) { return std::find(tracks.begin(), tracks.end(), id) != tracks.end(); }
+
+// Without those that come or go together with their track: its instrument, its clips.
+template <class Id>
+std::vector<Id> alone(std::vector<Id> ids, const Project& song, const std::vector<TrackId>& tracks) {
+    const auto goesAlong = [&](Id id) {
+        const Track* t = ownerOf(song, id);
+        return t != nullptr && isIn(tracks, t->id);
+    };
+    ids.erase(std::remove_if(ids.begin(), ids.end(), goesAlong), ids.end());
+    return ids;
+}
+
+// How one kind of change is told: about one thing with its name, about one thing without it, about several.
+struct Phrase { const char *named, *alone, *many, *namedZh, *aloneZh, *manyZh; };
+constexpr Phrase kNewTrack{"new track", "new track", "new tracks", "新轨道", "新轨道", "条新轨道"};
+constexpr Phrase kTrackGone{"deleted track", "track deleted", "tracks deleted", "删除轨道", "删除轨道", "条轨道被删除"};
+constexpr Phrase kNewClip{"new clip", "new clip", "new clips", "新片段", "新片段", "个新片段"};
+constexpr Phrase kClipGone{"deleted clip", "clip deleted", "clips deleted", "删除片段", "删除片段", "个片段被删除"};
+constexpr Phrase kClipChanged{"changed clip", "clip changed", "clips changed", "调整片段", "调整片段", "个片段调整"};
+constexpr Phrase kNewDevice{"added", "device added", "devices added", "加入", "加入设备", "个设备加入"};
+constexpr Phrase kDeviceGone{"removed", "device removed", "devices removed", "移除", "移除设备", "个设备移除"};
+constexpr Phrase kDeviceChanged{"settings of", "settings", "devices adjusted", "调整", "调整参数", "个设备调整"};
+constexpr Phrase kNewLane{"new automation on", "new automation", "new automation lanes", "新自动化", "新自动化", "条新自动化"};
+constexpr Phrase kLaneGone{"automation removed from", "automation removed", "automation lanes removed", "移除自动化", "移除自动化", "条自动化移除"};
+constexpr Phrase kLaneChanged{"automation of", "automation", "automation lanes changed", "自动化", "自动化", "条自动化调整"};
+constexpr Phrase kMix{"mix of", "mix", "tracks mixed", "混音", "混音", "条轨道的混音"};
+constexpr Phrase kRenamed{"renamed", "renamed", "tracks renamed", "改名为", "改名", "条轨道改名"};
+constexpr Phrase kTrackSettings{"settings of", "settings", "tracks adjusted", "设置", "设置", "条轨道的设置"};
+
+// `said`: a name that occurs in it is not repeated.
 template <class Ids, class NameOf>
-void tell(const UiContext& ui, std::vector<std::string>& parts, const Ids& ids, NameOf nameOf, const char* one, const char* many, const char* oneZh, const char* manyZh) {
+void tell(const UiContext& ui, std::vector<std::string>& parts, const Ids& ids, NameOf nameOf, const Phrase& p, const std::string& said) {
     if (ids.empty()) return;
-    const std::string name = ids.size() == 1 ? nameOf(ids.front()) : std::string();
-    if (!name.empty()) parts.push_back(ui.tr(std::string(one) + " ", std::string(oneZh)) + named(ui, name));
-    else parts.push_back(ui.chinese ? number(ids.size()) + " " + manyZh : ids.size() == 1 ? std::string(one) : number(ids.size()) + " " + many);
+    if (ids.size() > 1) {
+        parts.push_back(number(ids.size()) + " " + (ui.chinese ? p.manyZh : p.many));
+        return;
+    }
+    const std::string name = nameOf(ids.front());
+    if (name.empty() || said.find(name) != std::string::npos) parts.push_back(ui.tr(p.alone, p.aloneZh));
+    else parts.push_back(ui.tr(std::string(p.named) + " ", std::string(p.namedZh)) + named(ui, name));
+}
+
+bool sameSends(const Track& a, const Track& b) {
+    return std::equal(a.sends.begin(), a.sends.end(), b.sends.begin(), b.sends.end(), [](const Send& x, const Send& y) { return x.target == y.target && x.levelDb == y.levelDb && x.preFader == y.preFader && x.enabled == y.enabled; });
+}
+
+// What was done to a track itself, not to what is on it.
+const Phrase& phraseFor(const Track& was, const Track& is) {
+    if (was.volumeDb != is.volumeDb || was.pan != is.pan || was.mute != is.mute || was.solo != is.solo || was.parent != is.parent || !sameSends(was, is)) return kMix;
+    return was.name != is.name ? kRenamed : kTrackSettings;
+}
+
+// Where only one or two values were set, they say more than that something was: "volume -9.0 dB, pan 20L". Otherwise empty.
+std::string joined(const UiContext& ui, const std::vector<std::string>& values) {
+    if (values.empty() || values.size() > 2) return {};
+    return values.size() == 1 ? values.front() : values.front() + ui.tr(", ", "、") + values.back();
+}
+
+std::string valuesOf(const UiContext& ui, const Track& was, const Track& is) {
+    if (was.name != is.name || was.color != is.color || was.parent != is.parent || !sameSends(was, is)) return {};
+    std::vector<std::string> values;
+    if (was.volumeDb != is.volumeDb) values.push_back(ui.tr("volume ", "音量 ") + mixerParam("volume")->format(is.volumeDb));
+    if (was.pan != is.pan) {
+        const long side = std::lround(std::abs(is.pan) * 100.0);
+        values.push_back(ui.tr("pan ", "声像 ") + (side == 0 ? std::string("C") : std::to_string(side) + (is.pan < 0.0 ? "L" : "R")));
+    }
+    if (was.mute != is.mute) values.push_back(is.mute ? ui.tr("muted", "静音") : ui.tr("unmuted", "取消静音"));
+    if (was.solo != is.solo) values.push_back(is.solo ? ui.tr("solo", "独奏") : ui.tr("solo off", "取消独奏"));
+    return joined(ui, values);
+}
+
+std::string valuesOf(const UiContext& ui, const Device& was, const Device& is) {
+    std::vector<std::string> values;
+    if (was.enabled != is.enabled) values.push_back(is.enabled ? ui.tr("switched on", "启用") : ui.tr("bypassed", "旁通"));
+    const DeviceSpec* const spec = findDeviceSpec(is.type);
+    if (spec == nullptr) return joined(ui, values);
+    const auto valueOf = [](const Device& d, const ParamSpec& p) {
+        const auto it = d.params.find(p.id);
+        return it != d.params.end() ? it->second : p.def;
+    };
+    std::string group;
+    for (const auto& p : spec->params) {
+        if (valueOf(was, p) == valueOf(is, p)) continue;
+        // Eight bands have a gain; without its number nobody knows which one this is.
+        const bool ambiguous = std::count_if(spec->params.begin(), spec->params.end(), [&](const ParamSpec& other) { return other.name == p.name; }) > 1;
+        const std::string which = ambiguous && p.group != group ? ui.tr(p.group, p.groupZh) + " " : std::string();
+        group = ambiguous ? p.group : std::string();
+        values.push_back(which + ui.tr(p.name, p.nameZh) + " " + p.format(valueOf(is, p), ui.chinese));
+        if (values.size() > 2) break;
+    }
+    return joined(ui, values);
 }
 
 }  // namespace
@@ -49,7 +151,7 @@ std::string barsText(const UiContext& ui, int first, int last) {
     return ui.chinese ? "第 " + range + " 小节" : (first == last ? "bar " : "bars ") + range;
 }
 
-std::string changeText(const UiContext& ui, const ProjectDiff& d, const Project& before, const Project& after, std::size_t most) {
+std::string changeText(const UiContext& ui, const ProjectDiff& d, const Project& before, const Project& after, std::size_t most, const std::string& said) {
     std::vector<std::string> parts;
     const auto track = [&](TrackId id) {
         const Track* t = after.findTrack(id);
@@ -57,10 +159,9 @@ std::string changeText(const UiContext& ui, const ProjectDiff& d, const Project&
         return t != nullptr ? t->name : std::string();
     };
     const auto clip = [&](ClipId id) {
-        const Track* owner = nullptr;
-        const Clip* c = after.findClip(id, &owner);
-        if (c == nullptr) c = before.findClip(id, &owner);
-        return c == nullptr ? std::string() : c->name.empty() ? owner->name : c->name;
+        const Project& song = after.findClip(id) != nullptr ? after : before;
+        const Clip* c = song.findClip(id);
+        return c == nullptr ? std::string() : c->name.empty() ? ownerOf(song, id)->name : c->name;
     };
     const auto device = [&](DeviceId id) {
         const Device* v = after.findDevice(id);
@@ -68,38 +169,62 @@ std::string changeText(const UiContext& ui, const ProjectDiff& d, const Project&
         return v != nullptr ? v->name : std::string();
     };
     const auto lane = [&](LaneId id) {
-        const Track* owner = nullptr;
-        if (after.findLane(id, &owner) == nullptr) before.findLane(id, &owner);
+        const Track* owner = ownerOf(after.findLane(id) != nullptr ? after : before, id);
         return owner != nullptr ? owner->name : std::string();
     };
+    // "volume -9.0 dB · Bass". False when there is nothing to tell.
+    const auto add = [&](const std::string& what, const std::string& name) {
+        if (what.empty()) return false;
+        parts.push_back(name.empty() || said.find(name) != std::string::npos ? what : what + " · " + name);
+        return true;
+    };
 
-    tell(ui, parts, d.tracksAdded, track, "new track", "new tracks", "新轨道", "条新轨道");
-    tell(ui, parts, d.tracksRemoved, track, "deleted track", "tracks deleted", "删除轨道", "条轨道被删除");
-    tell(ui, parts, d.clipsAdded, clip, "new clip", "new clips", "新片段", "个新片段");
-    tell(ui, parts, d.clipsRemoved, clip, "deleted clip", "clips deleted", "删除片段", "个片段被删除");
+    tell(ui, parts, d.tracksAdded, track, kNewTrack, said);
+    tell(ui, parts, d.tracksRemoved, track, kTrackGone, said);
+    tell(ui, parts, alone(d.clipsAdded, after, d.tracksAdded), clip, kNewClip, said);
+    tell(ui, parts, alone(d.clipsRemoved, before, d.tracksRemoved), clip, kClipGone, said);
     std::size_t added = 0, removed = 0, changed = 0;
     for (const auto& n : d.notes) {
         added += n.added.size();
         removed += n.removed.size();
         changed += n.changed.size();
     }
+    for (const auto id : d.clipsAdded)
+        if (const Clip* c = after.findClip(id)) added += c->midi->notes.size();
     if (added + removed + changed > 0) {
         std::string text = added > 0 ? "+" + number(added) : std::string();
         if (removed > 0) text += (text.empty() ? "" : " ") + std::string("−") + number(removed);
-        if (text.empty()) text = number(changed);
-        parts.push_back(text + (added + removed == 0 ? ui.tr(changed == 1 ? " note changed" : " notes changed", " 个音符改了") : ui.tr(added + removed == 1 ? " note" : " notes", " 音符")) + (d.notes.size() == 1 ? " · " + clip(d.notes.front().clip) : std::string()));
+        if (text.empty()) text = number(changed) + ui.tr(changed == 1 ? " note changed" : " notes changed", " 个音符改了");
+        else text += ui.tr(added + removed == 1 ? " note" : " notes", " 音符");
+        add(text, d.notes.size() == 1 && d.clipsAdded.empty() ? clip(d.notes.front().clip) : std::string());
     }
-    tell(ui, parts, d.devicesAdded, device, "added", "devices added", "加入", "个设备加入");
-    tell(ui, parts, d.devicesRemoved, device, "removed", "devices removed", "移除", "个设备移除");
-    tell(ui, parts, d.devicesChanged, device, "settings of", "devices adjusted", "调整", "个设备调整");
-    tell(ui, parts, d.lanesAdded, lane, "new automation on", "new automation lanes", "新自动化", "条新自动化");
-    tell(ui, parts, d.lanesRemoved, lane, "automation removed from", "automation lanes removed", "移除自动化", "条自动化移除");
-    tell(ui, parts, d.lanesChanged, lane, "automation of", "automation lanes changed", "自动化", "条自动化改了");
-    tell(ui, parts, d.tracksChanged, track, "mix of", "tracks mixed", "混音", "条轨道的混音");
-    if (d.notes.empty()) tell(ui, parts, d.clipsChanged, clip, "changed clip", "clips changed", "片段", "个片段改了");
+    tell(ui, parts, alone(d.devicesAdded, after, d.tracksAdded), device, kNewDevice, said);
+    tell(ui, parts, alone(d.devicesRemoved, before, d.tracksRemoved), device, kDeviceGone, said);
+    const auto deviceValues = [&](DeviceId id) {
+        const Device *was = before.findDevice(id), *is = after.findDevice(id);
+        return was != nullptr && is != nullptr && add(valuesOf(ui, *was, *is), is->name);
+    };
+    if (d.devicesChanged.size() != 1 || !deviceValues(d.devicesChanged.front())) tell(ui, parts, d.devicesChanged, device, kDeviceChanged, said);
+    tell(ui, parts, alone(d.lanesAdded, after, d.tracksAdded), lane, kNewLane, said);
+    tell(ui, parts, alone(d.lanesRemoved, before, d.tracksRemoved), lane, kLaneGone, said);
+    tell(ui, parts, d.lanesChanged, lane, kLaneChanged, said);
+    const auto trackValues = [&](TrackId id) {
+        const Track *was = before.findTrack(id), *is = after.findTrack(id);
+        return was != nullptr && is != nullptr && add(valuesOf(ui, *was, *is), is->name);
+    };
+    if (!d.tracksChanged.empty() && (d.tracksChanged.size() > 1 || !trackValues(d.tracksChanged.front()))) {
+        const auto phrase = [&](TrackId id) {
+            const Track *was = before.findTrack(id), *is = after.findTrack(id);
+            return was != nullptr && is != nullptr ? &phraseFor(*was, *is) : &kTrackSettings;
+        };
+        const Phrase* first = phrase(d.tracksChanged.front());
+        const bool alike = std::all_of(d.tracksChanged.begin(), d.tracksChanged.end(), [&](TrackId id) { return phrase(id) == first; });
+        tell(ui, parts, d.tracksChanged, track, alike ? *first : kTrackSettings, said);
+    }
+    if (d.notes.empty()) tell(ui, parts, d.clipsChanged, clip, kClipChanged, said);
     if (d.tempoChanged) parts.push_back(ui.tr("tempo", "速度"));
     if (d.metersChanged) parts.push_back(ui.tr("time signature", "拍号"));
-    if (d.keyChanged) parts.push_back(ui.tr("key", "调号"));
+    if (d.keyChanged) parts.push_back(ui.tr("key", "调性"));
     if (d.markersChanged) parts.push_back(ui.tr("markers", "标记"));
     if (d.orderChanged && d.tracksAdded.empty() && d.tracksRemoved.empty()) parts.push_back(ui.tr("track order", "轨道顺序"));
     if (d.songInfoChanged) parts.push_back(ui.tr("song details", "歌曲信息"));
@@ -151,6 +276,28 @@ BarRange barsOf(const Project& song, TickRange r) {
     if (r.end <= r.start) return {};
     const TempoMap time(song);
     return {time.barIndexAt(r.start) + 1, time.barIndexAt(r.end - 1) + 1};
+}
+
+Spot spotOf(const ProjectDiff& d, const Project& song) {
+    for (const auto& n : d.notes)
+        if (song.findClip(n.clip) != nullptr) return {{}, n.clip, {}};
+    for (const auto* list : {&d.clipsAdded, &d.clipsChanged})
+        for (const auto id : *list)
+            if (song.findClip(id) != nullptr) return {{}, id, {}};
+    for (const auto* list : {&d.devicesAdded, &d.devicesChanged})
+        for (const auto id : *list)
+            if (const Track* t = ownerOf(song, id); t != nullptr && !isIn(d.tracksAdded, t->id)) return {{}, {}, id};
+    for (const auto* list : {&d.lanesAdded, &d.lanesChanged})
+        for (const auto id : *list)
+            if (const Track* t = ownerOf(song, id)) return {t->id, {}, {}};
+    for (const auto* list : {&d.tracksAdded, &d.tracksChanged})
+        for (const auto id : *list)
+            if (song.findTrack(id) != nullptr) return {id, {}, {}};
+    return {};
+}
+
+void goTo(const UiContext& ui, const Spot& spot) {
+    if (spot.any() && ui.session.ui.reveal) ui.session.ui.reveal(spot.track, spot.clip, spot.device);
 }
 
 std::string serviceName(const UiContext& ui, const assistant::Setup& setup) {
@@ -207,6 +354,8 @@ NoticeText noticeText(const UiContext& ui, const assistant::Entry& e, const assi
         set("There was no answer for a long time.", "等了很久没有回应。", "", "");
     } else if (c == "not_signed_in") {
         set("Claude Code is not signed in.", "Claude Code 还没有登录。", "Run \"claude\" in a terminal, sign in there, and try again.", "在终端里运行 claude 并登录，然后重试。");
+    } else if (c == "old_program") {
+        set("This Claude Code is too old for Bitlody.", "这个 Claude Code 版本太旧了。", "Run \"claude update\" in a terminal, and try again.", "在终端里运行 claude update，然后重试。");
     } else if (c == "no_program") {
         set("Claude Code was not found on this computer.", "没有在这台电脑上找到 Claude Code。", "", "", Help::setup);
     } else {

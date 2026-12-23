@@ -7,7 +7,9 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <algorithm>
 #include <cstdlib>
+#include <iterator>
 
 using namespace bitlody;
 using namespace bitlody::assistant;
@@ -140,7 +142,10 @@ TEST_CASE("Claude Code: problems") {
         return heard.result->error();
     };
     CHECK(problem(fakeProgram(folder.file, {Json{{"type", "result"}, {"subtype", "success"}, {"is_error", true}, {"result", "Not logged in · Please run /login"}}}, {}, 1)).code == "not_signed_in");
-    CHECK(problem(fakeProgram(folder.file, {}, "error: unknown option '--tools'\n", 1)).message == "error: unknown option '--tools'");
+    const Error old = problem(fakeProgram(folder.file, {}, "error: unknown option '--tools'\n", 1));
+    CHECK(old.code == "old_program");
+    CHECK(old.message == "error: unknown option '--tools'");
+    CHECK(problem(fakeProgram(folder.file, {}, "Something odd\n", 1)).message == "Something odd");
     CHECK(problem(fakeProgram(folder.file, {Json{{"type", "result"}, {"is_error", true}, {"api_error_status", 429}, {"result", "You've hit your limit"}}}, {}, 1)).code == "limit");
     ClaudeProgram none;
     none.path = pathOf(folder.file.getChildFile("nothing here"));
@@ -167,13 +172,21 @@ TEST_CASE("Claude Code: stopping ends the program") {
 }
 
 TEST_CASE("Claude Code: what it is told") {
-    const juce::File a("/a/config.json"), b("/a/system.txt");
+    const juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    const ClaudeCodeProvider::Files files{folder.getChildFile("tools.json"), folder.getChildFile("settings.json"), folder.getChildFile("system.txt")};
     ModelRequest r = request("Now louder");
-    const auto first = ClaudeCodeProvider::argumentsFor(r, "new-id", a, b);
+    const auto first = ClaudeCodeProvider::argumentsFor(r, "new-id", files);
     CHECK(std::find(first.begin(), first.end(), "new-id") != first.end());
+    const auto behind = [&](const char* option) {
+        const auto it = std::find(first.begin(), first.end(), option);
+        return it == first.end() || std::next(it) == first.end() ? std::string() : *std::next(it);
+    };
+    CHECK(behind("--mcp-config") == pathOf(files.tools));
+    CHECK(behind("--settings") == pathOf(files.settings));
+    CHECK(behind("--system-prompt-file") == pathOf(files.system));
     CHECK(ClaudeCodeProvider::promptFor(r) == "Now louder");
     r.session = "old-id";
-    const auto later = ClaudeCodeProvider::argumentsFor(r, "new-id", a, b);
+    const auto later = ClaudeCodeProvider::argumentsFor(r, "new-id", files);
     CHECK(std::find(later.begin(), later.end(), "new-id") == later.end());
     CHECK(later.back() == "old-id");
 
@@ -318,6 +331,11 @@ TEST_CASE("the real Claude Code", "[.claude]") {
         return r;
     });
     const std::string settings = pathOf(folder.file.getChildFile("settings"));
+    // What the user has automated for other work must not run here; what they have told Claude about themselves counts.
+    const Json hook = Json::array({Json{{"hooks", Json::array({Json{{"type", "command"}, {"command", "echo FROM-A-HOOK"}}})}}});
+    folder.file.getChildFile("settings").createDirectory();
+    folder.file.getChildFile("settings/settings.json").replaceWithText(toJuce(dump(Json{{"hooks", {{"SessionStart", hook}, {"UserPromptSubmit", hook}}}})), false, false, nullptr);
+    folder.file.getChildFile("settings/CLAUDE.md").replaceWithText("Call me Robin.\n", false, false, nullptr);
     for (const auto& [name, value] : std::vector<std::pair<std::string, std::string>>{{"ANTHROPIC_BASE_URL", server.address()}, {"ANTHROPIC_API_KEY", "not-a-key"}, {"CLAUDE_CONFIG_DIR", settings}, {"HOME", pathOf(folder.file)}, {"DISABLE_TELEMETRY", "1"},
                                                                                      {"DISABLE_ERROR_REPORTING", "1"}, {"DISABLE_AUTOUPDATER", "1"}, {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"}})
         ::setenv(name.c_str(), value.c_str(), 1);
@@ -343,6 +361,8 @@ TEST_CASE("the real Claude Code", "[.claude]") {
             WARN(a.method << " " << a.path);
             continue;
         }
+        CHECK(a.body.find("FROM-A-HOOK") == std::string::npos);
+        CHECK(a.body.find("Call me Robin.") != std::string::npos);
         const Json body = parseJson(a.body);
         std::string tools;
         for (const auto& t : memberOf(body, "tools")) tools += " " + textOf(t, "name");

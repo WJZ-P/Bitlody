@@ -55,8 +55,10 @@ struct ToolEndpoint::Shared {
         const auto waiting = std::make_shared<Waiting>();
         juce::MessageManager::callAsync([self, waiting, what = std::move(what)] {
             const auto alive = self.lock();
-            if (!alive || !alive->runTool) return;
-            alive->runTool(what, [self, waiting](ToolAnswer answer) {
+            if (!alive) return;
+            const auto run = alive->runTool;                // a copy: the call may end this endpoint
+            if (!run) return;
+            run(what, [self, waiting](ToolAnswer answer) {
                 const auto still = self.lock();
                 if (!still) return;
                 const std::lock_guard<std::mutex> lock(still->mutex);

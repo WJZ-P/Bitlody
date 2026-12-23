@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <thread>
 #include <utility>
 
 namespace bitlody::assistant {
@@ -110,19 +111,25 @@ Assistant::Assistant(Session& session, AssistantOptions options)
 }
 
 Assistant::~Assistant() {
+    stop();                                 // keeps what was said so far
     alive_.reset();
-    if (control_) control_->cancelled = true;
     provider_.reset();
 }
 
 void Assistant::readSetup() {
     setup_ = Setup::fromJson(session_.settings().all().value(kSetting, Json::object()));
-    if (!isBusy()) provider_.reset();
+    dropProvider();
+}
+
+// Another setup or another key counts from the next request on.
+void Assistant::dropProvider() {
+    if (isBusy()) outdated_ = true;
+    else provider_.reset();
 }
 
 void Assistant::configure(Setup setup) {
     setup_ = std::move(setup);
-    if (!isBusy()) provider_.reset();
+    dropProvider();
     session_.settings().set(kSetting, setup_.toJson());
     changed();
 }
@@ -154,37 +161,37 @@ void Assistant::lookForClaude() {
 }
 
 // The key belongs to the address: it must not be sent to another server because somebody changes that.
-std::string Assistant::keyName(Service service) const {
-    if (service == Service::other) return "other@" + hostOf(setup_.otherAddress);
-    return setup_.claudeAddress.empty() ? "anthropic" : "anthropic@" + hostOf(setup_.claudeAddress);
+std::string Assistant::keyName(const Setup& setup, Service service) {
+    if (service == Service::other) return "other@" + hostOf(setup.otherAddress);
+    return setup.claudeAddress.empty() ? "anthropic" : "anthropic@" + hostOf(setup.claudeAddress);
 }
 
 bool Assistant::hasKey(Service service) const {
-    const std::string name = keyName(service);
+    const std::string name = keyName(setup_, service);
     if (keys_.count(name) > 0) return true;
     const auto known = keyKnown_.find(name);
     if (known != keyKnown_.end()) return known->second;
     return keyKnown_[name] = options_.secrets->has(name);
 }
 
-void Assistant::withKey(Service service, std::function<void(std::optional<std::string>)> then) {
-    const std::string name = keyName(service);
+void Assistant::withKey(const std::string& name, std::function<void(std::optional<std::string>)> then) {
     if (const auto it = keys_.find(name); it != keys_.end()) {
         then(it->second);
         return;
     }
-    // The system may ask the user first, so this must not hold up the window.
-    keyWork_.start([this, name, secrets = options_.secrets, then = std::move(then)](const Background& me) {
+    // The system may ask the user first, which takes as long as it takes. Nobody waits for this thread.
+    std::thread([this, name, secrets = options_.secrets, alive = std::weak_ptr<bool>(alive_), then = std::move(then)] {
         const auto key = secrets->get(name);
-        me.post([this, name, key, then] {
+        juce::MessageManager::callAsync([this, name, key, alive, then] {
+            if (alive.expired()) return;
             if (key) keys_[name] = *key;
             then(key);
         });
-    });
+    }).detach();
 }
 
 void Assistant::useKey(Service service, const std::string& key, std::function<void(Result<void>)> done) {
-    const std::string clean = trimmed(key), name = keyName(service);
+    const std::string clean = trimmed(key), name = keyName(setup_, service);
     const auto store = [this, service, clean, name, done](Result<void> good) {
         if (!good) {
             done(good);
@@ -195,10 +202,12 @@ void Assistant::useKey(Service service, const std::string& key, std::function<vo
         Setup s = setup_;
         s.service = service;
         configure(std::move(s));
-        keyWork_.start([secrets = options_.secrets, name, clean, done](const Background& me) {
+        std::thread([secrets = options_.secrets, name, clean, alive = std::weak_ptr<bool>(alive_), done] {
             const bool stored = secrets->set(name, clean);
-            me.post([done, stored] { done(stored ? Result<void>() : Result<void>(makeError("not_stored", "The system did not store the key. It works until Bitlody is closed."))); });
-        });
+            juce::MessageManager::callAsync([alive, done, stored] {
+                if (!alive.expired()) done(stored ? Result<void>() : Result<void>(makeError("not_stored", "The system did not store the key. It works until Bitlody is closed.")));
+            });
+        }).detach();
     };
     if (service == Service::claudeKey) {
         check_ = checkClaudeKey(clean, setup_.claudeAddress, store);
@@ -212,11 +221,11 @@ void Assistant::useKey(Service service, const std::string& key, std::function<vo
 }
 
 void Assistant::forgetKey(Service service) {
-    const std::string name = keyName(service);
+    const std::string name = keyName(setup_, service);
     keys_.erase(name);
     keyKnown_[name] = false;
     options_.secrets->remove(name);
-    if (!isBusy()) provider_.reset();
+    dropProvider();
     changed();
 }
 
@@ -225,7 +234,7 @@ void Assistant::listModels(const std::string& address, const std::string& key, s
         check_ = listOpenAiModels(address, key, std::move(done));
         return;
     }
-    withKey(Service::other, [this, address, done = std::move(done)](const std::optional<std::string>& stored) { check_ = listOpenAiModels(address, stored.value_or(std::string()), done); });
+    withKey(keyName(setup_, Service::other), [this, address, done = std::move(done)](const std::optional<std::string>& stored) { check_ = listOpenAiModels(address, stored.value_or(std::string()), done); });
 }
 
 void Assistant::withProvider(std::function<void(Result<void>)> then) {
@@ -238,18 +247,23 @@ void Assistant::withProvider(std::function<void(Result<void>)> then) {
         then(provider_ ? Result<void>() : Result<void>(makeError("no_key", "Nobody is set up to answer.")));
         return;
     }
-    if (setup_.service == Service::claudeKey) {
-        withKey(Service::claudeKey, [this, then](const std::optional<std::string>& key) {
-            if (key) provider_ = std::make_unique<AnthropicProvider>(*key, setup_.claudeAddress);
+    // What comes for a turn that is over must not replace the provider of the next one.
+    const auto wanted = [this, run = run_] { return run == run_ && isBusy(); };
+    if (serving_.service == Service::claudeKey) {
+        withKey(keyName(serving_, Service::claudeKey), [this, wanted, then](const std::optional<std::string>& key) {
+            if (!wanted()) return;
+            if (key) provider_ = std::make_unique<AnthropicProvider>(*key, serving_.claudeAddress);
             then(key ? Result<void>() : Result<void>(makeError("no_key", "There is no key for Claude.")));
         });
-    } else if (setup_.service == Service::other && !setup_.otherAddress.empty()) {
-        withKey(Service::other, [this, then](const std::optional<std::string>& key) {
-            provider_ = std::make_unique<OpenAiProvider>(setup_.otherAddress, key.value_or(std::string()));     // servers on this computer need none
+    } else if (serving_.service == Service::other && !serving_.otherAddress.empty()) {
+        withKey(keyName(serving_, Service::other), [this, wanted, then](const std::optional<std::string>& key) {
+            if (!wanted()) return;
+            provider_ = std::make_unique<OpenAiProvider>(serving_.otherAddress, key.value_or(std::string()));     // servers on this computer need none
             then({});
         });
-    } else if (setup_.service == Service::claudeCode) {
-        const auto make = [this, then] {
+    } else if (serving_.service == Service::claudeCode) {
+        const auto make = [this, wanted, then] {
+            if (!wanted()) return;
             if (!claude_.found()) {
                 then(makeError("no_program", "Claude Code was not found on this computer."));
                 return;
@@ -263,12 +277,14 @@ void Assistant::withProvider(std::function<void(Result<void>)> then) {
             make();
             return;
         }
+        looking_ = true;                    // or the setup page would begin a search of its own, and end this one
         search_.start([this, make, find = options_.findProgram](const Background& me) {
             const ClaudeProgram found = find ? find([&me] { return me.stopping(); }) : ClaudeProgram();
             me.post([this, make, found] {
                 claude_ = found;
                 looking_ = false;
                 looked_ = true;
+                changed();
                 make();
             });
         });
@@ -431,6 +447,8 @@ void Assistant::send(const std::string& text, std::vector<Subject> subjects) {
 
 void Assistant::beginTurn(std::size_t firstEntry) {
     ++run_;
+    serving_ = setup_;
+    if (std::exchange(outdated_, false)) provider_.reset();
     requests_ = 0;
     thought_.clear();
     queued_.clear();
@@ -442,7 +460,7 @@ void Assistant::beginTurn(std::size_t firstEntry) {
     turn.time = nowSeconds();
     turn.first = firstEntry;
     turn.running = true;
-    turn.model = setup_.model();
+    turn.model = serving_.model();
     conversation_.turns.push_back(std::move(turn));
     setPhase(Phase::thinking, {"Thinking", "正在思考"});
 }
@@ -474,8 +492,8 @@ void Assistant::request() {
             return;
         }
         ModelRequest r;
-        r.model = setup_.model();
-        r.effort = setup_.service == Service::other ? std::string() : setup_.effort;
+        r.model = serving_.model();
+        r.effort = serving_.service == Service::other ? std::string() : serving_.effort;
         r.system = system_;
         r.tools = tools_;
         r.messages = conversation_.messages;
@@ -578,7 +596,7 @@ void Assistant::replied(ModelReply reply) {
 
 void Assistant::failed(const Error& error) {
     if (error.code == "bad_key") {          // it was good once, so it has been revoked or replaced
-        keys_.erase(keyName(setup_.service));
+        keys_.erase(keyName(serving_, serving_.service));
         provider_.reset();
     }
     if (error.code == "no_program") {

@@ -4,16 +4,28 @@
 #include "api/Session.h"
 #include "assistant/Text.h"
 #include "ui/ai/LiveEdits.h"
+#include "ui/ai/Texts.h"
 #include "ui/controls/Controls.h"
 #include "ui/View.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
 
 namespace bitlody::ui::ai {
+
+// Words that can be clicked, without a face, in the colour of the AI.
+class WordButton final : public Button {
+public:
+    WordButton(UiContext& context, const Caption& words) : Button(context, words, {}, Look::flat), words_(words) {}
+    void draw(Canvas& c) override;
+
+private:
+    const Caption words_;
+};
 
 class ActivityPanel final : public View, private juce::Timer {
 public:
@@ -26,13 +38,16 @@ public:
 
     static constexpr int kHeader = 30;
     bool isEmpty() const noexcept { return rows_.empty(); }
+    std::size_t count() const noexcept { return rows_.size(); }
     bool isOpen() const noexcept { return open_; }
     void setOpen(bool open);
     int listHeight() const noexcept { return listHeight_; }     // as the user has it, without the header
     void setListHeight(int height) { listHeight_ = std::clamp(height, 60, 2000); }
     int idealListHeight() const noexcept;                       // for all that there is
-    void refresh();                                             // reads the whole log again: another language, or an entry has become internal
+    void refresh();                                             // reads the whole log again: another language
+    void leaveOutInternal();                                    // calls turn out to be internal only after they have ended
     void show(std::uint64_t activity);                          // where it happened
+    bool hasPlace(std::uint64_t activity) const;                // that is, show() leads somewhere
 
     bool follows() const noexcept { return follow_.isOn(); }
 
@@ -53,9 +68,7 @@ private:
         std::string client, command, title, change, error;
         bool running = false, ok = true, reads = true, proposed = false;
         double time = 0.0;
-        TrackId track;
-        ClipId clip;
-        DeviceId device;
+        Spot spot;
         Spring hover{0.0f, 0.09f}, live{0.0f, 0.15f};           // live: it can be taken back
         Progress appear{0.18f};
     };
@@ -63,6 +76,7 @@ private:
     void changed(const Activity& a);
     void read(Row& row, const Activity& a) const;
     bool sameAgain(const Row& last, const Activity& a) const;
+    Spot placeNow(std::uint64_t activity) const;                // only what is in the song now
     std::string detailOf(const Row& row) const;
     RectF listArea() const noexcept { return {0.0f, static_cast<float>(kHeader), area().w, area().h - static_cast<float>(kHeader)}; }
     RectF rowArea(int index) const noexcept;
@@ -82,7 +96,8 @@ private:
     Scroller scroll_;
     ScrollBar bar_{ui, scroll_, true};
     Splitter edge_;
-    Button fold_, undoTurn_;
+    Button fold_;
+    WordButton undoTurn_;
     IconButton follow_;
     bool open_ = true;
     int listHeight_ = 195, heightBefore_ = 0;

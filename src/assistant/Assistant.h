@@ -127,7 +127,7 @@ public:
 
     // Whether edits of a turn are still in the song, so that they can be taken back.
     bool canRevert(const Turn& turn) const;
-    void revert(std::size_t turn);
+    void revert(std::size_t turn);                          // problems are told by the session
 
 private:
     struct Job {                            // one call of a tool
@@ -143,9 +143,10 @@ private:
     class Delay;
 
     // Services
-    std::string keyName(Service service) const;
-    void withKey(Service service, std::function<void(std::optional<std::string>)> then);
+    static std::string keyName(const Setup& setup, Service service);
+    void withKey(const std::string& name, std::function<void(std::optional<std::string>)> then);
     void withProvider(std::function<void(Result<void>)> then);
+    void dropProvider();
     void readSetup();
 
     // Turns
@@ -187,7 +188,7 @@ private:
     Json tools_;
     std::map<std::string, std::string> keys_;               // read once from the store
     mutable std::map<std::string, bool> keyKnown_;
-    Background keyWork_, search_;
+    Background search_;
     std::unique_ptr<HttpCall> check_;
     ClaudeProgram claude_;
     bool looking_ = false, looked_ = false;
@@ -196,12 +197,14 @@ private:
     std::string songKey_;                                   // of the song that the conversation is about; empty: it has none yet
     Conversation conversation_;
     std::unique_ptr<Provider> provider_;
+    bool outdated_ = false;                                 // the setup is another one than when the provider was made
     Phase phase_ = Phase::idle;
     Words status_;
     std::string thought_;
 
     // The running turn
     std::uint64_t run_ = 0;                                 // what belongs to an earlier one is ignored
+    Setup serving_;                                         // the setup when it began: who answers does not change in the middle
     std::size_t messagesBefore_ = 0;                        // where the request begins in the messages
     int requests_ = 0;
     std::size_t replyEntries_ = 0;                          // entries before the present answer began

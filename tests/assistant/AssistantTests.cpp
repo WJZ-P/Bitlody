@@ -4,6 +4,11 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <atomic>
+#include <memory>
+#include <optional>
+#include <string>
+
 using namespace bitlody;
 using namespace bitlody::assistant;
 
@@ -462,6 +467,133 @@ TEST_CASE("a song that is closed during an answer keeps its conversation") {
     CHECK(r.ai.conversation().entries[0].text == "What about the old song?");
     CHECK(r.ai.conversation().entries[1].text == "Thinking about it");
     CHECK(r.last().code == "stopped");
+}
+
+TEST_CASE("another service or model answers from the next request on") {
+    juce::ScopedJuceInitialiser_GUI init;
+    auto session = createSession(quiet());
+    const auto script = std::make_shared<Script>();
+    int made = 0;
+    auto o = withScript(script);
+    o.makeProvider = [&made, make = withScript(script).makeProvider] {
+        ++made;
+        return make();
+    };
+    Assistant ai(*session, o);
+    Setup setup;
+    setup.service = Service::claudeKey;
+    ai.configure(setup);
+    script->call("song_read", Json::object());
+    script->say("Done.");
+    script->say("Hi.");
+    ai.send("First");
+    REQUIRE(script->requests.size() == 1);
+    setup.claudeModel = "claude-haiku-5-5";
+    ai.configure(setup);                    // in the middle of the turn
+    REQUIRE(waitUntil([&] { return !ai.isBusy(); }));
+    REQUIRE(script->requests.size() == 2);
+    CHECK(script->requests[1].model == kDefaultClaude);
+    CHECK(made == 1);
+    ai.send("Second");
+    REQUIRE(waitUntil([&] { return !ai.isBusy(); }));
+    REQUIRE(script->requests.size() == 3);
+    CHECK(script->requests[2].model == "claude-haiku-5-5");
+    CHECK(made == 2);
+}
+
+TEST_CASE("looking for Claude Code in two places at once is one search") {
+    juce::ScopedJuceInitialiser_GUI init;
+    auto session = createSession(quiet());
+    std::atomic<int> searches{0};
+    std::atomic<bool> over{false};
+    AssistantOptions o;
+    o.secrets = memorySecrets();
+    o.findProgram = [&](const std::function<bool()>& stopped) {
+        ++searches;
+        while (!over && !stopped()) juce::Thread::sleep(2);
+        return ClaudeProgram();
+    };
+    Assistant ai(*session, o);
+    Setup setup;
+    setup.service = Service::claudeCode;
+    ai.configure(setup);
+    ai.send("Hello");                       // the first request looks for the program
+    CHECK(ai.isLooking());
+    ai.lookForClaude();                     // and then the user opens the setup page
+    over = true;
+    REQUIRE(waitUntil([&] { return !ai.isBusy(); }));
+    CHECK(searches == 1);
+    CHECK(ai.conversation().entries.back().code == "no_program");
+    CHECK_FALSE(ai.isLooking());
+}
+
+namespace {
+
+// The system asks for permission first, and the user takes their time.
+class SlowSecrets final : public SecretStore {
+public:
+    bool set(const std::string&, const std::string&) override { return true; }
+    std::optional<std::string> get(const std::string&) override {
+        ++waiting;
+        while (!allowed) juce::Thread::sleep(2);
+        --waiting;
+        return std::string("key");
+    }
+    bool has(const std::string&) override { return true; }
+    void remove(const std::string&) override {}
+    std::atomic<bool> allowed{false};
+    std::atomic<int> waiting{0};
+};
+
+}  // namespace
+
+TEST_CASE("nothing waits for the permission to read a key") {
+    juce::ScopedJuceInitialiser_GUI init;
+    auto session = createSession(quiet());
+    const auto secrets = std::make_shared<SlowSecrets>();
+    const auto begin = juce::Time::getMillisecondCounter();
+    {
+        AssistantOptions o;
+        o.secrets = secrets;
+        Assistant ai(*session, o);
+        Setup setup;
+        setup.service = Service::claudeKey;
+        setup.claudeAddress = "http://127.0.0.1:9";         // nobody is there
+        ai.configure(setup);
+        REQUIRE(ai.isReady());
+        for (const char* text : {"One", "Two"}) {
+            ai.send(text);
+            CHECK(ai.isBusy());
+            ai.stop();
+            CHECK_FALSE(ai.isBusy());
+        }
+        REQUIRE(waitUntil([&] { return secrets->waiting == 2; }));
+        ai.send("Three");
+    }
+    CHECK(juce::Time::getMillisecondCounter() - begin < 3000);
+    secrets->allowed = true;
+    REQUIRE(waitUntil([&] { return secrets->waiting == 0; }));
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(30);     // what they report is not for anybody any more
+}
+
+TEST_CASE("what was said is kept when the panel goes away in the middle") {
+    juce::ScopedJuceInitialiser_GUI init;
+    const juce::File folder = juce::File::createTempFile("bitlody-test");
+    auto o = quiet();
+    o.settingsDir = folder;
+    auto session = createSession(o);
+    const auto script = std::make_shared<Script>();
+    {
+        Assistant ai(*session, withScript(script));
+        script->say("I would begin with").hangs = true;
+        ai.send("What first?");
+        REQUIRE(waitUntil([&] { return ai.phase() == Phase::writing; }));
+    }
+    Assistant ai(*session, withScript(script));
+    REQUIRE(ai.conversation().entries.size() == 3);
+    CHECK(ai.conversation().entries[1].text == "I would begin with");
+    CHECK(ai.conversation().entries[2].code == "stopped");
+    folder.deleteRecursively();
 }
 
 TEST_CASE("the assistant can go away at any time") {

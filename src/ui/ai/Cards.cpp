@@ -216,9 +216,9 @@ void ProposalCard::read() {
         const ProjectDiff diff = diffProjects(*mine, *after), everything = whole_ ? diffProjects(*mine, *all) : diff;
         parts_ = partsOf(everything, *mine, *all);
         partTexts_.clear();
-        for (const auto& part : parts_) partTexts_.push_back(changeText(ui, part.diff, *mine, *all, 1));
+        for (const auto& part : parts_) partTexts_.push_back(changeText(ui, part.diff, *mine, *all, 1, part.name));
         const BarRange bars = barsOf(*after, placeOf(diff, *mine, *after));
-        what_ = changeText(ui, diff, *mine, *after);
+        what_ = summaryOf(diff, *mine, *after);
         if (what_.empty()) what_ = drafting_ ? ui.tr("nothing yet", "还没有内容") : ui.tr("no changes", "没有改动");
         if (bars.first > 0) what_ += " · " + barsText(ui, bars.first, bars.last);
         if (!drafting_) compare_.set(mine, after, heardRange(diff, *mine, *after));
@@ -237,6 +237,20 @@ void ProposalCard::read() {
     versions_.setEnabled(!drafting_);
     spinner_.setSpinning(drafting_);
     stale_ = false;
+}
+
+// The parts below tell what happens to each track, so for several of them their number is enough.
+std::string ProposalCard::summaryOf(const ProjectDiff& diff, const Project& before, const Project& after) const {
+    std::size_t tracks = 0;
+    const ProposalPart* song = nullptr;
+    for (const auto& p : parts_) {
+        if (isOff(p)) continue;
+        tracks += p.tracks.size();
+        if (p.tracks.empty()) song = &p;
+    }
+    if (tracks < 2) return changeText(ui, diff, before, after);
+    const std::string text = std::to_string(tracks) + ui.tr(" tracks", " 条轨道");
+    return song == nullptr ? text : text + ui.tr(", ", "、") + changeText(ui, song->diff, before, after);
 }
 
 void ProposalCard::setPart(std::size_t index, bool wanted) {
@@ -267,16 +281,12 @@ void ProposalCard::compareVersions() {
 }
 
 void ProposalCard::showWhere() {
-    if (parts_.empty() || !ui.session.ui.reveal) return;
     const auto it = std::find_if(parts_.begin(), parts_.end(), [&](const ProposalPart& p) { return !p.tracks.empty() && !isOff(p); });
     if (it == parts_.end()) return;
-    const ProjectDiff& d = it->diff;
-    // Only what is in the song already can be shown.
-    ClipId clip = !d.notes.empty() ? d.notes.front().clip : !d.clipsChanged.empty() ? d.clipsChanged.front() : ClipId{};
-    if (ui.project().findClip(clip) == nullptr) clip = {};
-    DeviceId device = clip || d.devicesChanged.empty() ? DeviceId{} : d.devicesChanged.front();
-    if (ui.project().findDevice(device) == nullptr) device = {};
-    if (ui.project().findTrack(it->tracks.front()) != nullptr || clip || device) ui.session.ui.reveal(it->tracks.front(), clip, device);
+    // What is new is not in the song yet; its track may be.
+    Spot spot = spotOf(it->diff, ui.project());
+    if (!spot.any() && ui.project().findTrack(it->tracks.front()) != nullptr) spot.track = it->tracks.front();
+    goTo(ui, spot);
 }
 
 int ProposalCard::visibleParts() const noexcept {
@@ -384,7 +394,7 @@ void ProposalCard::mouseExit(const juce::MouseEvent& e) {
 
 void ProposalCard::mouseUp(const juce::MouseEvent& e) {
     Card::mouseUp(e);
-    if (e.mods.isPopupMenu() || !contains(e.getPosition())) return;
+    if (e.mods.isPopupMenu() || !area().contains(mouseX(e), mouseY(e))) return;
     const int row = partAt(mouseY(e));
     if (row == -2) {
         all_ = true;

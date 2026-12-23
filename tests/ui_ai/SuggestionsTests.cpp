@@ -47,15 +47,31 @@ TEST_CASE("suggestions fit what is there") {
     CHECK(has(labels(r), "Bring it forward"));
 }
 
+TEST_CASE("what was asked already is not suggested again") {
+    Rig r(nullptr);
+    const auto first = suggestionsFor(r.song(), r.ui.editor(), {}, 4);
+    REQUIRE_FALSE(first.empty());
+    assistant::Conversation c;
+    c.entries.resize(1);
+    c.entries[0].kind = assistant::Entry::Kind::user;
+    c.entries[0].text = first[0].text.en;
+    CHECK_FALSE(has(labels(r, c), first[0].label.en));
+}
+
 TEST_CASE("after an answer they go on from there") {
     Rig r(nullptr);
     assistant::Conversation c;
     c.entries.resize(2);
     c.entries[1].kind = assistant::Entry::Kind::reply;
     c.turns.resize(1);
-    CHECK(has(labels(r, c), "Go ahead"));                   // it has only talked
+    c.entries[1].text = "The bass is too loud. Shall I turn it down?";
+    CHECK(has(labels(r, c), "Go ahead"));                   // it has only talked, so other things may come next as well
+    CHECK(has(labels(r, c), "Start with a beat"));
+    c.entries[1].text = "The bass is too loud.";
+    CHECK_FALSE(has(labels(r, c), "Go ahead"));
     c.turns[0].edits = 3;
     CHECK(has(labels(r, c), "Another version"));
+    CHECK_FALSE(has(labels(r, c), "Start with a beat"));
     c.turns[0].reverted = true;
     CHECK(has(labels(r, c), "Another idea"));
     c.entries[1].kind = assistant::Entry::Kind::notice;     // what helps now is on the notice

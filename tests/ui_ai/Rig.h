@@ -38,6 +38,7 @@ struct Rig {
     void run(double seconds);                   // so many seconds of frames, asked for or not
     bool until(const std::function<bool()>& there, int milliseconds = 6000);       // messages and frames
     void settle();                              // the turn is over and everything has arrived where it belongs
+    void rest();                                // the same for what others have done
 
     // ---- Things in the window
     View* find(const std::string& id) const { return input->findById(id); }
@@ -61,7 +62,7 @@ struct Rig {
     std::vector<std::string> suggestions() const;
 
     // ---- The song and the assistant
-    void send(const std::string& text) { type(text); key("return"); }
+    void send(const std::string& text) { type(text); key("enter"); }
     const Project& song() const { return session->document().project(); }
     assistant::Assistant& assistant() const { return panel->assistant(); }
     Json command(const std::string& name, Json params, const char* client = nullptr);      // as the user, or as an AI of this name

@@ -243,7 +243,7 @@ public:
         other_.onClick = [this] {
             hasAddress_ = !hasAddress_;
             other_.setIcon(hasAddress_ ? "caret-down" : "caret-right");
-            changedHeight();
+            refresh();
         };
     }
     void refresh() override {

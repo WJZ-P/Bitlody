@@ -213,7 +213,7 @@ TEST_CASE("tools and what is dangerous about them") {
     CHECK_FALSE(danger("song_edit", Json::parse(R"({"ops":[{"op":"tempo","bpm":90,"at":"9"}]})")).any());        // a change in the middle
     CHECK_FALSE(danger("song_edit", Json::parse(R"({"ops":[{"op":"tempo","bpm":120}]})")).any());                // it is 120 already
     CHECK(danger("song_edit", Json::parse(R"({"ops":[{"op":"key","key":"A minor"}]})")).key == "key");
-    CHECK(danger("export_audio", Json::parse(R"({"file":"C:\\Music\\a.wav","overwrite":true})")).title.en == "Replace the file “a.wav”?");
+    CHECK(danger("export_audio", Json::parse(R"({"file":"C:\\Music\\a.wav","overwrite":true})")).title.en == "Replace the file \"a.wav\"?");
     CHECK_FALSE(danger("export_audio", Json::parse(R"({"file":"a.wav"})")).any());
     CHECK(danger("command_run", Json::parse(R"({"command":"song_new"})")).key == "discard");
     CHECK(danger("command_run", Json::parse(R"({"command":"proposal_accept"})")).key == "accept");

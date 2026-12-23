@@ -22,6 +22,7 @@ public:
     std::function<void(const std::string& text)> onAsk;         // a suggestion was clicked
     std::function<void(const std::string& text)> onEdit;        // a text goes back into the field
     std::function<void(std::uint64_t activity)> onShow;         // where did that happen?
+    std::function<bool(std::uint64_t activity)> hasPlace;       // did it happen anywhere?
     std::function<void()> onSetup;
 
     void refresh() { stale_ = true; requestFrame(); }           // anything in the conversation, or the situation, has changed

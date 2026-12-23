@@ -57,7 +57,7 @@ TEST_CASE("without anybody to talk to the panel shows how to set somebody up") {
 
 TEST_CASE("a question is sent with Enter and answered") {
     const auto script = std::make_shared<Script>();
-    script->say("The bass is **too loud**.");
+    script->say("The bass is **too loud**. Shall I turn it down?");
     Rig r(script);
     REQUIRE(r.sees("ai.composer"));
     CHECK_FALSE(r.sees("ai.setup"));
@@ -73,7 +73,7 @@ TEST_CASE("a question is sent with Enter and answered") {
     REQUIRE(script->requests.size() == 1);
     const auto& entries = r.assistant().conversation().entries;
     REQUIRE(entries.size() == 2);
-    CHECK(entries[1].text == "The bass is **too loud**.");
+    CHECK(entries[1].text == "The bass is **too loud**. Shall I turn it down?");
     CHECK(contains(r.suggestions(), "Go ahead"));
 }
 
@@ -273,10 +273,10 @@ TEST_CASE("undo in the main menu is noticed by the turn") {
     r.settle();
     REQUIRE(r.sees("ai.turn.revert"));
     REQUIRE(r.session->run("edit_undo"));
-    r.run(0.4);
+    r.rest();
     CHECK_FALSE(r.sees("ai.turn.revert"));
     REQUIRE(r.session->run("edit_redo"));
-    r.run(0.4);
+    r.rest();
     CHECK(r.sees("ai.turn.revert"));
 }
 
@@ -287,7 +287,7 @@ TEST_CASE("the activity list shows all AIs, leads to the place and takes single 
     CHECK_FALSE(r.sees("ai.activity"));
     r.command("track_edit", volumeOf("Bass", "-9dB"), "Claude Code");
     r.command("track_edit", volumeOf("Keys", "-7dB"), "Codex");
-    r.run(0.4);
+    r.rest();
     REQUIRE(r.sees("ai.activity"));
     const RectF list = r.where("ai.activity");
     r.input->click(list.x + 80.0f, list.y + 30.0f + 18.0f);
@@ -364,6 +364,7 @@ TEST_CASE("before something is lost the user is asked in the panel") {
     r.settle();
     CHECK(r.song().tracks.size() == 2);
     CHECK_FALSE(r.sees("ai.question"));
+    CHECK(r.get<ActivityPanel>("ai.activity").count() == 1);        // the refusal on the way there is nobody's business
 
     r.click("ai.input");
     r.send("And the keys");

@@ -16,8 +16,19 @@ namespace bitlody::ui::ai {
 
 namespace fonts = gfx::fonts;
 
+void WordButton::draw(Canvas& c) {
+    const Theme& t = theme();
+    const gfx::ScopedAlpha dim(c, fade());
+    const RectF r = area().inset(press());
+    const float rad = paint::radius(t, r.h);
+    c.box(r, t.aiSoft.withAlpha(0.8f * std::clamp(hover(), 0.0f, 1.0f)), rad);
+    drawRipple(c, r, rad, t.ai);
+    drawFocus(c, r, rad);
+    c.textIn(font, area(), words_.in(ui), t.ai.mix(t.text, 0.35f * hover()), Align::center);
+}
+
 ActivityPanel::ActivityPanel(UiContext& context, LiveEdits& edits)
-    : View(context), edits_(edits), edge_(context, false), fold_(context, {"Activity", "操作记录"}, "caret-down", Button::Look::flat), undoTurn_(context, {"Undo last turn", "撤销本轮"}, {}, Button::Look::flat),
+    : View(context), edits_(edits), edge_(context, false), fold_(context, {"Activity", "操作记录"}, "caret-down", Button::Look::flat), undoTurn_(context, {"Undo last turn", "撤销本轮"}),
       follow_(context, "eye", {"Follow the AI: show every place where it changes something", "跟随 AI：它改到哪里，就显示哪里"}, Button::Look::flat) {
     id = "ai.activity";
     edge_.id = "ai.activity.edge";
@@ -62,7 +73,7 @@ ActivityPanel::ActivityPanel(UiContext& context, LiveEdits& edits)
 
 // ---------------------------------------------------------------------------------------- the rows
 bool ActivityPanel::sameAgain(const Row& last, const Activity& a) const {
-    return last.reads && !last.running && last.ok && last.client == a.client && last.command == a.command && last.track == a.track && last.clip == a.clip && last.device == a.device && a.time - last.time < 20.0;
+    return last.reads && !last.running && last.ok && last.client == a.client && last.command == a.command && last.spot.track == a.track && last.spot.clip == a.clip && last.spot.device == a.device && a.time - last.time < 20.0;
 }
 
 // What to say about it. The difference that an edit made is only at hand right after it.
@@ -77,13 +88,18 @@ void ActivityPanel::read(Row& r, const Activity& a) const {
     r.ok = a.ok;
     r.error = a.error;
     r.time = a.time;
-    r.track = a.track;
-    r.clip = a.clip;
-    r.device = a.device;
+    if (a.track || a.clip || a.device) r.spot = {a.track, a.clip, a.device};
     r.reads = command == nullptr || command->kind != CommandKind::edit;
     const auto steps = assistant::stepsOf(ui.session.commands(), {std::string(), a.command, a.params, {}});
     r.title = steps.size() == 1 ? say(ui, assistant::describe(steps.front(), song)) : command != nullptr ? ui.tr(command->title, command->titleZh) : a.title;
-    if (r.running || !r.ok || r.reads || !r.change.empty()) return;
+    if (r.running || !r.ok || !r.change.empty()) return;
+    if (r.reads) {
+        if (const Clip* c = song.findClip(r.spot.clip); c != nullptr && c->type == ClipType::midi) {
+            const std::size_t n = c->midi->notes.size();
+            r.change = std::to_string(n) + ui.tr(n == 1 ? " note" : " notes", " 个音符");
+        }
+        return;
+    }
 
     ProjectPtr before, after;
     const auto& history = ui.doc().history();
@@ -100,16 +116,16 @@ void ActivityPanel::read(Row& r, const Activity& a) const {
     }
     if (before == nullptr) return;
     const ProjectDiff diff = diffProjects(*before, *after);
+    if (!r.spot.any()) r.spot = spotOf(diff, *after);
     const BarRange bars = barsOf(*after, placeOf(diff, *before, *after));
-    r.change = changeText(ui, diff, *before, *after, 1);
+    r.change = changeText(ui, diff, *before, *after, 1, r.title);
     if (bars.first > 0) r.change += " · " + barsText(ui, bars.first, bars.last);
 }
 
 void ActivityPanel::changed(const Activity& a) {
     const auto it = std::find_if(rows_.rbegin(), rows_.rend(), [&](const Row& r) { return r.id == a.id; });
     if (it != rows_.rend()) {
-        if (isInternal && isInternal(a.id)) rows_.erase(std::next(it).base());
-        else read(*it, a);
+        read(*it, a);
     } else if (!isInternal || !isInternal(a.id)) {
         const bool first = rows_.empty();
         if (!rows_.empty() && sameAgain(rows_.back(), a)) {
@@ -125,6 +141,7 @@ void ActivityPanel::changed(const Activity& a) {
         }
         if (first && onResize) onResize();
     }
+    if (!a.running && a.historyEntry != 0) edits_.refresh();        // or the new row would call itself taken back for a moment
     updateHeader();
 }
 
@@ -148,19 +165,29 @@ void ActivityPanel::refresh() {
         if (known == old.end()) continue;
         r.change = known->change;
         r.proposed = known->proposed;
+        r.spot = known->spot;
     }
     updateHeader();
 }
 
+void ActivityPanel::leaveOutInternal() {
+    const auto gone = std::remove_if(rows_.begin(), rows_.end(), [&](const Row& r) { return isInternal && isInternal(r.id); });
+    if (gone == rows_.end()) return;
+    rows_.erase(gone, rows_.end());
+    updateHeader();
+}
+
 std::string ActivityPanel::detailOf(const Row& r) const {
-    std::string text = several_ ? r.client + " · " : std::string();
+    // A long name of a program leaves room for what it did.
+    const std::string who = several_ ? ui.gfx.text.elide(fonts::tiny, r.client, 90.0f) + " · " : std::string();
+    std::string text = who;
     text += r.command;
     if (r.running) {
         if (const double p = activityProgress(ui.session, r.id); p >= 0.0) return text + " · " + std::to_string(static_cast<int>(std::lround(p * 100.0))) + "%";
         const double seconds = static_cast<double>(juce::Time::currentTimeMillis()) / 1000.0 - r.time;
         return seconds < 3.0 ? text : text + " · " + std::to_string(static_cast<int>(seconds)) + ui.tr(" s", " 秒");
     }
-    if (!r.ok) return r.error.empty() ? text : r.error;
+    if (!r.ok) return r.error.empty() ? text : who + r.error;
     if (r.times > 1) text += " ×" + std::to_string(r.times);
     if (!r.change.empty()) text += " · " + r.change;
     if (r.proposed) text += ui.tr(" (suggested)", "（建议）");
@@ -183,16 +210,19 @@ void ActivityPanel::updateHeader() {
 }
 
 // ------------------------------------------------------------------------------------- what it does
-void ActivityPanel::show(std::uint64_t activity) {
-    const auto& items = ui.session.activity().items();
-    const auto a = std::find_if(items.begin(), items.end(), [&](const Activity& i) { return i.id == activity; });
-    if (a == items.end() || !ui.session.ui.reveal) return;
+Spot ActivityPanel::placeNow(std::uint64_t activity) const {
+    const auto row = std::find_if(rows_.rbegin(), rows_.rend(), [&](const Row& r) { return r.id == activity; });
+    if (row == rows_.rend()) return {};
     const Project& song = ui.project();
-    const ClipId clip = song.findClip(a->clip) != nullptr ? a->clip : ClipId{};
-    const DeviceId device = !clip && song.findDevice(a->device) != nullptr ? a->device : DeviceId{};
-    const TrackId track = song.findTrack(a->track) != nullptr ? a->track : TrackId{};
-    if (clip || device || track) ui.session.ui.reveal(track, clip, device);
+    Spot s = row->spot;
+    if (song.findClip(s.clip) == nullptr) s.clip = {};
+    if (s.clip || song.findDevice(s.device) == nullptr) s.device = {};
+    if (song.findTrack(s.track) == nullptr) s.track = {};
+    return s;
 }
+
+bool ActivityPanel::hasPlace(std::uint64_t activity) const { return placeNow(activity).any(); }
+void ActivityPanel::show(std::uint64_t activity) { goTo(ui, placeNow(activity)); }
 
 void ActivityPanel::takeBack(const Row& r) {
     if (r.running) ui.run("activity_cancel", {{"id", r.id}});
@@ -215,7 +245,7 @@ void ActivityPanel::openMenu(int index, float x, float y) {
     const Row& r = rows_[static_cast<std::size_t>(index)];
     std::vector<MenuItem> items;
     items.push_back(item(ui.tr("Show where", "显示位置"), "eye", [this, id = r.id] { show(id); }));
-    items.back().enabled = r.track || r.clip || r.device;
+    items.back().enabled = hasPlace(r.id);
     const bool live = r.edit != 0 && edits_.has(r.edit);
     items.push_back(item(ui.tr("Take back this step", "撤销这一步"), "arrow-counter-clockwise", [this, id = r.id] {
         ui.run("activity_revert", {{"id", id}});
@@ -376,7 +406,7 @@ std::string ActivityPanel::hintText() {
     const Row& r = rows_[static_cast<std::size_t>(over_)];
     if (onUndo(r, pointerX_)) return r.running ? ui.tr("Stop this", "停止") : ui.tr("Take back just this step; everything that came later stays", "只撤销这一步，之后的修改都保留");
     const std::string what = !r.error.empty() ? r.error : r.change;
-    return r.client + " · " + r.title + (what.empty() ? "" : " · " + what) + (r.track || r.clip || r.device ? ui.tr(" · click to go there", " · 点击跳到那里") : "");
+    return r.client + " · " + r.title + (what.empty() ? "" : " · " + what) + (hasPlace(r.id) ? ui.tr(" · click to go there", " · 点击跳到那里") : "");
 }
 
 }  // namespace bitlody::ui::ai

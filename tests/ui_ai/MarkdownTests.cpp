@@ -54,6 +54,8 @@ TEST_CASE("paragraphs, lists, headings, quotes, tables and code") {
     CHECK(linesOf("a\n\n---\n\nb") == Lines{"a", "b"});
     CHECK(linesOf("| Track | Level |\n|---|---:|\n| Bass | -3 dB |") == Lines{"Track  ·  Level", "Bass  ·  -3 dB"});
     CHECK(linesOf("```text\n**kick** x...\n\tsnare\n```\ndone") == Lines{"**kick** x...", " snare", "done"});
+    CHECK(linesOf("```\nKick   x...x...\nSn 鼓  ....x...\n```") == Lines{"Kick   x...x...", "Sn 鼓  ....x..."});
+    CHECK(linesOf("```\n" + std::string(90, '.') + "\n```", 120.0f).size() > 1);           // no room for columns: wrapped like other code
     CHECK(shown("a\n\nb").height() > shown("a\nb").height());
     CHECK(shown("a\r\nb").lines() == Lines{"a", "b"});
 }

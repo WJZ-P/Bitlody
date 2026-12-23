@@ -24,7 +24,9 @@ public:
     void stop() override;
     bool isAgent() const override { return true; }
 
-    static std::vector<std::string> argumentsFor(const ModelRequest& request, const std::string& newSession, const juce::File& configuration, const juce::File& system);
+    // The files that hold what it is told besides the request.
+    struct Files { juce::File tools, settings, system; };
+    static std::vector<std::string> argumentsFor(const ModelRequest& request, const std::string& newSession, const Files& files);
     static std::string promptFor(const ModelRequest& request);
 
 private:

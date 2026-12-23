@@ -16,6 +16,7 @@ class StepsBlock final : public Block {
 public:
     explicit StepsBlock(UiContext& context);
     std::function<void(std::uint64_t activity)> onShow;         // jump to where it happened
+    std::function<bool(std::uint64_t activity)> hasPlace;       // if it happened anywhere
     void set(const assistant::Entry* first, std::size_t count);
 
     int heightFor(int width) override;
@@ -32,6 +33,7 @@ private:
     static constexpr float kHead = 22.0f, kRow = 21.0f;
     bool opens() const noexcept { return steps_.size() > 1; }
     int rowAt(float y) const noexcept;                          // -1: the head
+    bool leads(int row) const;                                  // a click there does something
     std::string summary() const;
     void drawState(Canvas& c, const Step& s, float x, float cy) const;
 
