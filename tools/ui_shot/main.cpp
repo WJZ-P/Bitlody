@@ -77,7 +77,11 @@ int main(int argc, char** argv) {
     for (const auto& e : resources.errors) std::cerr << "asset problem: " << e << "\n";
     ui::UiContext context(session, resources);
     context.theme = &ui::findTheme(option("--theme", "slate"));
-    context.chinese = option("--language", "zh") != "en";
+    const auto speak = [&](const std::string& language) {
+        session.settings().set("ui.language", language);        // names of new tracks follow the setting
+        context.chinese = session.chinese();
+    };
+    speak(option("--language", "zh"));
 
     if (const auto song = option("--song", ""); !song.empty())
         if (auto r = session.openSong(juce::File::getCurrentWorkingDirectory().getChildFile(song)); !r) return fail(r.error().message);
@@ -133,7 +137,7 @@ int main(int argc, char** argv) {
             } else if (s.contains("play")) { session.engine().play(); run(s["play"].get<double>()); }
             else if (s.contains("stop")) { session.engine().stop(); frame(); }
             else if (s.contains("theme")) { context.theme = &ui::findTheme(s["theme"].get<std::string>()); frame(); }
-            else if (s.contains("language")) { context.chinese = s["language"] != "en"; view->resized(); frame(); }
+            else if (s.contains("language")) { speak(s["language"].get<std::string>()); view->resized(); frame(); }
             else if (s.contains("shot")) { if (!shoot(s["shot"].get<std::string>(), s)) return 1; }
             else return fail("unknown step: " + s.dump());
         }
