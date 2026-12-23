@@ -238,7 +238,7 @@ Result<void> validateJson(Json& v, const Json& s, const std::string& path) {
                 if (auto r = validateJson(it.value(), *extra, at); !r) return r;
             } else if (extra != s.end() && extra->is_boolean() && !extra->get<bool>()) {
                 std::string best;
-                int bestDistance = 4;
+                int bestDistance = 2 + static_cast<int>(it.key().size() / 4);       // "nmae" means "name", but "path" is not "bars"
                 if (props != s.end())
                     for (auto p = props->begin(); p != props->end(); ++p)
                         if (const int d = editDistance(it.key(), p.key()); d < bestDistance) { bestDistance = d; best = p.key(); }

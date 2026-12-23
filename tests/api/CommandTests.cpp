@@ -73,6 +73,9 @@ TEST_CASE("parameters are validated with helpful messages") {
     const auto typo = f.call("song_rename", {{"nmae", "A"}});
     REQUIRE_FALSE(typo);
     CHECK(typo.error().hint == "Did you mean \"name\"?");
+    const auto unlike = f.call("song_rename", {{"path", "A"}});
+    REQUIRE_FALSE(unlike);
+    CHECK(unlike.error().hint.find("Known parameters") == 0);           // no wild guesses
 
     const auto range = f.call("song_rename", {{"name", "A"}, {"times", 9}});
     REQUIRE_FALSE(range);
