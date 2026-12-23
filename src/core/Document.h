@@ -87,6 +87,9 @@ public:
     void endGroup();
     void cancelGroup();
     bool inGroup() const noexcept { return groupDepth_ > 0; }
+    // The song without what an open group has changed so far: a drag that may still be cancelled, or a proposal
+    // that is only being listened to. This is what belongs into files.
+    ProjectPtr settled() const { return groupStart_ != nullptr ? groupStart_ : snapshot(); }        // message thread
 
     void endGesture();                                 // seals the last entry: the next edit starts a new undo step
 

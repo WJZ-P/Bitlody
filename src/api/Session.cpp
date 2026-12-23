@@ -251,7 +251,9 @@ Result<void> Session::saveSong(const juce::File& file) {
             if (auto r = document_->edit({"Name song", Actor::system(), {}, false}, [&](Project& p) -> Result<void> { p.name = name; return {}; }); !r) return r;
     }
     file.getParentDirectory().createDirectory();
-    const auto text = prettyJson(projectToJson(document_->project()));
+    Project song = *document_->settled();
+    song.name = document_->project().name;
+    const auto text = prettyJson(projectToJson(song));
     if (!file.replaceWithText(juce::String::fromUTF8(text.c_str()), false, false, "\n"))
         return makeError("write_failed", "Could not write " + file.getFullPathName().toStdString(), "Check that the folder exists and is writable.");
     document_->markSaved();

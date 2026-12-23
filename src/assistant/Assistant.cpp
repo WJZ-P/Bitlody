@@ -869,9 +869,12 @@ void Assistant::runJob() {
     const auto control = control_;
     const std::weak_ptr<bool> alive = alive_;
     const auto previous = std::exchange(bitlody::detail::currentCallSlot, control);
-    runForAi(session_, actor_, job.call.name, job.call.input, [this, alive, run = run_, edits](CommandResult result) {
+    const auto done = [this, alive, run = run_, edits](CommandResult result) {
         if (alive.lock() && run == run_ && job_) jobDone(std::move(result), edits);
-    });
+    };
+    // The user has just been asked about this one. It is their decision, also where AIs may only make proposals.
+    if (steps.size() == 1 && steps.front().name == "proposal_accept") session_.runAs(Actor::user(), {}, steps.front().name, steps.front().params, done);
+    else runForAi(session_, actor_, job.call.name, job.call.input, done);
     bitlody::detail::currentCallSlot = previous;
 }
 

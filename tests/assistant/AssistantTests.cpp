@@ -279,6 +279,28 @@ TEST_CASE("in proposal mode the song stays as it is until the user accepts") {
     CHECK(r.session->proposals().all().size() == 1);
 }
 
+TEST_CASE("a proposal that the user agrees to is accepted by the user") {
+    Rig r;
+    const TrackId a = r.addTrack("Lead");
+    r.ai.setMode(Mode::propose);
+    r.script->call("track_edit", renaming("Lead", "Melody"));
+    r.script->say("Have a look.");
+    r.ask("A better name");
+    // As the window does it when AIs may only make proposals.
+    for (const auto& c : r.session->commands().all())
+        if (c->name == "proposal_accept") c->run = [run = c->run](CommandContext& context, const Args& args) -> CommandResult { return context.actor.isAi() ? CommandResult(makeError("not_allowed", "Only the user decides.")) : run(context, args); };
+    r.script->call("proposal_accept", Json::object());
+    r.script->say("It is in.");
+    r.ai.send("Yes, take it");
+    REQUIRE(waitUntil([&] { return r.ai.question() != nullptr; }));
+    CHECK(r.song().findTrack(a)->name == "Lead");
+    r.ai.answer(Consent::once);
+    r.finish();
+    CHECK(r.song().findTrack(a)->name == "Melody");
+    CHECK(r.session->proposals().pending() == nullptr);
+    CHECK(r.last().text == "It is in.");
+}
+
 TEST_CASE("stopping in the middle of an answer keeps what was said") {
     Rig r;
     auto& answer = r.script->say("First I will");

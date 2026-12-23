@@ -2,6 +2,7 @@
 #include "Rig.h"
 
 #include "core/Edit.h"
+#include "core/ProjectJson.h"
 #include "ui/SongWatch.h"
 
 using namespace bitlody;
@@ -224,6 +225,26 @@ TEST_CASE("listening puts the proposal into the song for a while, without a trac
         CHECK_FALSE(r.doc().inGroup());
         CHECK(r.song().tracks.empty());
     }
+}
+
+TEST_CASE("a song that is saved while listening does not contain the proposal") {
+    Rig r;
+    openThree(r);
+    propose(r);
+    r.panel->notes().takeFocus();
+    CHECK(r.key("v"));
+    REQUIRE(r.text() == kAfter);
+    const juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("bitlody-roll-test-" + juce::Uuid().toString());
+    const juce::File file = folder.getChildFile("Song.bitlody");
+    CHECK(r.session->saveSong(file).ok());
+    const auto saved = projectFromJson(Json::parse(file.loadFileAsString().toStdString(), nullptr, false));
+    folder.deleteRecursively();
+    REQUIRE(saved.ok());
+    CHECK(testing::text(saved->findClip(r.editor().clip)->midi->notes) == kBefore);
+    CHECK(saved->name == "Song");
+    CHECK(r.text() == kAfter);                               // it goes on
+    CHECK(r.key("v"));
+    CHECK(r.text() == kBefore);
 }
 
 TEST_CASE("what is edited while listening stays") {

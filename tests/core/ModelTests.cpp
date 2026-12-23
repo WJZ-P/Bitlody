@@ -133,6 +133,24 @@ TEST_CASE("groups become one undo step") {
     CHECK(doc.project().name == "Untitled");
 }
 
+TEST_CASE("what an open group has changed is not settled yet") {
+    Document doc;
+    const auto name = [&](const char* text) { REQUIRE(doc.edit({"Name"}, [text](Project& p) -> Result<void> { p.name = text; return {}; })); };
+    name("before");
+    const auto before = doc.snapshot();
+    CHECK(doc.settled() == before);
+    doc.beginGroup({"Drag"});
+    name("moving");
+    CHECK(doc.project().name == "moving");
+    CHECK(doc.settled() == before);
+    doc.cancelGroup();
+    CHECK(doc.settled() == before);
+    doc.beginGroup({"Drag"});
+    name("moved");
+    doc.endGroup();
+    CHECK(doc.settled()->name == "moved");
+}
+
 TEST_CASE("tempo map converts both ways") {
     const TempoMap map({{0, 120, false}, {beatsToTicks(4), 60, true}, {beatsToTicks(8), 120, false}}, {{0, 4, 4}, {beatsToTicks(8), 3, 4}});
     CHECK(map.ticksToSeconds(static_cast<double>(beatsToTicks(4))) == Catch::Approx(2.0));

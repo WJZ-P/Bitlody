@@ -659,7 +659,7 @@ void Engine::capturePluginStates() { impl_->capturePluginStates(); }
 std::shared_ptr<RenderJob> Engine::render(RenderRequest request, std::function<void(Result<RenderResult>)> done) {
     if (!request.project) {
         impl_->capturePluginStates();
-        request.project = impl_->doc.snapshot();
+        request.project = impl_->doc.settled();
     }
     auto job = impl_->renderer.start(std::move(request), impl_->settings.chaseNotes, std::move(done));
     impl_->stayAwake();
