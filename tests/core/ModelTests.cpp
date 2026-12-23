@@ -101,11 +101,13 @@ TEST_CASE("undo, redo, merging and session state") {
     REQUIRE(doc.edit({"Volume", Actor::user(), "vol"}, [&](Project& p) -> Result<void> { p.editTrack(track)->volumeDb = -9; return {}; }));
     CHECK(doc.history().size() == 2);
 
-    REQUIRE(doc.edit({"Loop", Actor::user(), {}, false}, [](Project& p) -> Result<void> { p.loop.enabled = true; return {}; }));
+    REQUIRE(doc.edit({"Loop", Actor::user(), {}, false}, [](Project& p) -> Result<void> { p.loop.enabled = true; p.master.edit().height = p.tracks[0].edit().height = 44; return {}; }));
     CHECK(doc.history().size() == 2);
     REQUIRE(doc.undo());
     CHECK(doc.project().findTrack(track)->volumeDb == -5);
     CHECK(doc.project().loop.enabled);          // not touched by undo
+    CHECK(doc.project().tracks[0]->height == 44);
+    CHECK(doc.project().master->height == 44);
     REQUIRE(doc.undo());
     CHECK(doc.project().findTrack(track)->volumeDb == 0);
     CHECK_FALSE(doc.undo());

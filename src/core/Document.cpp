@@ -147,16 +147,18 @@ void carrySessionState(const Project& from, Project& to) {
     to.viewState = from.viewState;
     // Ids handed out since then must never be reused, even though the objects are gone.
     to.nextId = std::max(to.nextId, from.nextId);
-    for (auto& ref : to.tracks) {
+    const auto carry = [&](Cow<Track>& ref) {
         const Track* src = from.findTrack(ref->id);
-        if (!src || src == &*ref) continue;
-        if (src->armed == ref->armed && src->monitor == ref->monitor && src->folded == ref->folded && src->height == ref->height) continue;
+        if (!src || src == &*ref) return;
+        if (src->armed == ref->armed && src->monitor == ref->monitor && src->folded == ref->folded && src->height == ref->height) return;
         Track& t = ref.edit();
         t.armed = src->armed;
         t.monitor = src->monitor;
         t.folded = src->folded;
         t.height = src->height;
-    }
+    };
+    for (auto& ref : to.tracks) carry(ref);
+    carry(to.master);
 }
 
 }  // namespace bitlody
