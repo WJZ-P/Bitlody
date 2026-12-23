@@ -248,7 +248,14 @@ struct Listener {
 struct VirtualKeyboard {
     const std::string name = "Bitlody Test " + fromJuce(juce::Uuid().toString().substring(0, 8));
     std::unique_ptr<juce::MidiOutput> port;
+    // The whole computer sees it. Tests that run at the same time would hear each other, so they take turns.
+   #if JUCE_WINDOWS
+    juce::InterProcessLock turn{"bitlody-test-midi"};
+   #else
+    juce::InterProcessLock turn{juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("bitlody-test-midi.lock").getFullPathName()};
+   #endif
 
+    VirtualKeyboard() { turn.enter(60000); }
     ~VirtualKeyboard() { unplug(); }
     // Another socket: another identifier, as with USB on Windows.
     bool plugIn(int socket = 1) {

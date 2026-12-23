@@ -417,6 +417,16 @@ TEST_CASE("Cli: what goes wrong, and the exit codes", "[cli]") {
     CHECK(place.starts() == 0);
 }
 
+TEST_CASE("Cli: a connection that the user has switched off stays off", "[cli]") {
+    NEEDS_CLI();
+    const Place place;
+    REQUIRE(place.temp.folder.getChildFile("settings.json").replaceWithText("{\"ui.language\": \"en\", \"server.enabled\": false}"));
+    const auto r = run(place, {"call", "song_read"});
+    CHECK(r.code == 3);
+    CHECK(contains(r.err, "switched off"));
+    CHECK(place.starts() == 0);                              // and nobody starts a second Bitlody only to wait for it
+}
+
 TEST_CASE("Cli: the app dies while it is being talked to", "[cli]") {
     NEEDS_CLI();
     const Place place;

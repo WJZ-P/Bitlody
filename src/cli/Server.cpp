@@ -26,6 +26,13 @@ int usualPort(const juce::File& settingsDir) {
     return server::kDefaultPort;
 }
 
+bool isSwitchedOff(const juce::File& settingsDir) {
+    const Json settings = Json::parse(settingsDir.getChildFile("settings.json").loadFileAsString().toStdString(), nullptr, false);
+    if (!settings.is_object()) return false;
+    const auto on = settings.find("server.enabled");
+    return on != settings.end() && on->is_boolean() && !on->get<bool>();
+}
+
 juce::File installedApp(const Options& options) {
     if (const auto given = fromEnvironment("BITLODY_APP"); given.isNotEmpty()) return juce::File::getCurrentWorkingDirectory().getChildFile(given);
     std::vector<juce::File> places;
@@ -107,6 +114,7 @@ std::optional<Discovery> findServer(const Options& options) {
 }
 
 Result<Discovery> startServer(const Options& options) {
+    if (isSwitchedOff(options.settingsDir)) return makeError("switched_off", "The user has switched off the connection for other programs in Bitlody.", "It can be switched on again under Settings > AI.");
     static constexpr int kPatience = 45000;     // AI clients give up after a minute
     // When several programs need Bitlody at the same moment, one of them starts it and the others wait here.
     struct Lock {

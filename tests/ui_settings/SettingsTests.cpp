@@ -170,6 +170,12 @@ TEST_CASE("the AI page") {
     CHECK(rig.copied == rig.session->server()->token());
     CHECK_FALSE(rig.copied.empty());
 
+    rig.click("settings.ai.server");
+    CHECK(rig.session->server() == nullptr);
+    CHECK_FALSE(rig.settings().get("server.enabled", true));
+    rig.click("settings.ai.server");
+    REQUIRE(rig.session->server() != nullptr);
+
     for (const auto& [share, value] : {std::pair{0.5f, "propose"}, {0.85f, "read"}, {0.15f, "full"}}) {
         rig.clickAt("settings.ai.access", share);
         CHECK(rig.settings().get<std::string>("ai.access", {}) == value);

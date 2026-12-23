@@ -21,6 +21,7 @@ endfunction()
 foreach(module core music dsp devices chip analog effects host engine gfx api commands server boot ui_base ui_controls ui_overlay)
     bitlody_add_test(${module})
 endforeach()
+set_tests_properties(host PROPERTIES RUN_SERIAL TRUE)       # plugs in MIDI keyboards that all other programs see, too
 bitlody_add_test(assistant bitlody_boot)
 # Panels are tested with a complete session, so that their buttons run the real commands.
 foreach(module ui_song ui_arrange ui_pianoroll ui_stepgrid ui_audioclip ui_mixer ui_devices ui_browser ui_statusbar ui_topbar ui_settings ui_ai ui)
