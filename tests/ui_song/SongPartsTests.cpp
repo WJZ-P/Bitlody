@@ -1,5 +1,6 @@
 // The parts that all panels share: controls bound to parameters of the song, context menus, drops.
 #include "api/Session.h"
+#include "devices/Device.h"
 #include "ui/Input.h"
 #include "ui/overlay/OverlayLayer.h"
 #include "ui/overlay/Shortcuts.h"
@@ -205,6 +206,29 @@ TEST_CASE("context menus act on the whole selection") {
     CHECK(r.doc().project().findClip(clip)->loop);
     find(clips, "Delete")->action();
     CHECK(r.track(r.pad).clips.empty());
+}
+
+TEST_CASE("a device goes by its own name, or by that of its type or preset in the language of the interface") {
+    Rig r;
+    const auto add = [&](const char* type) {
+        const auto done = r.session->run("device_add", {{"track", r.lead.str()}, {"device", type}});
+        REQUIRE(done);
+        return *DeviceId::parse(done->data.at("device").get<std::string>());
+    };
+    const auto name = [&](DeviceId id) { return deviceName(r.ui, *r.doc().project().findDevice(id)); };
+    const DeviceId eq = add("eq");
+    const DeviceSpec& spec = *findDeviceSpec("eq");
+    CHECK(name(eq) == spec.name);
+    r.ui.chinese = true;
+    CHECK(name(eq) == spec.nameZh);
+    REQUIRE_FALSE(spec.presets.empty());
+    REQUIRE(r.session->run("preset_apply", {{"device", eq.str()}, {"preset", spec.presets.front().name}}));
+    CHECK(name(eq) == spec.presets.front().nameZh);
+    r.ui.chinese = false;
+    CHECK(name(eq) == spec.presets.front().name);
+    REQUIRE(r.session->run("device_set", {{"device", eq.str()}, {"name", "My sound"}}));
+    r.ui.chinese = true;
+    CHECK(name(eq) == "My sound");
 }
 
 TEST_CASE("menus show a key only where it does the same") {

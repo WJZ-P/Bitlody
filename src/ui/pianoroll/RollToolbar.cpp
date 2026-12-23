@@ -125,7 +125,7 @@ void RollToolbar::addTips() {
     const auto tip = [&](const char* en, const char* zh, const char* shortcut) { return Caption{keys.tip(en, shortcut), keys.tip(zh, shortcut)}; };
     tools_->setItems({
         {"draw", "pencil-simple", {}, tip("Pencil: click adds, right-click deletes", "画笔：点击添加，右键删除", "tool.draw")},
-        {"paint", "paint-brush", {}, {"Brush: a note in every grid cell\t0", "刷子：经过的每一格都放音符\t0"}},
+        {"paint", "paint-brush", {}, tip("Brush: a note in every grid cell", "刷子：经过的每一格都放音符", "tool.paint")},
         {"select", "cursor", {}, tip("Select", "选择", "tool.select")},
         {"erase", "eraser", {}, tip("Eraser", "橡皮", "tool.erase")},
         {"split", "scissors", {}, tip("Scissors: click or draw a line", "剪刀：点击或划一条线", "tool.split")},

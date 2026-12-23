@@ -22,7 +22,8 @@ public:
     void show(DockTab tab);                         // creates it if necessary; none: just the tabs
     DockTab shown() const noexcept { return shown_; }
     View* panel() const;                            // the one that is showing, null while closed
-    View* panel(DockTab tab) const { return panels_[static_cast<std::size_t>(tab)].get(); }     // null: never shown yet
+    View* panel(DockTab tab) const { return panels_[static_cast<std::size_t>(tab)].get(); }     // null: never needed yet
+    View* need(DockTab tab);                        // the same, but creates it, without showing it
     bool isTool(const juce::Component& c) const { return tools_ != nullptr && (&c == tools_ || tools_->isParentOf(&c)); }     // in the bar, but part of the panel
     void setFull(bool full);                        // what the button at the end of the bar says
     void refresh();                                 // the numbers on the tabs; after changes of the song or the selection

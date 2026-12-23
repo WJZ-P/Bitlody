@@ -48,6 +48,7 @@ public:
         return t;
     }
     Color in(const Theme& theme) const { return member_ != nullptr ? theme.*member_ : derived_ != nullptr ? derived_(theme) : track_ >= 0 ? theme.track(track_).base : fixed_; }
+    friend bool operator==(const Tint& a, const Tint& b) noexcept { return a.member_ == b.member_ && a.derived_ == b.derived_ && a.track_ == b.track_ && a.fixed_ == b.fixed_; }
 
 private:
     Color Theme::*member_ = nullptr;

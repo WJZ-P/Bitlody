@@ -159,7 +159,7 @@ void ProposalBar::draw(Canvas& c) {
 
 std::string ProposalBar::hintText() {
     const auto& keys = shortcuts(ui);
-    return ui.chinese ? text() + " · " + keys.text("ai.accept") + " 接受 · " + keys.text("ai.reject") + " 放弃 · V 对比前后" : text() + " · " + keys.text("ai.accept") + " accepts · " + keys.text("ai.reject") + " rejects · V compares";
+    return ui.chinese ? text() + " · " + keys.text("ai.accept") + " 接受 · " + keys.text("ai.reject") + " 放弃 · " + keys.text("ai.compare") + " 对比前后" : text() + " · " + keys.text("ai.accept") + " accepts · " + keys.text("ai.reject") + " rejects · " + keys.text("ai.compare") + " compares";
 }
 
 }  // namespace bitlody::ui::roll

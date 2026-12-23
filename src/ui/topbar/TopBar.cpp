@@ -44,6 +44,7 @@ TopBar::TopBar(UiContext& context)
     undo_.id = "topbar.undo";
     redo_.id = "topbar.redo";
     history_.id = "topbar.history";
+    hintLine_.id = "topbar.hint";
     stop_.id = "transport.stop";
     play_.id = "transport.play";
     record_.id = "transport.record";

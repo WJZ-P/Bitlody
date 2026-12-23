@@ -56,7 +56,6 @@ private:
     std::vector<MenuItem> recentItems();
     std::vector<MenuItem> gridItems();
     std::vector<MenuItem> appearanceItems();
-    void openRecent(const juce::File& file);
     void showSongInfo();
     SongState& state_;
     ShortcutTarget& bar_;

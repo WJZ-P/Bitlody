@@ -16,6 +16,7 @@ std::string trackIcon(const Track& track);                          // by its in
 std::string trackKind(const UiContext& ui, const Track& track);     // "Chip Synth", "Audio track", "Group" in the language of the interface
 std::string deviceIcon(const Device& device);
 std::string deviceKind(const UiContext& ui, const Device& device);  // name of the type: "Chip Synth", "Serum · VST3"
+const std::string& deviceName(const UiContext& ui, const Device& device);       // the one it was given; types and presets in the language of the interface
 
 // ---- Items
 // Runs a command. Title and shortcut come from the registry; `text` replaces the title.

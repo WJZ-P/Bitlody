@@ -43,7 +43,8 @@ public:
         }
         value_ = static_cast<float>(target_ + nx);
         velocity_ = static_cast<float>(nv);
-        const float scale = 0.001f * std::max(1.0f, std::abs(target_));
+        // Small enough not to be seen as a jump, also for positions far to the right; never finer than a float can tell.
+        const float size = std::abs(target_), scale = std::max(0.001f * std::clamp(size, 1.0f, 50.0f), 4.0e-7f * size);
         if (std::abs(nx) < scale && std::abs(nv) < scale * 10.0f) snap(target_);
         return true;
     }

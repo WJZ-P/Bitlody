@@ -7,6 +7,7 @@
 #include "ui/overlay/OverlayLayer.h"
 #include "ui/statusbar/Connections.h"
 #include "ui/statusbar/Facts.h"
+#include "ui/statusbar/HintText.h"
 #include "ui/statusbar/SaveState.h"
 #include "ui/statusbar/StatusItem.h"
 
@@ -123,6 +124,30 @@ TEST_CASE("the song in a few words") {
     CHECK(songFacts(r.ui, r.song()) == "1 track · 1 clip · 0:08");
     r.ui.chinese = true;
     CHECK(songFacts(r.ui, r.song()) == "1 轨 · 1 片段 · 0:08");
+}
+
+TEST_CASE("a hint is here only when the line at the top has no room for it") {
+    Rig r;
+    HintText hint(r.ui);
+    View thing(r.ui);
+    thing.hint = "Volume -3.0 dB · Drag to change";
+    for (View* v : {static_cast<View*>(&hint), &thing}) r.root.addAndMakeVisible(*v);
+    hint.setBounds(300, 100, 600, metrics::statusBar);
+    thing.setBounds(300, 20, 50, 50);
+    r.run(2);
+    CHECK_FALSE(hint.isUp());
+    r.input.move(320.0f, 40.0f);
+    r.run(2);
+    CHECK(hint.isUp());                                      // nobody else shows it
+    r.ui.hintCut = false;
+    r.run(2);
+    CHECK_FALSE(hint.isUp());
+    r.ui.hintCut = true;
+    r.run(2);
+    CHECK(hint.isUp());
+    r.input.move(700.0f, 200.0f);
+    r.run(2);
+    CHECK_FALSE(hint.isUp());
 }
 
 TEST_CASE("the selection replaces the song, and the most precise one counts") {

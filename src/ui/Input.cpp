@@ -1,6 +1,34 @@
 #include "ui/Input.h"
 
+#include <optional>
+#include <utility>
+
 namespace bitlody::ui {
+
+namespace {
+
+// "ctrl+shift+z", "escape", "esc", "numpad 1". Ctrl is the Command key on a Mac; the real one is called "control".
+std::optional<juce::KeyPress> keyFrom(const std::string& text) {
+    static constexpr std::pair<const char*, const char*> kOtherNames[] = {{"esc", "escape"},     {"enter", "return"},       {"space", "spacebar"}, {"del", "delete"},        {"ins", "insert"},   {"left", "cursor left"},
+                                                                          {"right", "cursor right"}, {"up", "cursor up"}, {"down", "cursor down"}, {"pageup", "page up"}, {"pagedown", "page down"}};
+    const juce::String all = toJuce(text).toLowerCase().trim();
+    juce::String name = all.contains("numpad ") ? all.fromLastOccurrenceOf("numpad ", true, false) : all.endsWithChar('+') ? juce::String("+") : all.fromLastOccurrenceOf("+", false, false).trim();
+    const juce::String before = all.dropLastCharacters(name.length());
+    auto mods = parseModifiers(before.toStdString());
+    if (before.contains("control")) mods = mods.withFlags(juce::ModifierKeys::ctrlModifier);
+    for (const auto& [other, real] : kOtherNames)
+        if (name == other) {
+            name = real;
+            break;
+        }
+    const int last = static_cast<int>(juce::CharacterFunctions::toUpperCase(name.getLastCharacter()));
+    if (name.length() == 1) return juce::KeyPress(last, mods, 0);
+    const int code = juce::KeyPress::createFromDescription(name).getKeyCode();
+    if (code == last) return std::nullopt;                  // JUCE takes the last letter of a name that it does not know
+    return juce::KeyPress(code, mods, 0);
+}
+
+}  // namespace
 
 juce::ModifierKeys parseModifiers(const std::string& text) {
     const juce::String s = toJuce(text).toLowerCase();
@@ -137,10 +165,9 @@ Result<void> InputSimulator::run(const Json& e, const std::function<void()>& bet
 
         if (type == "key") {
             const auto text = e.at("key").get<std::string>();
-            auto described = toJuce(text).replace("ctrl", juce::ModifierKeys::commandModifier == juce::ModifierKeys::ctrlModifier ? "ctrl" : "command");
-            const auto k = juce::KeyPress::createFromDescription(described);
-            if (!k.isValid()) return makeError("invalid_params", "unknown key \"" + text + "\"");
-            key(k);
+            const auto k = keyFrom(text);
+            if (!k) return makeError("invalid_params", "There is no key \"" + text + "\".", "One character, or: escape, return, tab, space, backspace, delete, insert, home, end, page up, page down, left, right, up, down, f1 to f12. In front of it ctrl+, shift+, alt+.");
+            key(*k);
             return {};
         }
         if (type == "text") {

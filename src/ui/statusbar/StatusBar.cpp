@@ -1,5 +1,5 @@
 // The line at the bottom of the window. Left: the song or, when something is selected, the selection. Middle: the hint
-// for what is under the pointer. Right: the audio device, MIDI, connected AIs, whether the work is saved, and the size
+// for what is under the pointer, when it is too long for its line at the top. Right: the audio device, MIDI, connected AIs, whether the work is saved, and the size
 // of the interface. A click opens the settings of what was clicked.
 #include "engine/Engine.h"
 #include "ui/Overlay.h"

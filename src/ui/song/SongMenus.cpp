@@ -65,6 +65,14 @@ std::string deviceKind(const UiContext& ui, const Device& device) {
     return device.plugin.name + (device.plugin.format.empty() ? "" : " · " + device.plugin.format);
 }
 
+const std::string& deviceName(const UiContext& ui, const Device& device) {
+    const auto* spec = findDeviceSpec(device.type);
+    if (spec == nullptr) return device.name;
+    for (const auto& preset : spec->presets)
+        if (preset.name == device.name) return ui.tr(preset.name, preset.nameZh);
+    return device.name == spec->name ? ui.tr(spec->name, spec->nameZh) : device.name;
+}
+
 std::string trackIcon(const Track& track) {
     switch (track.type) {
         case TrackType::audio: return "waveform";
@@ -255,7 +263,7 @@ std::vector<MenuItem> deviceMenu(UiContext& ui, DeviceId id) {
     std::vector<MenuItem> items;
     items.push_back(checked(commandItem(ui, "device_bypass", {{"device", id.str()}, {"on", d->enabled}}, "power", ui.tr("Bypassed", "旁通")), !d->enabled));
     items.push_back(item(ui.tr("Rename...", "改名…"), "pencil-simple", [u, id] { renameDevice(*u, id); }));
-    items.push_back(commandItem(ui, "device_duplicate", target, "copy", ui.tr("Duplicate", "复制")));
+    items.push_back(commandItem(ui, "device_duplicate", target, "stack-simple", ui.tr("Duplicate", "重复")));      // not "复制", which is "Copy"
     addAskAi(ui, items, id.str());
     items.push_back(MenuItem::line());
     items.push_back(dangerous(commandItem(ui, "device_remove", target, "trash", ui.tr("Delete", "删除"))));
@@ -272,7 +280,7 @@ void renameClip(UiContext& ui, ClipId id) {
 }
 
 void renameDevice(UiContext& ui, DeviceId id) {
-    if (const Device* d = ui.project().findDevice(id)) askName(ui, ui.tr("Name of the device", "设备名称"), d->name, "device_set", "device", id.str());
+    if (const Device* d = ui.project().findDevice(id)) askName(ui, ui.tr("Name of the device", "设备名称"), deviceName(ui, *d), "device_set", "device", id.str());
 }
 
 void selectTrack(UiContext& ui, TrackId id, juce::ModifierKeys mods) {

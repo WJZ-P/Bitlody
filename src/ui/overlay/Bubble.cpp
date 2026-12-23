@@ -1,6 +1,7 @@
 #include "ui/overlay/Bubble.h"
 
 #include "ui/controls/Control.h"
+#include "ui/overlay/Floater.h"
 #include "ui/overlay/OverlayView.h"
 
 #include <algorithm>
@@ -113,6 +114,7 @@ void Bubbles::addTo(View& parent) {
 
 View* Bubbles::tooltipTarget() const {
     if (host_.dragging() != nullptr) return nullptr;
+    if (const Floater* open = host_.top(); open != nullptr && !open->holds(ui_.hovered.getComponent())) return nullptr;     // nothing from below a popup
     for (auto* c = ui_.hovered.getComponent(); c != nullptr; c = c->getParentComponent()) {
         auto* v = dynamic_cast<View*>(c);
         if (v == nullptr) continue;

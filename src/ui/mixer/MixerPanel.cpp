@@ -122,7 +122,7 @@ public:
             chinese_ = ui.chinese;
             names_.clear();
             names_.push_back(ui.gfx.text.elide({gfx::Face::bold, 11.0f}, track_->name, r.w - 8.0f));
-            for (const auto& d : track_->devices) names_.push_back(ui.gfx.text.elide(fonts::tiny, titleOf(ui, *d), r.w - 2.0f * static_cast<float>(l.inset) - 10.0f));
+            for (const auto& d : track_->devices) names_.push_back(ui.gfx.text.elide(fonts::tiny, deviceName(ui, *d), r.w - 2.0f * static_cast<float>(l.inset) - 10.0f));
         }
         c.text({gfx::Face::bold, 11.0f}, r.cx(), 14.0f, names_.front(), t.text, Align::center);
         for (int i = 0; i < l.slotRows && i + 1 < static_cast<int>(names_.size()); ++i) {

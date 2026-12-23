@@ -86,8 +86,12 @@ MainView::MainView(UiContext& context)
     w.onExport = [this] { exportSong(); };
     w.onImport = [this] { files_.importFiles(); };
     w.onOpenSong = [this] { files_.open(); };
+    w.onOpenFile = [this](const juce::File& song) { files_.open(song); };
     w.onSaveSongAs = [this] { files_.saveAs(); };
     w.onWelcome = [this] { showWelcome(); };
+    w.onPluginWindow = [this](DeviceId device) {
+        if (auto* host = dynamic_cast<PluginWindowHost*>(dock_->need(DockTab::devices))) host->openPluginWindow(device);
+    };
     ui.askAi = [this](std::vector<std::string> subject, std::string text) { ask(std::move(subject), std::move(text)); };
     ui.session.ui.reveal = [this](TrackId track, ClipId clip, DeviceId device) { reveal(track, clip, device); };
     loadLayout();
@@ -371,7 +375,11 @@ void MainView::tick(double dt) {
     }
 
     if (pointing_) pointWhenReady();
-    if (aiFrames_ > 0) placeAiCursor();
+    aiRest_ = std::max(0.0, aiRest_ - dt);
+    if (aiFrames_ > 0) {
+        if (aiRest_ <= 0.0) placeAiCursor();
+        else requestFrame();
+    }
     if (big_.content != nullptr) refitDialog();
     if (!std::exchange(greeted_, true) && getWidth() > 0) greet();
 }
@@ -802,7 +810,10 @@ void MainView::placeAiCursor() {
     auto* const cursor = ui.overlay->aiCursor();
     if (cursor == nullptr) return;
     const auto at = findVisible(aiPlace_);
-    if (at) cursor->moveTo(*at, aiLabel_);
+    if (at) {
+        cursor->moveTo(*at, aiLabel_);
+        aiRest_ = 0.35;                             // an AI can make many changes in a second: then only the newest place counts
+    }
     aiFrames_ = at ? 0 : aiFrames_ - 1;
     if (aiFrames_ == 0 && !aiBusy_) cursor->idle();
     requestFrame();

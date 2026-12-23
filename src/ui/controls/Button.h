@@ -144,7 +144,7 @@ public:
     float radius = 3.6f;
     void setOn(bool on);
     bool isOn() const noexcept { return on_; }
-    void setTint(Tint tint) { tint_ = tint; requestFrame(); }
+    void setTint(Tint tint) { if (tint_ != tint) { tint_ = tint; requestFrame(); } }
     void flash() { flash_.trigger(); requestFrame(); }        // lights up for a moment: MIDI came in
 
     void draw(Canvas& c) override;

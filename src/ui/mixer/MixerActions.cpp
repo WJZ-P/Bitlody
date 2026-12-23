@@ -141,7 +141,9 @@ void MixerPanel::openDevice(TrackId track, DeviceId device) {
     if (ui.editor().track != track) select(track);
     ui.editor().device = device;
     ui.editor().notify();
-    ui.run("ui_show", {{"panel", "devices"}});
+    // A plug-in has a window of its own, and the mixer stays where it is.
+    if (const Device* d = device ? ui.project().findDevice(device) : nullptr; d != nullptr && d->isPlugin() && ui.window.onPluginWindow) ui.window.showPlugin(device);
+    else ui.run("ui_show", {{"panel", "devices"}});
 }
 
 void MixerPanel::toggle(Switch what, TrackId track, bool on, juce::ModifierKeys mods) {

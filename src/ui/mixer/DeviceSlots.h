@@ -19,8 +19,6 @@ namespace bitlody::ui::mixer {
 
 // What a device does in the chain, also for plug-ins. Unknown ones count as audio effects.
 DeviceKind roleOf(UiContext& ui, const Device& device);
-// Its name. The name of a type or of a factory preset is shown in the language of the interface.
-const std::string& titleOf(const UiContext& ui, const Device& device);
 
 // One line of the list.
 class SlotRow final : public Control {

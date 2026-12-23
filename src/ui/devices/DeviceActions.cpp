@@ -6,6 +6,7 @@
 #include "engine/Engine.h"
 #include "ui/Overlay.h"
 #include "ui/controls/TextField.h"
+#include "ui/song/SongMenus.h"
 
 #include <algorithm>
 #include <cmath>
@@ -115,12 +116,6 @@ const DevicePreset* factoryPresetOf(const Device& device) {
     if (spec == nullptr) return nullptr;
     const auto it = std::find_if(spec->presets.begin(), spec->presets.end(), [&](const DevicePreset& p) { return p.name == device.name; });
     return it != spec->presets.end() ? &*it : nullptr;
-}
-
-std::string nameFor(const UiContext& ui, const Device& device) {
-    if (const auto* p = factoryPresetOf(device)) return ui.tr(p->name, p->nameZh);
-    if (const auto* spec = findDeviceSpec(device.type); spec != nullptr && device.name == spec->name) return ui.tr(spec->name, spec->nameZh);
-    return device.name;
 }
 
 // ----------------------------------------------------------------------------------- whole devices
@@ -272,7 +267,7 @@ void copy(UiContext& ui, const Ids& wanted) {
     text[kClipboardKey] = std::move(list);
     if (!files.empty()) text["files"] = std::move(files);
     clipboard().write(text.dump());
-    if (ui.overlay != nullptr) ui.overlay->toast(devices.size() == 1 ? ui.tr("Copied: ", "已复制：") + nameFor(ui, *ui.project().findDevice(devices.front())) : std::to_string(devices.size()) + ui.tr(" devices copied", " 个设备已复制"));
+    if (ui.overlay != nullptr) ui.overlay->toast(devices.size() == 1 ? ui.tr("Copied: ", "已复制：") + deviceName(ui, *ui.project().findDevice(devices.front())) : std::to_string(devices.size()) + ui.tr(" devices copied", " 个设备已复制"));
 }
 
 namespace {
@@ -393,7 +388,7 @@ void savePreset(UiContext& ui, DeviceId id) {
     const Device* device = ui.project().findDevice(id);
     if (device == nullptr || ui.overlay == nullptr) return;
     UiContext* context = &ui;
-    ui.overlay->askText(ui.tr("Name of the preset", "预设名称"), nameFor(ui, *device), [context, id](const std::string& name) {
+    ui.overlay->askText(ui.tr("Name of the preset", "预设名称"), deviceName(ui, *device), [context, id](const std::string& name) {
         if (name.empty() || context->project().findDevice(id) == nullptr) return;
         const auto save = [context, id, name](bool replace) {
             if (!context->run("preset_save", {{"device", id.str()}, {"name", name}, {"replace", replace}})) return;

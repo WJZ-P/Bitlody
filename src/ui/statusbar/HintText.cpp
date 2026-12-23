@@ -20,11 +20,12 @@ HintText::HintText(UiContext& context) : View(context) {
 }
 
 void HintText::tick(double dt) {
-    if (!ui.hint.empty() && ui.hint != shown_) {
+    const bool wanted = ui.hintCut && !ui.hint.empty();
+    if (wanted && ui.hint != shown_) {
         shown_ = ui.hint;
         requestFrame();
     }
-    there_.set(ui.hint.empty() ? 0.0f : 1.0f);
+    there_.set(wanted ? 1.0f : 0.0f);
     if (ui.reducedMotion) there_.snap(there_.target());
     else if (there_.step(dt)) requestFrame();
 }

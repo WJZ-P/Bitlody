@@ -406,21 +406,7 @@ void PianoRoll::compare() {
 
 bool PianoRoll::keyPressed(const juce::KeyPress& key) {
     if (key == juce::KeyPress::escapeKey && cancelGestures()) return true;
-    const bool asks = toolbar_->proposal().isVisible(), plain = !key.getModifiers().isAnyModifierKeyDown() && !ui.editor().typingKeyboard;
-    if (runShortcut(ui, key, scope::roll | (asks ? static_cast<unsigned>(scope::proposal) : 0u))) return true;
-    // Keys without an entry in the table of shortcuts.
-    const auto letter = juce::CharacterFunctions::toLowerCase(static_cast<juce::juce_wchar>(key.getKeyCode()));
-    if (plain && letter == '0' && shortcuts(ui).byId("tool.paint") == nullptr) {
-        roll_.brush = true;
-        ui.editor().rollTool = Tool::draw;
-        ui.editor().notify();
-        return true;
-    }
-    if (plain && letter == 'v' && asks) {
-        compare();
-        return true;
-    }
-    return false;
+    return runShortcut(ui, key, scope::roll | (toolbar_->proposal().isVisible() ? static_cast<unsigned>(scope::proposal) : 0u));
 }
 
 std::function<void()> PianoRoll::actionFor(const std::string& wanted) {
@@ -481,6 +467,11 @@ std::function<void()> PianoRoll::actionFor(const std::string& wanted) {
         {"grid.64", {0, grid(60)}},
         {"tool.select", {0, tool(Tool::select)}},
         {"tool.draw", {0, tool(Tool::draw)}},
+        {"tool.paint", {0, [](Self& s) {
+             s.roll_.brush = true;
+             s.ui.editor().rollTool = Tool::draw;
+             s.ui.editor().notify();
+         }}},
         {"tool.erase", {0, tool(Tool::erase)}},
         {"tool.split", {0, tool(Tool::split)}},
         {"tool.mute", {0, tool(Tool::mute)}},
@@ -522,6 +513,7 @@ std::function<void()> PianoRoll::actionFor(const std::string& wanted) {
             ui.run(command);
         };
     }
+    if (wanted == "ai.compare") return toolbar_->proposal().isVisible() ? std::function<void()>([this] { compare(); }) : nullptr;
     const auto it = table.find(wanted);
     if (it == table.end()) return {};
     const int needs = it->second.needs;

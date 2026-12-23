@@ -708,14 +708,7 @@ std::vector<MenuItem> DeviceChain::menuFor(DeviceId device) {
     items.push_back(MenuItem::line());
     for (const auto& [id, icon] : kEdits) items.push_back(shortcutItem(ui, id, icon));
     items.push_back(MenuItem::line());
-    for (auto& m : deviceMenu(ui, device)) {
-        // The shared menu calls this the same as "Copy" in Chinese; the shortcut list has a better word for it.
-        if (m.text == ui.tr("Duplicate", "复制")) {
-            m.text = ui.tr("Duplicate", "重复");
-            m.icon = "stack-simple";
-        }
-        items.push_back(std::move(m));
-    }
+    for (auto& m : deviceMenu(ui, device)) items.push_back(std::move(m));
     return items;
 }
 

@@ -168,6 +168,28 @@ TEST_CASE("the light of a slot bypasses the device, the rest opens it") {
     CHECK(r.ui.editor().dock == DockTab::devices);
 }
 
+TEST_CASE("a plug-in opens in a window of its own, and the mixer stays") {
+    Song r;
+    r.ui.editor().dock = DockTab::mixer;
+    const DeviceId device = r.addDevice(r.bass, "eq");
+    REQUIRE(r.doc().edit(EditInfo("Plug-in"), [&](Project& p) -> Result<void> {
+        Device* const d = p.editDevice(device);
+        d->type = "plugin";
+        d->name = "Serum";
+        d->params.clear();
+        return {};
+    }).ok());
+    r.settle();
+    DeviceId opened;
+    r.ui.window.onPluginWindow = [&](DeviceId id) { opened = id; };
+    const RectF slot = r.where("mixer." + device.str());
+    r.input.click(slot.x + 40.0f, slot.cy());
+    r.settle();
+    CHECK(opened == device);
+    CHECK(r.ui.editor().device == device);
+    CHECK(r.ui.editor().dock == DockTab::mixer);
+}
+
 TEST_CASE("devices are dragged to another place and to another strip") {
     Song r;
     const DeviceId eq = r.addDevice(r.bass, "eq"), comp = r.addDevice(r.bass, "compressor");

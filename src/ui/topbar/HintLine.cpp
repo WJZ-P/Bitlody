@@ -14,6 +14,7 @@ namespace fonts = gfx::fonts;
 namespace {
 
 constexpr std::string_view kDot = " · ";
+constexpr float kTextX = 24.0f, kTextEnd = 7.0f;
 
 bool mentions(std::string_view text, std::string_view key) noexcept { return text.find(key) != std::string_view::npos; }
 
@@ -32,8 +33,16 @@ HintLine::HintLine(UiContext& context) : View(context) {
     setInterceptsMouseClicks(false, false);
 }
 
+void HintLine::visibilityChanged() {
+    if (!isVisible()) ui.hintCut = true;
+}
+
 void HintLine::tick(double dt) {
-    if (hovered_.text != ui.hint) hovered_.text = ui.hint;
+    if (hovered_.text != ui.hint) {
+        hovered_.text = ui.hint;
+        length_ = ui.gfx.text.measure(fonts::small, ui.hint);
+    }
+    ui.hintCut = kTextX + length_ > area().w - kTextEnd;
     const Line& next = ui.hint.empty() && idle ? idle() : hovered_;
     if (next.text != shown_.text || next.tint != shown_.tint) {
         // Numbers that count up in the same sentence do not move; another sentence slides in.
@@ -54,8 +63,8 @@ void HintLine::draw(Canvas& c) {
     c.icon(shown_.icon, 6.0f, r.cy() - 6.5f, 13.0f, tint);
 
     const gfx::ScopedAlpha fade(c, 0.35f + 0.65f * change_.easeOut());
-    const float baseline = r.cy() + gfx::TextEngine::capHeight(fonts::small) / 2.0f + 2.5f * (1.0f - change_.easeOut()), right = r.right() - 7.0f;
-    float x = 24.0f;
+    const float baseline = r.cy() + gfx::TextEngine::capHeight(fonts::small) / 2.0f + 2.5f * (1.0f - change_.easeOut()), right = r.right() - kTextEnd;
+    float x = kTextX;
     std::string_view rest = shown_.text;
     for (bool first = true; !rest.empty(); first = false) {
         const auto dot = rest.find(kDot);

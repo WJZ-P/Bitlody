@@ -141,6 +141,16 @@ TEST_CASE("A tooltip goes when its view is deleted, and none appears during a dr
     rig.key("esc");
     rig.settle();
 
+    // Opened by a key while the pointer stays where it is: nothing from below comes up, however long it rests there.
+    rig.input->move(400, 300);
+    rig.frame();
+    rig.hover("one");
+    rig.overlay().showMenu({item("A"), item("B")}, rig.plain, rig.plain.area());
+    rig.run(2.0);
+    CHECK(rig.bubble() == nullptr);
+    rig.key("esc");
+    rig.settle();
+
     rig.input->move(400, 300);
     rig.frame();
     rig.input->press(250, 50);

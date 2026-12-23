@@ -76,7 +76,7 @@ private:
 const std::vector<Dock::Entry>& Dock::entries() {
     static const std::vector<Entry> list = {
         {DockTab::pianoRoll, "piano-roll", {"Piano roll", "钢琴卷帘"}, {"The notes of the selected clip", "编辑所选片段的音符"}, "view.piano_roll"},
-        {DockTab::stepGrid, "grid-four", {"Steps", "步进"}, {"Beats as a grid of steps", "用步进格编排节奏"}, "view.step_grid"},
+        {DockTab::stepGrid, "grid-four", {"Steps", "步进格"}, {"Beats as a grid of steps", "用步进格编排节奏"}, "view.step_grid"},
         {DockTab::mixer, "faders", {"Mixer", "混音台"}, {"Volume, pan and sends of all tracks", "所有轨道的音量、声像和发送"}, "view.mixer"},
         {DockTab::devices, "plugs-connected", {"Devices", "设备链"}, {"Instrument and effects of the selected track", "所选轨道的乐器和效果"}, "view.devices"},
         {DockTab::audioClip, "waveform", {"Audio", "音频"}, {"The recording in the selected clip", "编辑所选的音频片段"}, "view.audio_clip"},
@@ -147,10 +147,7 @@ void Dock::refresh() {
 
 View* Dock::panel() const { return shown_ == DockTab::none ? nullptr : panel(shown_); }
 
-void Dock::show(DockTab tab) {
-    if (tab == shown_ && (tab == DockTab::none || panel(tab) != nullptr)) return;
-    const bool wasOpen = shown_ != DockTab::none;
-    shown_ = tab;
+View* Dock::need(DockTab tab) {
     auto& slot = panels_[static_cast<std::size_t>(tab)];
     if (tab != DockTab::none && !slot) {
         slot = create(tab, ui);
@@ -161,6 +158,14 @@ void Dock::show(DockTab tab) {
             tools->dockTools()->setInterceptsMouseClicks(false, true);
         }
     }
+    return slot.get();
+}
+
+void Dock::show(DockTab tab) {
+    if (tab == shown_ && (tab == DockTab::none || panel(tab) != nullptr)) return;
+    const bool wasOpen = shown_ != DockTab::none;
+    shown_ = tab;
+    need(tab);
     for (const auto& e : entries()) {
         View* const p = panel(e.tab);
         if (p == nullptr) continue;

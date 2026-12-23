@@ -26,7 +26,7 @@ namespace bitlody { class PluginWindows; }
 
 namespace bitlody::ui {
 
-class DeviceChain final : public View, public DropTarget, public ShortcutTarget, public Locator, private CardOwner {
+class DeviceChain final : public View, public DropTarget, public ShortcutTarget, public Locator, public PluginWindowHost, private CardOwner {
 public:
     explicit DeviceChain(UiContext& context);
     ~DeviceChain() override;

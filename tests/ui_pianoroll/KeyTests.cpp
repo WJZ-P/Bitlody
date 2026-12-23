@@ -1,6 +1,7 @@
 // What the keys and the menus do to the notes.
 #include "Rig.h"
 
+#include "core/Edit.h"
 #include "ui/overlay/Shortcuts.h"
 #include "ui/pianoroll/Actions.h"
 
@@ -172,11 +173,18 @@ TEST_CASE("every shortcut of the piano roll is answered") {
     r.open(kLine());
     r.select({0, 1});
     r.panel->notes().takeFocus();
+    CHECK_FALSE(canRunShortcut(r.ui, "ai.compare"));         // nothing to compare with
+    Proposal& proposal = r.session->proposals().begin("Shorter", Actor::ai("Claude"));
+    REQUIRE(proposal.doc->edit(EditInfo("Shorter", proposal.author), [&](Project& p) { return edit::editNotes(p, r.editor().clip, [](MidiContent& m) -> Result<void> { m.notes.pop_back(); return {}; }); }).ok());
+    proposal.state = Proposal::State::ready;
+    r.session->proposals().touched(proposal);
+    r.settle();
     for (const auto& s : shortcuts(r.ui).all()) {
         if ((s.scopes & scope::roll) == 0) continue;
         INFO(s.id);
         CHECK(canRunShortcut(r.ui, s.id));
     }
+    REQUIRE(r.session->proposals().reject(proposal.id).ok());
     // The same without a clip: whatever needs one is off, nothing falls over.
     r.editor().clip = {};
     r.editor().notes.clear();

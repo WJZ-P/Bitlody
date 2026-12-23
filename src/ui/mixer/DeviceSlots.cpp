@@ -36,21 +36,13 @@ DeviceKind roleOf(UiContext& ui, const Device& device) {
     return plugin == nullptr ? DeviceKind::audioEffect : plugin->isInstrument ? DeviceKind::instrument : plugin->isNoteEffect ? DeviceKind::noteEffect : DeviceKind::audioEffect;
 }
 
-const std::string& titleOf(const UiContext& ui, const Device& device) {
-    const auto* spec = findDeviceSpec(device.type);
-    if (spec == nullptr) return device.name;
-    const auto preset = std::find_if(spec->presets.begin(), spec->presets.end(), [&](const DevicePreset& p) { return p.name == device.name; });
-    if (preset != spec->presets.end()) return ui.tr(preset->name, preset->nameZh);
-    return device.name == spec->name ? ui.tr(spec->name, spec->nameZh) : device.name;
-}
-
 // -------------------------------------------------------------------------------------------- row
 SlotRow::SlotRow(UiContext& context, Kind kind) : Control(context), kind_(kind) {
     focusable = false;
 }
 
 void SlotRow::show(const Device& d, Change change) {
-    const std::string& name = titleOf(ui, d);
+    const std::string& name = deviceName(ui, d);
     if (device_ != d.id || name_ != name || enabled_ != d.enabled || change_ != change) requestFrame();
     const bool other = device_ != d.id;
     device_ = d.id;
@@ -373,7 +365,7 @@ void DeviceSlots::showHidden(View& owner) {
     std::vector<MenuItem> items;
     for (std::size_t i = static_cast<std::size_t>(std::max(0, rows_ - 1)); i < track->devices.size(); ++i) {
         const Device& d = *track->devices[i];
-        items.push_back(item(titleOf(ui, d), deviceIcon(d), [self, id = d.id] { if (self != nullptr && self->onOpen) self->onOpen(id); }));
+        items.push_back(item(deviceName(ui, d), deviceIcon(d), [self, id = d.id] { if (self != nullptr && self->onOpen) self->onOpen(id); }));
         items.back().checked = d.enabled;
     }
     items.push_back(MenuItem::line());

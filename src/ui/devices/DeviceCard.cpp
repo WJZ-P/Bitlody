@@ -391,7 +391,7 @@ void DeviceCard::mouseDrag(const juce::MouseEvent& e) {
     ui.overlay->dragFrom(*this, e, [this] {
         const devices::Ids ids = owner_.actingOn(device());
         DragItem item = chainDrag(ui, ids);
-        if (ids.size() == 1) item.label = devices::nameFor(ui, model());     // as in the title
+        if (ids.size() == 1) item.label = deviceName(ui, model());     // as in the title
         return item;
     });
 }
@@ -408,7 +408,7 @@ void DeviceCard::showMenu(float x, float y) {
 std::string DeviceCard::hintText() {
     std::string text;
     if (status_.state != DeviceState::ready && !status_.message.empty()) text = status_.message + " · ";
-    else if (link_.spec != nullptr) text = devices::nameFor(ui, model()) + " · ";
+    else if (link_.spec != nullptr) text = deviceName(ui, model()) + " · ";
     text += folded_ ? ui.tr("Double-click unfolds", "双击展开") : model().isPlugin() ? ui.tr("Double-click on the title opens its window", "双击标题打开插件窗口") : ui.tr("Double-click on the title folds", "双击标题折叠");
     return text + ui.tr(" · Drag to move · ", " · 拖动移动 · ") + shortcutText("alt") + ui.tr("-drag copies · Right-click for more", " 拖动复制 · 右键更多");
 }

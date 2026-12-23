@@ -164,6 +164,7 @@ private:
     Place aiPlace_;                                 // where an AI has worked last
     std::string aiLabel_;
     int aiFrames_ = 0;                              // more tries to find that place on the screen
+    double aiRest_ = 0.0;                           // seconds until its cursor may go elsewhere
     bool aiBusy_ = false;
 
     struct BigDialog {

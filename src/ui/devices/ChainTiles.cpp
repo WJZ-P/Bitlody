@@ -339,7 +339,7 @@ void GhostTile::draw(Canvas& c) {
     c.box(r, t.aiSoft.withAlpha(0.55f), t.panelRadius);
     c.outline(r, t.ai.withAlpha(0.9f), t.panelRadius, 1.5f);
     c.iconIn(deviceIcon(device_), {6.0f, 0.0f, 22.0f, 30.0f}, 15.0f, t.ai);
-    c.textIn(fonts::strong, {30.0f, 0.0f, r.w - 38.0f, 30.0f}, devices::nameFor(ui, device_), t.text);
+    c.textIn(fonts::strong, {30.0f, 0.0f, r.w - 38.0f, 30.0f}, deviceName(ui, device_), t.text);
     c.textIn(fonts::small, {10.0f, 28.0f, r.w - 20.0f, 16.0f}, ui.tr("The AI proposes to add this", "AI 建议添加"), t.ai);
     float y = 54.0f;
     std::size_t shown = 0;

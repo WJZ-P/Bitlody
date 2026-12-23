@@ -246,6 +246,29 @@ TEST_CASE("the hint line explains what the pointer is over") {
         }
 }
 
+TEST_CASE("a hint that has no room in its line is left to the status bar") {
+    for (const int width : {1720, 900}) {
+        INFO("window " << width);
+        Rig r(width);
+        View thing(r.ui);
+        r.root.addAndMakeVisible(thing);
+        thing.setBounds(200, 400, 100, 50);
+        thing.hint = "Tempo";
+        r.input->move(250.0f, 425.0f);
+        r.frames(2);
+        const bool there = r.shows("topbar.hint");
+        CHECK(r.ui.hint == "Tempo");
+        CHECK(r.ui.hintCut == !there);
+        for (int i = 0; i < 40; ++i) thing.hint += " · Drag to change";
+        r.frames(2);
+        CHECK(r.ui.hintCut);
+        r.input->move(250.0f, 600.0f);
+        r.frames(2);
+        CHECK(r.ui.hint.empty());
+        CHECK(r.ui.hintCut == !there);
+    }
+}
+
 TEST_CASE("the cat listens, works and sleeps") {
     Rig r;
     r.addTrack("Lead");

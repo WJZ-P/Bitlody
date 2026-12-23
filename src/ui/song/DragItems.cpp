@@ -133,7 +133,7 @@ DragItem chainDrag(UiContext& ui, const std::vector<DeviceId>& devices) {
     for (const auto id : devices) ids.push_back(id.str());
     const Track* owner = nullptr;
     const Device* first = devices.empty() ? nullptr : ui.project().findDevice(devices.front(), &owner);
-    return make("chain", {{"devices", std::move(ids)}}, devices.size() == 1 && first ? first->name : std::to_string(devices.size()) + ui.tr(" devices", " 个设备"),
+    return make("chain", {{"devices", std::move(ids)}}, devices.size() == 1 && first ? deviceName(ui, *first) : std::to_string(devices.size()) + ui.tr(" devices", " 个设备"),
                 first ? deviceIcon(*first) : "stack", owner ? ui.theme->track(owner->color).base : ui.theme->accent);
 }
 

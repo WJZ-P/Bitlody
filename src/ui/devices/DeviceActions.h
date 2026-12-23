@@ -14,7 +14,6 @@ namespace bitlody::ui::devices {
 
 edit::DeviceRole roleOf(UiContext& ui, const Device& device);
 edit::RoleOf roles(UiContext& ui);                          // the same for functions of core/Edit.h
-std::string nameFor(const UiContext& ui, const Device& device);       // as people know it: a preset by its name in their language
 
 using Ids = std::vector<DeviceId>;
 

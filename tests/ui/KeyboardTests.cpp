@@ -1,6 +1,7 @@
 // Keys: who gets them, the computer keyboard as an instrument, proposals, and that every shortcut does something.
 #include "Rig.h"
 
+#include "core/Edit.h"
 #include "ui/SongWatch.h"
 
 using namespace bitlody;
@@ -180,7 +181,7 @@ TEST_CASE("no shortcut is without effect") {
     e.clip = clip;
     e.clips = {clip};
     e.notify();
-    rig.session->proposals().begin("Something", Actor::ai("Claude Code"));
+    Proposal& proposal = rig.session->proposals().begin("Something", Actor::ai("Claude Code"));
     std::set<std::string> alive;
     const std::pair<unsigned, const char*> panels[] = {{scope::arrangement, "view.arrangement"}, {scope::roll, "view.piano_roll"}, {scope::steps, "view.step_grid"}, {scope::audio, "view.audio_clip"}, {scope::mixer, "view.mixer"}};
     const auto tryAll = [&] {
@@ -201,6 +202,18 @@ TEST_CASE("no shortcut is without effect") {
     for (const auto& n : rig.song().findClip(clip)->midi->notes) e.notes.push_back(n.id);
     e.notify();
     tryAll();                                       // and now some notes
+    REQUIRE(proposal.doc->edit(EditInfo("A note", proposal.author), [&](Project& p) { return edit::editNotes(p, clip, [&](MidiContent& m) -> Result<void> {
+        Note n;
+        n.id = p.makeId<NoteId>();
+        n.start = kTicksPerBeat;
+        n.pitch = 64;
+        m.notes.push_back(n);
+        return {};
+    }); }).ok());
+    proposal.state = Proposal::State::ready;
+    rig.session->proposals().touched(proposal);
+    rig.frames();
+    tryAll();                                       // and a proposal for them
     const TrackId group = rig.addTrack("Group", "group");
     e.track = group;
     e.notify();

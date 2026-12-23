@@ -44,11 +44,12 @@ struct UiContext {
 
     const std::unique_ptr<SongWatch> watch;
 
-    // ---- Services, set by MainView. The hint is the line in the status bar.
+    // ---- Services, set by MainView. The hint is the line below the menus.
     Overlay* overlay = nullptr;
     Particles* particles = nullptr;
     std::string hint;
     void setHint(std::string text) { if (hint != text) { hint = std::move(text); requestFrame(); } }
+    bool hintCut = true;             // that line has no room for all of it, or is not there: then the status bar shows it
     // Opens the AI panel with some objects of the song as the subject ("c12", "d7", "t3") and a text to start
     // with. Set by the AI panel; while it is empty leave out menu items such as "Ask the AI...".
     std::function<void(std::vector<std::string> subject, std::string text)> askAi;
@@ -57,12 +58,16 @@ struct UiContext {
     struct Window {
         std::function<void(const std::string& page)> onSettings;    // page: "" (the last one) "audio" "midi" "plugins" "appearance" "ai" "shortcuts" "about"
         std::function<void()> onExport, onImport, onOpenSong, onSaveSongAs, onWelcome;
+        std::function<void(const juce::File& song)> onOpenFile;
+        std::function<void(DeviceId plugin)> onPluginWindow;
         void showSettings(const std::string& page = {}) const { if (onSettings) onSettings(page); }
         void showExport() const { if (onExport) onExport(); }
         void importFiles() const { if (onImport) onImport(); }      // audio and MIDI, asks for the files
         void openSong() const { if (onOpenSong) onOpenSong(); }     // asks for the file
+        void openFile(const juce::File& song) const { if (onOpenFile) onOpenFile(song); }           // asks about changes that are not saved
         void saveSongAs() const { if (onSaveSongAs) onSaveSongAs(); }
         void showWelcome() const { if (onWelcome) onWelcome(); }
+        void showPlugin(DeviceId device) const { if (onPluginWindow) onPluginWindow(device); }      // the window of its own
     } window;
 
     // Shorthands

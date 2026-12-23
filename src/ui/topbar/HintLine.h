@@ -5,6 +5,7 @@
 //
 // The first part is brighter. Keys that are held down light up in the text. When the pointer is over nothing
 // in particular it tells what is going on: a recording, an AI at work, the typing keyboard, the last step.
+// A hint that is too long for it is also in the status bar, in full.
 #include "ui/View.h"
 
 #include <functional>
@@ -27,9 +28,11 @@ public:
 
     void draw(Canvas& c) override;
     void tick(double dt) override;
+    void visibilityChanged() override;
 
 private:
     Line shown_, hovered_;
+    float length_ = 0.0f;                                    // of the hint
     Progress change_{0.10f};
 };
 

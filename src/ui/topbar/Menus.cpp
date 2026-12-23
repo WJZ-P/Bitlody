@@ -168,28 +168,11 @@ std::vector<MenuItem> MenuBar::recentItems() {
     std::vector<MenuItem> items;
     for (const auto& file : ui.session.recentSongs()) {
         if (items.size() == 10) break;
-        items.push_back(item(fromJuce(file.getFileNameWithoutExtension()), "music-notes", [this, file] { openRecent(file); }));
+        items.push_back(item(fromJuce(file.getFileNameWithoutExtension()), "music-notes", [u = &ui, file] { u->window.openFile(file); }));
         items.back().shortcut = fromJuce(file.getParentDirectory().getFileName());          // tells two songs of the same name apart
         items.back().checked = file == ui.session.songFile();
     }
     return items;
-}
-
-void MenuBar::openRecent(const juce::File& file) {
-    UiContext* const u = &ui;
-    const Json params = {{"path", fromJuce(file.getFullPathName())}};
-    if (!u->doc().isModified() || u->overlay == nullptr) {
-        u->run("song_open", params);
-        return;
-    }
-    const auto open = [u, params](bool discard) {
-        Json p = params;
-        if (discard) p["discard"] = true;
-        u->run("song_open", p);
-    };
-    std::vector<DialogButton> buttons{{ui.tr("Cancel", "取消"), DialogButton::Role::cancel, {}}, {ui.tr("Don't save", "不保存"), DialogButton::Role::danger, [open] { open(true); }}};
-    if (ui.session.songFile() != juce::File()) buttons.push_back({ui.tr("Save", "保存"), DialogButton::Role::primary, [u, open] { if (u->run("song_save")) open(false); }});
-    ui.overlay->showDialog(ui.tr("Save the changes first?", "先保存修改吗？"), "\"" + ui.project().name + "\"" + ui.tr(" has changes that are not saved yet.", " 有还没保存的修改。"), std::move(buttons));
 }
 
 void MenuBar::showSongInfo() {

@@ -55,6 +55,13 @@ public:
     virtual View* dockTools() = 0;
 };
 
+// Who keeps the windows of the plug-ins: the device chain. Others open them with UiContext::Window::showPlugin().
+class PluginWindowHost {
+public:
+    virtual ~PluginWindowHost() = default;
+    virtual void openPluginWindow(DeviceId device) = 0;
+};
+
 // Fixed sizes in units
 namespace metrics {
 inline constexpr int topBar = 56;

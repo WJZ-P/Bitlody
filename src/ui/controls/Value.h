@@ -7,7 +7,7 @@
 //     cutoff->onEnd = [this] { ui.doc().endGesture(); };
 //     cutoff->setValue(device.value("cutoff"));                            // whenever the song changes
 //
-// Mouse: drag, Shift for fine steps, wheel, double click or Ctrl/Alt click for the default value, right
+// Mouse: drag, Shift for fine steps, Alt+wheel, double click or Ctrl/Alt click for the default value, right
 // click for a menu. Keys: arrows, Page Up/Down, Home/End, Delete for the default, Enter or a digit to type.
 #include "devices/Param.h"
 #include "ui/controls/Control.h"

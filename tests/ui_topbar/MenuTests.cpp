@@ -57,6 +57,22 @@ TEST_CASE("menus show the keys that the shortcuts have right now") {
     CHECK(r.find("topbar.undo")->tooltip.find("F9") != std::string::npos);      // tooltips of buttons as well
 }
 
+TEST_CASE("a recent song is opened by the window, which asks about changes first") {
+    Rig r;
+    const juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("bitlody-topbar-test-" + juce::Uuid().toString());
+    const juce::File song = folder.getChildFile("Night Bus.bitlody");
+    REQUIRE(r.session->saveSong(song).ok());
+    r.session->newSong();
+    juce::File asked;
+    r.ui.window.onOpenFile = [&](const juce::File& file) { asked = file; };
+    const auto items = r.bar->menus().fileItems();
+    const MenuItem* const item = Rig::item(items, "Open recent>Night Bus");
+    CHECK(item != nullptr);
+    if (item != nullptr) item->action();
+    CHECK(asked == song);
+    folder.deleteRecursively();
+}
+
 TEST_CASE("the texts follow the state of the song") {
     Rig r;
     Items edit = r.bar->menus().editItems();
