@@ -241,7 +241,7 @@ void Graph::runTrack(int index, Scratch& x) noexcept {
 
     for (const DevicePlan& d : t.devices) d.slot->followKnobs([&d](int i) { return d.automates(i); });
     readSidechains(t);      // also while asleep, so that the delay lines hold the right moment when the track wakes up
-    const bool fed = mixInputs(t, s, x), work = fed || hasWork(t, s);
+    const bool fed = mixInputs(t, s, x), work = fed || hasWork(t, s) || hearsSidechain(t);
     if (s.asleep && !work && t.tailFrames >= 0) {
         // Keep the knobs moving with the automation for everybody who looks at them.
         const Segment& first = block_->segments[0];
@@ -362,6 +362,14 @@ void Graph::addInput(const TrackPlan& t, TrackState& s, const Segment& segment, 
     s.input.apply(channel(t.monitorChannel + (stereo ? 1 : 0)), x.b.data(), segment.frames);
     addAudio(x.a.data(), l, segment.frames);
     addAudio(x.b.data(), r, segment.frames);
+}
+
+// A compressor that sleeps through the beginning of a kick would duck too little what starts in the middle of it.
+bool Graph::hearsSidechain(const TrackPlan& t) const noexcept {
+    return std::any_of(t.devices.begin(), t.devices.end(), [this](const DevicePlan& d) {
+        if (d.sidechain < 0) return false;
+        return !plan_->tracks[static_cast<std::size_t>(d.sidechain)].state->silent || (d.sideDelay.line && !d.sideDelay.line->quiet());
+    });
 }
 
 void Graph::readSidechains(const TrackPlan& t) noexcept {

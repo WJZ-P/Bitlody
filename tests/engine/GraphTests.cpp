@@ -254,6 +254,26 @@ TEST_CASE("Sidechains arrive in time") {
     CHECK(hits(again.r) == std::vector<int>{25234});
 }
 
+TEST_CASE("A track without a sound of its own hears its sidechain") {
+    // A compressor there has to know of the kick already when the pad comes in, wherever the blocks begin.
+    for (const bool waits : {false, true}) {
+        Project p = emptySong();
+        const auto key = addPart(p, "hold", {note(1, 2)}), listener = addPart(p, "hold", {note(2, 0.5)});
+        if (waits) addDevice(p, listener, "latent", {{"frames", 700}});
+        addDevice(p, listener, "listen", {}, {{"sidechain", key.str()}});
+        p.editTrack(key)->mute = true;
+        GraphRig small(p), large(p);
+        small.blockSize = 64;
+        large.blockSize = 1024;
+        const int late = small.plan->latency;
+        const auto a = small.play(0, 100000), b = large.play(0, 100000);
+        CHECK(a.r[static_cast<std::size_t>(24000 + late - 10)] == 0.0f);
+        for (const int at : {24000 + 10, 47000, 49000, 71000}) CHECK(a.r[static_cast<std::size_t>(at + late)] == 0.125f);
+        CHECK((a.l == b.l));
+        CHECK((a.r == b.r));
+    }
+}
+
 TEST_CASE("Tracks and sends that are removed or moved do not click") {
     // Constant signals show every step.
     const auto steepest = [](const std::vector<float>& x, float before) {
@@ -452,7 +472,10 @@ TEST_CASE("Helpers change nothing about the sound") {
     for (const auto g : groups) addDevice(p, g, "latent", {{"frames", static_cast<double>(random() % 500)}});
     for (int i = 0; i < 24; ++i) {
         std::vector<Note> notes;
-        for (int k = 0; k < 60; ++k) notes.push_back(note((random() % 64) * 0.25, 0.1 + (random() % 20) * 0.1, 36 + static_cast<int>(random() % 48), 40 + static_cast<int>(random() % 80)));
+        for (int k = 0; k < 60; ++k) {
+            const auto start = random() % 64, length = random() % 20, pitch = random() % 48, velocity = random() % 80;      // one after the other: the same song everywhere
+            notes.push_back(note(start * 0.25, 0.1 + length * 0.1, 36 + static_cast<int>(pitch), 40 + static_cast<int>(velocity)));
+        }
         const auto t = addPart(p, "tone", notes);
         Track& track = *p.editTrack(t);
         track.pan = (random() % 200) / 100.0 - 1.0;

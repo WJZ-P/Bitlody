@@ -57,6 +57,7 @@ private:
     bool monitors(const TrackPlan& t, bool playing) const noexcept;
     void addInput(const TrackPlan& t, TrackState& s, const Segment& segment, Scratch& x, float* l, float* r) const noexcept;
     void readSidechains(const TrackPlan& t) noexcept;
+    bool hearsSidechain(const TrackPlan& t) const noexcept;
     void runSegment(const TrackPlan& t, TrackState& s, const Segment& segment, Scratch& x) noexcept;
     void runDevice(const TrackState& s, const DevicePlan& d, const Segment& segment, Scratch& x, float* l, float* r) noexcept;
     void automate(const DevicePlan& d, double tick) noexcept;
