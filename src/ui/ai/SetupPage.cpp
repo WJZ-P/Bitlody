@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <utility>
 
 namespace bitlody::ui::ai {
@@ -134,6 +135,21 @@ protected:
             y += 16.0f;
         }
     }
+    // The visible ones in a row, or in several when the panel is narrow. Returns where the last one ends.
+    juce::Point<int> placeRow(std::initializer_list<Button*> buttons, int y, int left, int right, int gap) {
+        int x = left;
+        for (Button* b : buttons) {
+            if (!b->isVisible()) continue;
+            const int w = std::min(right - left, b->idealWidth() + (b->look == Button::Look::primary ? 16 : 0));
+            if (x > left && x + w > right) {
+                x = left;
+                y += 30;
+            }
+            b->setBounds(x, y, w, 26);
+            x += w + gap;
+        }
+        return {x, y};
+    }
     void prepare(Button& b, const char* name) {
         b.id = name;
         b.font = fonts::small;
@@ -188,14 +204,9 @@ protected:
     int layOutContent(int y, int left, int right) override {
         y = put(text_, assistant_.claude().found() ? ui.tr("It runs in the background with your sign-in and your plan. Here it only gets the tools of Bitlody: no files, no terminal.", "在后台运行，使用你已登录的账户和套餐。在这里它只能用 Bitlody 的工具，碰不到文件和终端。")
                                                    : ui.tr("If you have Claude Code, Bitlody can use it with your sign-in and your plan.", "如果你装了 Claude Code，Bitlody 可以直接用你的账户和套餐。"), y, left, right);
-        int x = left;
-        for (Button* b : {&use_, &again_, &install_}) {
-            if (!b->isVisible()) continue;
-            b->setBounds(x, y, b->idealWidth() + (b == &use_ ? 16 : 0), 26);
-            x += b->getWidth() + 6;
-        }
-        spinner_.setBounds(x + 2, y + 5, 16, 16);
-        return y + 26;
+        const auto end = placeRow({&use_, &again_, &install_}, y, left, right, 6);
+        spinner_.setBounds(end.x + 2, end.y + 5, 16, 16);
+        return end.y + 26;
     }
     void drawContent(Canvas& c) override { draw(c, text_, theme().textDim); }
 
@@ -270,14 +281,9 @@ protected:
         y = put(text_, !problem_.empty() ? problem_
                        : juce::SystemStats::getOperatingSystemType() & juce::SystemStats::Windows ? std::string(ui.tr("The key is kept in the credential manager of Windows, never in the song.", "密钥只保存在 Windows 凭据管理器里，不会写进歌曲。"))
                                                                                                    : std::string(ui.tr("The key is kept in the keychain, never in the song.", "密钥只保存在系统钥匙串里，不会写进歌曲。")), y, left, right);
-        int x = left;
-        for (Button* b : {&use_, &get_, &forget_}) {
-            if (!b->isVisible()) continue;
-            b->setBounds(x, y, b->idealWidth() + (b == &use_ ? 16 : 0), 26);
-            x += b->getWidth() + 4;
-        }
-        spinner_.setBounds(x + 4, y + 5, 16, 16);
-        y += 26 + 4;
+        const auto end = placeRow({&use_, &get_, &forget_}, y, left, right, 4);
+        spinner_.setBounds(end.x + 4, end.y + 5, 16, 16);
+        y = end.y + 26 + 4;
         other_.setBounds(left - 10, y, other_.idealWidth(), 22);
         return y + 20;
     }
