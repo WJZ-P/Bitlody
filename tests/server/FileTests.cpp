@@ -78,6 +78,7 @@ TEST_CASE("Songs: save, open, new", "[songs]") {
     const auto recent = app.ai("song_recent");
     REQUIRE(recent);
     CHECK(recent->data["songs"].size() == 2);
+    CHECK(contains(recent->text, "120 BPM"));
     CHECK(recent->data["songs"][0]["name"] == "Night Bus");
 }
 

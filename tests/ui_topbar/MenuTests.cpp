@@ -70,6 +70,7 @@ TEST_CASE("a recent song is opened by the window, which asks about changes first
     CHECK(item != nullptr);
     if (item != nullptr) item->action();
     CHECK(asked == song);
+    CHECK((item != nullptr && item->shortcut.rfind("120 BPM", 0) == 0));
     folder.deleteRecursively();
 }
 

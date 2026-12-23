@@ -188,6 +188,23 @@ Json SongFile::infoOf(const Project& song) {
     return info;
 }
 
+std::string SongFile::summary(const juce::File& file) {
+    const auto info = readInfo(file);
+    if (!info || !info->is_object()) return {};
+    std::string text;
+    const auto add = [&](const std::string& part) { text += (text.empty() ? "" : " \xc2\xb7 ") + part; };
+    if (const auto bpm = info->find("bpm"); bpm != info->end() && bpm->is_number()) add(juce::String(bpm->get<double>(), 2).trimCharactersAtEnd("0").trimCharactersAtEnd(".").toStdString() + " BPM");
+    if (const auto key = info->find("key"); key != info->end() && key->is_object()) {
+        const auto root = key->find("root"), scale = key->find("scale");
+        if (root != key->end() && root->is_string()) add(root->get<std::string>() + (scale != key->end() && scale->is_string() && scale->get<std::string>().find("minor") != std::string::npos ? "m" : ""));
+    }
+    if (const auto seconds = info->find("seconds"); seconds != info->end() && seconds->is_number() && seconds->get<double>() >= 1.0) {
+        const auto whole = std::lround(std::min(seconds->get<double>(), 360000.0));
+        add(std::to_string(whole / 60) + ":" + (whole % 60 < 10 ? "0" : "") + std::to_string(whole % 60));
+    }
+    return text;
+}
+
 Result<void> SongFile::write(const juce::File& file, const Project& song, const MediaFiles& media) {
     MediaFiles inside;
     for (const auto& m : media)

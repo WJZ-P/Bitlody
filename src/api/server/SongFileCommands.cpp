@@ -1,3 +1,4 @@
+#include "api/SongFile.h"
 #include "api/server/Commands.h"
 #include "api/server/Text.h"
 #include "core/TempoMap.h"
@@ -103,7 +104,8 @@ CommandResult recentSongs(CommandContext& context, const Args&) {
     std::string text;
     Json songs = Json::array();
     for (const auto& f : context.session.recentSongs()) {
-        text += pathText(f) + "\n";
+        const auto summary = SongFile::summary(f);
+        text += pathText(f) + (summary.empty() ? "" : "  (" + summary + ")") + "\n";
         songs.push_back({{"name", fromJuce(f.getFileNameWithoutExtension())}, {"path", pathText(f)}, {"modified", static_cast<double>(f.getLastModificationTime().toMilliseconds()) / 1000.0}});
     }
     return answer(text.empty() ? "No song has been saved or opened yet." : trimmed(text), {{"songs", std::move(songs)}});

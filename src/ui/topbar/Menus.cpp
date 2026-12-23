@@ -1,5 +1,6 @@
 #include "ui/topbar/Menus.h"
 
+#include "api/SongFile.h"
 #include "ui/controls/Scroll.h"
 #include "ui/controls/TextField.h"
 #include "ui/song/DevicePicker.h"
@@ -166,10 +167,14 @@ std::vector<MenuItem> MenuBar::fileItems() {
 
 std::vector<MenuItem> MenuBar::recentItems() {
     std::vector<MenuItem> items;
-    for (const auto& file : ui.session.recentSongs()) {
+    const auto files = ui.session.recentSongs();
+    for (const auto& file : files) {
         if (items.size() == 10) break;
         items.push_back(item(fromJuce(file.getFileNameWithoutExtension()), "music-notes", [u = &ui, file] { u->window.openFile(file); }));
-        items.back().shortcut = fromJuce(file.getParentDirectory().getFileName());          // tells two songs of the same name apart
+        const auto name = file.getFileNameWithoutExtension();
+        const bool twice = std::count_if(files.begin(), files.end(), [&](const juce::File& other) { return other.getFileNameWithoutExtension().equalsIgnoreCase(name); }) > 1;
+        const auto summary = SongFile::summary(file);
+        items.back().shortcut = summary.empty() || twice ? fromJuce(file.getParentDirectory().getFileName()) : summary;
         items.back().checked = file == ui.session.songFile();
     }
     return items;

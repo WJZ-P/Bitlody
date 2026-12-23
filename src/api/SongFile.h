@@ -39,6 +39,8 @@ public:
     static Result<void> write(const juce::File& file, const Project& song, const MediaFiles& media);
 
     static Json infoOf(const Project& song);
+    // For lists: "128 BPM · Am · 0:38". Empty for old files and for those that cannot be read.
+    static std::string summary(const juce::File& file);
 
     // Audio beyond this many bytes is worth the effort of adding instead of rewriting. Tests make it smaller.
     static std::int64_t rewriteBelow;
