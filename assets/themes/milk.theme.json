@@ -9,7 +9,7 @@
     "ai": "#7059c6", "aiSoft": "#e2daf4", "good": "#33803f", "warn": "#956100", "danger": "#c33f3c",
     "lcd": "#352d26", "lcdText": "#ffdfba", "lcdDim": "#8c7d6d",
     "meterLow": "#4f9f60", "meterMid": "#c08d1a", "meterHigh": "#cf5148", "meterOff": "#cfc5b6",
-    "gridBar": "#b3a795", "gridBeat": "#c9beae", "gridSub": "#d5cbbc", "laneA": "#eae3d8", "laneB": "#e2dacd",
+    "gridBar": "#bfb4a3", "gridBeat": "#d3c9bb", "gridSub": "#dbd2c5", "laneA": "#eae3d8", "laneB": "#e2dacd",
     "rowWhite": "#ede7dc", "rowBlack": "#e0d7c9", "rowRoot": "#f3dfc4", "rowOutside": "#d3c9ba",
     "keyWhite": "#fcf9f3", "keyBlack": "#5a4f45", "keyText": "#857767", "keyDown": "#b0530e",
     "playhead": "#2c7a3a", "loop": "#b0530e"
