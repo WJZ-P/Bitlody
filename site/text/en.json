@@ -32,7 +32,7 @@
     "title": "From the first note to the mix",
     "roll": "Arrangement and piano roll", "steps": "Step grid", "mixer": "Mixer", "devices": "Devices",
     "roll_text": "Arrange clips and draw automation above, write notes below. Every gap between panels can be dragged.",
-    "steps_text": "Drag sideways to light up a run of steps, up and down for velocity. Each step also has a chance and a ratchet.",
+    "steps_text": "Drag sideways to light up a run of steps, up and down for velocity. Each step also has a chance and repeats.",
     "mixer_text": "Sends, sidechains, groups and loudness on one screen. Plug-ins open straight from their slot.",
     "devices_text": "Instruments and effects form a chain from left to right. Draw waveforms and envelopes with the mouse."
   },
@@ -73,5 +73,5 @@
     "macos_hint": "The package is not signed yet. After macOS blocks the first start, open System Settings → Privacy & Security and choose “Open Anyway”.",
     "language": "The app speaks English and Simplified Chinese, and follows your system the first time it starts."
   },
-  "foot": { "readme": "Read me", "guide": "User guide (Chinese)", "releases": "All versions", "issues": "Report a problem", "parts": "Third-party components" }
+  "foot": { "readme": "Read me", "guide": "User guide", "releases": "All versions", "issues": "Report a problem", "parts": "Third-party components" }
 }

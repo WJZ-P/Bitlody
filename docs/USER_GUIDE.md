@@ -1,5 +1,7 @@
 # Bitlody 使用手册
 
+简体中文 · [English](USER_GUIDE.en.md)
+
 快捷键按 Windows 写；在 Mac 上 `Ctrl` 换成 `⌘`，`Alt` 换成 `⌥`。鼠标停在任何东西上，左上角菜单下面那一行会说明它能怎么操作。
 
 ## 界面

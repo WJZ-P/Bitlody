@@ -142,6 +142,7 @@ def main():
             "lang": code, "folder": folder, "root": root, "site": SITE, "repo": REPO, "shots": shots,
             "version": version, "fonts": fonts, "alternates": alternates,
             "redirect": "" if folder else REDIRECT,
+            "guide": "USER_GUIDE.md" if code.startswith("zh") else "USER_GUIDE.en.md",
             "readme": f"{REPO}/blob/main/{readme}",
             "languages": "".join(
                 f'<option value="{other}" data-href="{root}{target}"{" selected" if other == code else ""}>{label}</option>'

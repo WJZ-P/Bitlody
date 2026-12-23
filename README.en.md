@@ -12,7 +12,7 @@ Write the first half and let it answer with the second. You can see, hear and un
 [![nightly](https://img.shields.io/badge/nightly-Windows%20%7C%20macOS-ffb36b?labelColor=333f48)](https://github.com/WJZ-P/Bitlody/releases/tag/nightly)
 ![C++20](https://img.shields.io/badge/C%2B%2B20-JUCE%209-9da5eb?labelColor=333f48)
 
-[**Web page**](https://wjz-p.github.io/Bitlody/en/) · [**Download**](#download) · [User guide (Chinese)](docs/USER_GUIDE.md)
+[**Web page**](https://wjz-p.github.io/Bitlody/en/) · [**Download**](#download) · [User guide](docs/USER_GUIDE.en.md)
 
 [简体中文](README.md) · [繁體中文](README.zh-TW.md) · English · [日本語](README.ja.md)
 
