@@ -94,10 +94,10 @@ TEST_CASE("Tooltips are for things that explain themselves, not for whole editor
     rig.run(1.0);
     CHECK(rig.bubble() == nullptr);
     CHECK(rig.ui.hint == "Drag to select");
-    rig.hover("plain");                                 // has nothing to say itself, and its parent is no help
+    rig.hover("plain");                                 // an area with a hint, such as the head of a track: the box would lie over the next one
     rig.plain.hint = "Double-click for zero";
     rig.run(1.0);
-    CHECK(rig.bubble() != nullptr);
+    CHECK(rig.bubble() == nullptr);
     CHECK(rig.ui.hint == "Double-click for zero");
 
     // A button does not get a box that repeats what is written on it.
@@ -107,6 +107,10 @@ TEST_CASE("Tooltips are for things that explain themselves, not for whole editor
     rig.run(1.0);
     CHECK(rig.bubble() == nullptr);
     CHECK(rig.ui.hint == "Export");
+    export_.hint = "Click to choose what to export";
+    rig.run(1.0);
+    CHECK(rig.bubble() != nullptr);
+    export_.hint.clear();
     export_.setTip({"Writes the song to a file"});
     rig.run(1.0);
     CHECK(rig.bubble() != nullptr);

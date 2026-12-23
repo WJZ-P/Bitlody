@@ -43,7 +43,7 @@ std::pair<std::string, std::string> nameOfParam(const UiContext& ui, const Proje
     if (name.empty()) name = target.param;
     if (!target.device) return {std::move(name), ui.tr("Mixer", "混音")};
     const Device* d = song.findDevice(target.device);
-    return {std::move(name), d == nullptr ? std::string() : d->name.empty() ? deviceKind(ui, *d) : d->name};
+    return {std::move(name), d == nullptr ? std::string() : d->name.empty() ? deviceKind(ui, *d) : deviceName(ui, *d)};
 }
 
 const LaneInfo& LaneInfos::of(const SongIndex& song, const Track& track, const AutomationLane& lane) {

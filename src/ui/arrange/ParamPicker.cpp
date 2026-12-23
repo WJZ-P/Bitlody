@@ -96,7 +96,7 @@ private:
             if (const ParamSpec* spec = mixerParam(name)) add(song, *track, ParamRef{{}, name}, *spec, mixer, "arrow-elbow-down-right");
         }
         for (const auto& d : track->devices) {
-            const std::string group = d->name.empty() ? deviceKind(ui, *d) : d->name;
+            const std::string group = d->name.empty() ? deviceKind(ui, *d) : deviceName(ui, *d);
             for (const ParamSpec& spec : ui.engine().deviceParams(d->id)) add(song, *track, ParamRef{d->id, spec.id}, spec, group, deviceIcon(*d));
         }
     }

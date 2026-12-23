@@ -27,7 +27,7 @@ public:
     virtual void draw(Canvas&) {}                 // before the children
     virtual void drawOver(Canvas&) {}             // after the children
     virtual void tick(double /*dt*/) {}           // once per produced frame while visible, before any drawing: advance animations, poll meters
-    // Text for the status bar while the mouse is over the view; also the tooltip when `tooltip` is empty.
+    // Text for the line below the menus while the mouse is over the view; for a control also the tooltip when `tooltip` is empty.
     virtual std::string hintText() { return hint; }
 
     std::string hint;                             // e.g. "拖动改变音量 · 双击复位 · Shift 微调"

@@ -120,10 +120,10 @@ View* Bubbles::tooltipTarget() const {
         if (v == nullptr) continue;
         if (!v->tooltip.empty()) return v;
         if (v->hintText().empty()) continue;
-        // A control that nobody has explained describes itself by what is written on it anyway: the status bar will do.
-        if (v->hint.empty() && dynamic_cast<const Control*>(v) != nullptr) return nullptr;
-        // So it will for a whole editor: a box popping up in the middle of the notes would be in the way.
-        return v->getWidth() <= 360 && v->getHeight() <= 120 ? v : nullptr;
+        // Everything else explains itself in the line below the menus: areas like the head of a track, where a box with
+        // the same words would lie over the next one, and controls that only repeat what is written on them.
+        const bool fits = v->getWidth() <= 360 && v->getHeight() <= 120;
+        return fits && !v->hint.empty() && dynamic_cast<const Control*>(v) != nullptr ? v : nullptr;
     }
     return nullptr;
 }
