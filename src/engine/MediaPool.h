@@ -37,6 +37,13 @@ public:
     // saved for the first time; setFolder(newFolder, true) moves the files.
     juce::File folder() const;
     void setFolder(const juce::File& folder, bool moveFiles);
+    // A new, empty folder of the kind unsaved songs use. Once it is given to setFolder() it is deleted when the
+    // song is closed. For songs whose file holds the audio itself: they work with a copy.
+    Result<juce::File> newWorkingFolder();
+    bool isWorkingFolder() const;           // what folder() is
+    // Such folders are removed when nobody has touched them for two weeks. To be called now and then while the
+    // song is open, so that another window does not take it for one that was left behind.
+    void keepWorkingFolder();
     // Why the last setFolder() could not bring all files along (disk full...), empty when it did. The files
     // left behind are still found until the program ends.
     std::string folderError() const;

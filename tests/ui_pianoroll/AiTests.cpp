@@ -1,6 +1,7 @@
 // What an AI does: direct changes, proposals and their decision, listening before and after.
 #include "Rig.h"
 
+#include "api/SongFile.h"
 #include "core/Edit.h"
 #include "core/ProjectJson.h"
 #include "ui/SongWatch.h"
@@ -237,7 +238,7 @@ TEST_CASE("a song that is saved while listening does not contain the proposal") 
     const juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("bitlody-roll-test-" + juce::Uuid().toString());
     const juce::File file = folder.getChildFile("Song.bitlody");
     CHECK(r.session->saveSong(file).ok());
-    const auto saved = projectFromJson(Json::parse(file.loadFileAsString().toStdString(), nullptr, false));
+    const auto saved = projectFromJson(*SongFile::readSong(file));
     folder.deleteRecursively();
     REQUIRE(saved.ok());
     CHECK(testing::text(saved->findClip(r.editor().clip)->midi->notes) == kBefore);

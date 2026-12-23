@@ -1,6 +1,6 @@
 #pragma once
-// Song files. A song is a folder with "<name>.bitlody" (this JSON) and "Media/" with its audio.
-// The JSON is meant to be readable by people, AIs and version control.
+// The song as JSON. It is meant to be readable by people, AIs and version control. In a song file it is
+// "song.json", next to the audio; see api/SongFile.h.
 #include "core/Model.h"
 #include "core/Result.h"
 

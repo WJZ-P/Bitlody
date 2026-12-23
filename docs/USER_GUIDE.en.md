@@ -25,7 +25,7 @@ When you cannot find something, press `Ctrl+K` for the command palette and searc
 3. Click to place notes, drag to change their length and position, right-click to delete.
 4. Press `Space` to play. Drag along the top line of the ruler to set a loop.
 5. Drums are quicker in the step grid: click to light a step, drag sideways for a run of them, up and down for velocity, right-click to clear.
-6. Save with `Ctrl+S`. A song is a folder, and the audio it uses is collected inside.
+6. Save with `Ctrl+S`. A song is one `.bitlody` file with all recordings and samples inside, so that is all you need to back up or send ([format](SONG_FORMAT.md#bitlody-song-files-bitlody)).
 
 Every step can be undone (`Ctrl+Z`). The history button at the top lists them all; click one to go back to it.
 

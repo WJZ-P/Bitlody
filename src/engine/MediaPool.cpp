@@ -26,7 +26,7 @@ constexpr std::int64_t kMostRecentBytes = 256 << 20;    // decoded audio that no
 constexpr std::size_t kMostRecent = 32;
 constexpr std::size_t kMostOverviews = 1000;
 constexpr double kRetryAfter = 3.0, kCheckAfter = 2.0;  // seconds
-constexpr int kUnsavedDays = 60;                        // folders left behind by a crash are kept this long
+constexpr int kUnsavedDays = 14;                        // folders left behind by a crash are kept this long
 constexpr const char* kUnsavedPrefix = "Song-";
 constexpr const char* kArriving = "arriving.part";
 
@@ -370,6 +370,20 @@ juce::File MediaPool::folder() const {
     return impl_->folder;
 }
 void MediaPool::setFolder(const juce::File& folder, bool moveFiles) { impl_->setFolder(folder, moveFiles); }
+Result<juce::File> MediaPool::newWorkingFolder() {
+    const std::lock_guard lock(impl_->mutex);
+    const auto folder = impl_->newUnsavedFolder();
+    if (!impl_->createFolder(folder)) return writeError(folder);
+    return folder;
+}
+void MediaPool::keepWorkingFolder() {
+    const std::lock_guard lock(impl_->mutex);
+    if (impl_->isUnsaved(impl_->folder) && impl_->folder.isDirectory()) impl_->folder.setLastModificationTime(juce::Time::getCurrentTime());
+}
+bool MediaPool::isWorkingFolder() const {
+    const std::lock_guard lock(impl_->mutex);
+    return impl_->isUnsaved(impl_->folder);
+}
 std::string MediaPool::folderError() const {
     const std::lock_guard lock(impl_->mutex);
     return impl_->error;

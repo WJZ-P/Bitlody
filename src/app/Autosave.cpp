@@ -36,6 +36,7 @@ Autosave::~Autosave() {
 }
 
 void Autosave::timerCallback() {
+    if (++ticks_ % 180 == 0) session_.engine().media().keepWorkingFolder();      // once an hour
     auto& doc = session_.document();
     if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()) return;    // not in the middle of a movement; the timer comes back
     session_.engine().capturePluginStates();                                    // what was changed in the windows of plug-ins

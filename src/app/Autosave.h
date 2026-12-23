@@ -22,6 +22,7 @@ private:
     Session& session_;
     juce::File file_;
     std::uint64_t savedRevision_ = 0;
+    int ticks_ = 0;
 };
 
 }  // namespace bitlody

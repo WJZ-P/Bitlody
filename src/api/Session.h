@@ -116,6 +116,7 @@ struct UiHooks {
     std::function<Result<void>(const Json& event)> input;               // synthetic mouse and keyboard input
     std::function<void(const std::string& text, const std::string& kind)> toast;   // kind: info, success, warning, error
     std::function<void(TrackId, ClipId, DeviceId)> reveal;              // scroll to and flash something
+    std::function<void(DeviceId, bool open)> pluginWindow;              // the window a plug-in brings along
     std::function<void()> requestQuit;
 };
 
@@ -154,7 +155,8 @@ public:
     // Runs a command for an AI client: on its active proposal if there is one, logged in the activity list.
     void runAs(const Actor& actor, const std::string& proposal, const std::string& command, Json params, CommandDone done);
 
-    // ---- Song files. The song lives in <file>; its audio in the folder "Media" next to it.
+    // ---- Song files, see SongFile.h. The file holds everything; while the song is open its audio is also in a
+    // folder of its own, where recordings arrive.
     juce::File songFile() const { return songFile_; }                   // empty for a song that was never saved
     void newSong();
     Result<void> openSong(const juce::File& file);

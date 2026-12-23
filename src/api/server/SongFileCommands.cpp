@@ -131,7 +131,7 @@ void addSongFileCommands(CommandRegistry& registry) {
     add("song_open", "Open song", "打开歌曲", "Opens a .bitlody file in place of the open song. Fails when the open song has unsaved changes.", CommandKind::file, true, false,
         {required("path", schema::text("Full path, or the name of a song that was open before (song_recent)")), discard}, openSong);
     add("song_save", "Save song", "保存歌曲", "Writes the song to its file. A song that was never saved needs song_save_as.", CommandKind::file, false, true, {}, saveSong);
-    add("song_save_as", "Save song as", "歌曲另存为", "Writes the song to a new file and goes on working with that one. Its audio files are kept in the folder \"Media\" next to it.", CommandKind::file, true, false,
+    add("song_save_as", "Save song as", "歌曲另存为", "Writes the song to a new file and goes on working with that one. The file holds everything, including the audio.", CommandKind::file, true, false,
         {required("path", schema::text("Full path, or only a name, e.g. \"Night Bus\": then it goes next to the open song or into Music/Bitlody")), optional("overwrite", schema::boolean("Replace an existing file. Only when the user agrees"))}, saveSongAs);
     add("song_recent", "Recent songs", "最近的歌曲", "Lists songs that were opened or saved lately, newest first.", CommandKind::query, false, false, {}, recentSongs);
 }

@@ -1,6 +1,7 @@
 #include "api/Session.h"
 
 #include "api/ErrorText.h"
+#include "api/SongFile.h"
 #include "core/Diff.h"
 #include "core/ProjectJson.h"
 
@@ -229,15 +230,24 @@ void Session::newSong() {
 }
 
 Result<void> Session::openSong(const juce::File& file) {
-    if (!file.existsAsFile()) return makeError("not_found", "There is no file " + file.getFullPathName().toStdString());
-    const Json j = Json::parse(file.loadFileAsString().toStdString(), nullptr, false);
-    if (j.is_discarded()) return makeError("bad_file", file.getFileName().toStdString() + " is not a Bitlody song.");
-    auto project = projectFromJson(j);
+    const auto j = SongFile::readSong(file);
+    if (!j) return j.error();
+    auto project = projectFromJson(*j);
     if (!project) return project.error();
+    juce::File media = file.getSiblingFile("Media");            // of songs from before there was one file for everything
+    if (SongFile::isContainer(file)) {
+        const auto folder = engine_->media().newWorkingFolder();
+        if (!folder) return folder.error();
+        media = *folder;
+        if (auto r = SongFile::extractMedia(file, media); !r) {
+            media.deleteRecursively();
+            return r;
+        }
+    }
     engine_->stop();
     proposals_->clear();
     songFile_ = file;
-    engine_->media().setFolder(file.getSiblingFile("Media"), false);
+    engine_->media().setFolder(media, false);
     document_->load(std::move(*project));
     rememberRecent(file);
     songFileChanged();
@@ -246,17 +256,18 @@ Result<void> Session::openSong(const juce::File& file) {
 
 Result<void> Session::saveSong(const juce::File& file) {
     engine_->capturePluginStates();
+    auto& media = engine_->media();
+    if (!media.isWorkingFolder()) media.setFolder(juce::File(), true);      // the folder of an old song stays as it was
     if (file != songFile_) {
-        engine_->media().setFolder(file.getSiblingFile("Media"), true);
         if (const auto name = file.getFileNameWithoutExtension().toStdString(); document_->project().name == "Untitled")
             if (auto r = document_->edit({"Name song", Actor::system(), {}, false}, [&](Project& p) -> Result<void> { p.name = name; return {}; }); !r) return r;
     }
     file.getParentDirectory().createDirectory();
     Project song = *document_->settled();
     song.name = document_->project().name;
-    const auto text = prettyJson(projectToJson(song));
-    if (!file.replaceWithText(juce::String::fromUTF8(text.c_str()), false, false, "\n"))
-        return makeError("write_failed", "Could not write " + file.getFullPathName().toStdString(), "Check that the folder exists and is writable.");
+    SongFile::MediaFiles files;
+    for (const auto& m : song.media) files.emplace_back(m.file, media.fileOf(m));
+    if (auto r = SongFile::write(file, song, files); !r) return r;
     document_->markSaved();
     songFile_ = file;
     rememberRecent(file);
