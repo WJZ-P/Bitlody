@@ -1,0 +1,33 @@
+# GitHub sometimes finds no free machine and gives up on a job after 15 minutes. Then only that job runs again,
+# and the release after it. Jobs that failed by themselves are left alone.
+name: again
+
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 8
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Run what found no machine again
+        run: |
+          # A run that a newer push has replaced must not come back.
+          newest=$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha || true)
+          if [ "$newest" != "$SHA" ]; then echo "There is a newer commit."; exit 0; fi
+          failed=$(gh run view "$RUN" --json jobs --jq '[.jobs[] | select(.name != "release" and .conclusion == "failure")] | length')
+          waited=$(gh run view "$RUN" --json jobs --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
+          echo "failed: $failed, without a machine: $waited"
+          if [ "$failed" = 0 ] && [ "$waited" != 0 ]; then gh run rerun "$RUN" --failed; fi
