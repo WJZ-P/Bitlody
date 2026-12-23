@@ -79,5 +79,8 @@ std::vector<std::string> hostedFormats();
 
 // Windows shows a dialog when a program crashes, which would wait for somebody to click it. PluginScanner_win.cpp.
 void suppressCrashDialogs();
+// In every program that loads plug-ins: a damaged one, or one without a library it needs, fails to load and that is all.
+// Otherwise Windows shows a message of its own and everything stands still until somebody has answered it.
+void suppressLoaderDialogs();
 
 }  // namespace bitlody::host

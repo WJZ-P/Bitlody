@@ -105,6 +105,7 @@ std::int64_t audioUnitVersion(const juce::String&) { return 0; }
 // ---------------------------------------------------------------------------------------- child side
 
 #if !JUCE_WINDOWS
+void suppressLoaderDialogs() {}
 void suppressCrashDialogs() {
     // The system's crash reporter would show a dialog and take seconds to collect its report.
     for (const int signal : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP, SIGSYS}) std::signal(signal, [](int) { std::_Exit(3); });

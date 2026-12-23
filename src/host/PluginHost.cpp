@@ -16,6 +16,7 @@ using namespace host;
 
 struct PluginHost::Impl final : private juce::Timer {
     Impl(PluginHost& owner, const juce::File& cacheDir, juce::File scanner) : host(owner), scannerProgram(std::move(scanner)) {
+        suppressLoaderDialogs();
         juce::addDefaultFormatsToManager(formats);
         if (cacheDir != juce::File()) {
             file = cacheDir.getChildFile("plugins.json");
