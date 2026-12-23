@@ -45,12 +45,12 @@ bitlody_add_module(ui_base     DEPS api DIR ui)                    # view tree, 
 bitlody_add_module(ui_controls DEPS ui_base DIR ui/controls)       # buttons, knobs, faders, fields, lists
 bitlody_add_module(ui_overlay  DEPS ui_controls DIR ui/overlay)    # menus, dialogs, toasts, drag & drop, particles
 bitlody_add_module(ui_song     DEPS ui_overlay DIR ui/song)        # controls bound to the song, menus and drags all panels share
-foreach(panel topbar browser arrange pianoroll stepgrid mixer devices audioclip ai statusbar settings gallery concept)
+foreach(panel topbar browser arrange pianoroll stepgrid mixer devices audioclip ai statusbar settings gallery)
     bitlody_add_module(ui_${panel} DEPS ui_song DIR ui/${panel})
 endforeach()
 target_link_libraries(bitlody_ui_pianoroll PUBLIC bitlody_music)
 target_link_libraries(bitlody_ui_ai PUBLIC bitlody_assistant)
-bitlody_add_module(ui DIR ui/main DEPS ui_topbar ui_browser ui_arrange ui_pianoroll ui_stepgrid ui_mixer ui_devices ui_audioclip ui_ai ui_statusbar ui_settings ui_gallery ui_concept)
+bitlody_add_module(ui DIR ui/main DEPS ui_topbar ui_browser ui_arrange ui_pianoroll ui_stepgrid ui_mixer ui_devices ui_audioclip ui_ai ui_statusbar ui_settings ui_gallery)
 
 # ------------------------------------------------------------------------------------------------
 # Programs

@@ -64,7 +64,7 @@ std::vector<Use> usesOf(const std::string& function, int argument) {
         const juce::File root(juce::String::fromUTF8(BITLODY_SOURCE_DIR) + folder);
         for (const auto& file : root.findChildFiles(juce::File::findFiles, true, "*.cpp;*.h")) {
             const auto path = file.getRelativePathFrom(root).replaceCharacter('\\', '/');
-            if (path.startsWith("concept/") || path.startsWith("gallery/")) continue;      // drawings, never clicked
+            if (path.startsWith("gallery/")) continue;      // drawings, never clicked
             // Comments may quote anything.
             std::string code;
             for (const auto& line : juce::StringArray::fromLines(file.loadFileAsString())) code += line.trimStart().startsWith("//") ? "\n" : line.toStdString() + "\n";

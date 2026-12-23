@@ -6,8 +6,6 @@
 
 namespace bitlody::ui {
 
-std::unique_ptr<View> createConcept(UiContext&, int page);
-
 namespace {
 using Factory = std::unique_ptr<View> (*)(UiContext&);
 constexpr std::pair<const char*, Factory> kFactories[] = {
@@ -15,7 +13,6 @@ constexpr std::pair<const char*, Factory> kFactories[] = {
     {"top_bar", createTopBar}, {"browser", createBrowser}, {"arrangement", createArrangement}, {"piano_roll", createPianoRoll}, {"step_grid", createStepGrid},
     {"mixer", createMixer}, {"devices", createDeviceChain}, {"audio_clip", createAudioEditor}, {"ai_panel", createAiPanel}, {"status_bar", createStatusBar}, {"gallery", createGallery},
     {"settings", [](UiContext& ui) { return createSettings(ui); }}, {"welcome", createWelcome},
-    {"concept", [](UiContext& ui) { return createConcept(ui, 0); }}, {"concept2", [](UiContext& ui) { return createConcept(ui, 1); }}, {"concept3", [](UiContext& ui) { return createConcept(ui, 2); }},
 };
 }  // namespace
 
