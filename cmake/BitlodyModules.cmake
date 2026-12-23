@@ -86,16 +86,29 @@ function(bitlody_add_app)
         set(icon_args ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-1024.png"
                       ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-32.png")
     endif()
+    # Song files: their own name and icon in the Finder. The Windows installer registers the same.
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/assets/macos/song-type.plist" song_type)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/macos/song-type.plist")
     juce_add_gui_app(Bitlody
         PRODUCT_NAME "Bitlody"
         COMPANY_NAME "Bitlody"
         BUNDLE_ID "app.bitlody.daw"
         VERSION "${PROJECT_VERSION}"
-        DOCUMENT_EXTENSIONS bitlody
+        PLIST_TO_MERGE "${song_type}"
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "Bitlody records audio tracks from your microphone or audio interface."
         ${icon_args})
     target_sources(Bitlody PRIVATE ${sources})
+    if(APPLE)
+        set(resources "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/song.icns")
+        set_source_files_properties(${resources} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+        foreach(language en zh-Hans zh-Hant)
+            set(words "${CMAKE_CURRENT_SOURCE_DIR}/assets/macos/${language}.lproj/InfoPlist.strings")
+            set_source_files_properties("${words}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/${language}.lproj")
+            list(APPEND resources "${words}")
+        endforeach()
+        target_sources(Bitlody PRIVATE ${resources})
+    endif()
     target_link_libraries(Bitlody PRIVATE bitlody_ui bitlody_boot)
     set_target_properties(Bitlody PROPERTIES FOLDER "programs")
     if(WIN32)

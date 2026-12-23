@@ -1,0 +1,3 @@
+/* macOS 显示的文字 */
+"Bitlody Song" = "Bitlody 歌曲";
+"NSMicrophoneUsageDescription" = "Bitlody 用麦克风或声卡来录制音频轨道。";

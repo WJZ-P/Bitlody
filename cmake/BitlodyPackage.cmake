@@ -15,6 +15,9 @@ install(TARGETS Bitlody BUNDLE DESTINATION . RUNTIME DESTINATION .)
 if(TARGET bitlody-cli AND NOT APPLE)
     install(TARGETS bitlody-cli RUNTIME DESTINATION .)
 endif()
+if(WIN32)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/song.ico" DESTINATION .)
+endif()
 if(APPLE)
     # Without a developer certificate the bundle gets a local signature. It has to cover everything inside: macOS
     # calls a downloaded application with an incomplete one "damaged" and does not even offer to open it anyway.
@@ -49,12 +52,13 @@ if(WIN32)
         list(APPEND CPACK_GENERATOR NSIS)
         set(CPACK_NSIS_INSTALLED_ICON_NAME "Bitlody.exe")
         set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
-        # Double-clicking a song opens it.
+        # Double-clicking a song opens it. The last line makes the Explorer show the new icon at once.
         set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS [[
             WriteRegStr SHCTX "Software\Classes\.bitlody" "" "Bitlody.Song"
             WriteRegStr SHCTX "Software\Classes\Bitlody.Song" "" "Bitlody Song"
-            WriteRegStr SHCTX "Software\Classes\Bitlody.Song\DefaultIcon" "" "$INSTDIR\Bitlody.exe,0"
+            WriteRegStr SHCTX "Software\Classes\Bitlody.Song\DefaultIcon" "" "$INSTDIR\song.ico"
             WriteRegStr SHCTX "Software\Classes\Bitlody.Song\shell\open\command" "" '"$INSTDIR\Bitlody.exe" "%1"'
+            System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
         ]])
         set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS [[
             DeleteRegKey SHCTX "Software\Classes\Bitlody.Song"

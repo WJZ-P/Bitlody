@@ -1,0 +1,3 @@
+/* What macOS shows about the application. A folder for a language also makes the file dialogs use it. */
+"Bitlody Song" = "Bitlody Song";
+"NSMicrophoneUsageDescription" = "Bitlody records audio tracks from your microphone or audio interface.";
