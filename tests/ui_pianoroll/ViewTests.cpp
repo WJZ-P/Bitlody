@@ -42,7 +42,7 @@ TEST_CASE("the wheel scrolls, with Shift sideways, with Ctrl it zooms around the
     Rig r;
     r.open({{0, kStep, 60}}, 16);
     const auto p = r.at(4 * kBar, 60);
-    juce::MouseWheelDetails one;
+    juce::MouseWheelDetails one{};
     one.deltaY = 120.0f / 256.0f;
     const float notch = wheelDistance(one.deltaY, one);      // as in all lists
     const double top = r.roll().rows.targetStart();
