@@ -68,8 +68,12 @@ def photograph(path):
     if WINDOWS:
         script = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "
                   "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); "
-                  f"$i.Save('{path}')")
-        run(["powershell", "-NoProfile", "-Command", script])
+                  f"$i.Save('{path}'); $n=0; $black=0; for($x=0;$x -lt $b.Width;$x+=9){{for($y=0;$y -lt $b.Height;$y+=9){{$n++; $p=$i.GetPixel($x,$y); if($p.R+$p.G+$p.B -lt 12){{$black++}}}}}}; [int](100*$black/$n)")
+        r = run(["powershell", "-NoProfile", "-Command", script])
+        black = int(r.stdout.strip() or 0)
+        facts.append(f"{black} % of the screen is black")
+        if black > 30:
+            raise SystemExit("error: the window stays black")
 
 
 def main():

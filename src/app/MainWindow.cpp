@@ -179,6 +179,16 @@ private:
         context_.requestFrame();
     }
 
+    // Virtual machines, remote desktops and old graphics cards. Some drivers do not even get as far as an error.
+    bool isWithoutOpenGL(double now) {
+        if (renderer_.state() == gfx::GLRenderer::State::failed) return true;
+        if (renderer_.state() == gfx::GLRenderer::State::running) firstFrame_ = 0.0;
+        else if (firstFrame_ == 0.0) firstFrame_ = now;
+        if (firstFrame_ == 0.0 || now - firstFrame_ < 5.0) return false;
+        juce::Logger::writeToLog("Bitlody: OpenGL does not start, drawing without it");
+        return true;
+    }
+
     void frame(double now) {
         auto* peer = getPeer();
         if (frozen_ || !peer || !isShowing() || peer->isMinimised()) return;      // vblanks keep coming while hidden
@@ -187,8 +197,9 @@ private:
             lastDisplayScale_ = ds;
             layout();
         }
-        if (!software_ && renderer_.state() == gfx::GLRenderer::State::failed) {
+        if (!software_ && isWithoutOpenGL(now)) {
             software_ = true;
+            gl_.detach();               // its own surface would stay on top of what paint() draws, and black
             context_.requestFrame();
         }
         const int w = juce::roundToInt(getWidth() * ds), h = juce::roundToInt(getHeight() * ds);
@@ -254,7 +265,7 @@ private:
     juce::Image fallback_;
     bool software_ = false, frozen_ = false;
     float scale_ = 2.0f, zoom_ = 1.0f;
-    double lastDisplayScale_ = 0.0;
+    double lastDisplayScale_ = 0.0, firstFrame_ = 0.0;
     juce::ComponentPeer* knownPeer_ = nullptr;      // only compared
     juce::VBlankAttachment vblank_;
 };
