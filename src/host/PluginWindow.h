@@ -33,6 +33,8 @@ struct PluginWindowStyle {
     juce::Font font{juce::FontOptions(13.0f)};
     float radius = 4.0f;                                    // of buttons and fields
     bool chinese = false;
+    std::function<std::string(const std::string&)> shown;   // last change to a text before it is drawn; may be empty
+    juce::String say(const char* english, const char* zh) const;
     bool reducedMotion = false;                             // no animations
 };
 

@@ -306,13 +306,12 @@ std::vector<MenuItem> MenuBar::appearanceItems() {
         }));
         themes.back().checked = theme.id == ui.theme->id;
     }
-    for (const bool chinese : {true, false}) {
-        languages.push_back(item(chinese ? "中文" : "English", {}, [u, chinese] {
-            u->chinese = chinese;
-            u->session.settings().set("ui.language", chinese ? "zh" : "en");
-            u->requestFrame();
+    for (const Language& l : ui::languages()) {
+        languages.push_back(item(l.name, {}, [u, id = std::string(l.id)] {
+            u->setLanguage(id);
+            u->session.settings().set("ui.language", id);
         }));
-        languages.back().checked = chinese == ui.chinese;
+        languages.back().checked = ui.language() == l.id;
     }
     return {submenu(ui.tr("Interface size", "界面大小"), "monitor", {key("ui.zoom_in"), key("ui.zoom_out"), key("ui.zoom_auto")}), submenu(ui.tr("Theme", "主题"), "palette", std::move(themes)),
             submenu(ui.tr("Language", "语言"), "translate", std::move(languages))};

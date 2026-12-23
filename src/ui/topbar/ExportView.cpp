@@ -106,7 +106,7 @@ void report(UiContext& ui, const std::function<void(const juce::File&)>& reveal,
 }
 
 void askSystemForFolder(UiContext& ui, const juce::File& now, ExportSystem::Answer answer) {
-    const auto chooser = std::make_shared<juce::FileChooser>(toJuce(ui.tr("Folder for the export", "导出到哪个文件夹")), now);
+    const auto chooser = std::make_shared<juce::FileChooser>(toJuce(ui.shown(ui.tr("Folder for the export", "导出到哪个文件夹"))), now);
     // The chooser has to live until it has an answer.
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [chooser, answer = std::move(answer)](const juce::FileChooser& c) { answer(c.getResult()); });
 }

@@ -18,6 +18,9 @@ class Overlay;         // menus, dialogs, tooltips, toasts, drag images (Overlay
 class Particles;       // sparkles and dust (Particles.h)
 class SongWatch;       // what has just changed and what an AI proposes (SongWatch.h)
 
+struct Language { const char *id, *name; };
+const std::vector<Language>& languages();           // each with its own name
+
 struct UiContext {
     UiContext(Session& s, gfx::Resources& g);
     ~UiContext();
@@ -25,8 +28,13 @@ struct UiContext {
     Session& session;
     gfx::Resources& gfx;
     const Theme* theme;
-    bool chinese = true;
+    bool chinese = true;                            // Simplified or Traditional
     bool reducedMotion = false;
+    // One of languages(). Texts are only written in English and Simplified Chinese; Traditional is made when they are drawn.
+    void setLanguage(const std::string& id);
+    std::string language() const { return !chinese ? "en" : traditional_ ? "zh-Hant" : "zh"; }
+    // For the few texts that others draw: titles of windows and of the dialogs of the system.
+    std::string shown(const std::string& text) const { return std::string(gfx.text.shown(text)); }
 
     // Picks the text for the current language: ui.tr("Play", "播放")
     const char* tr(const char* english, const char* zh) const noexcept { return chinese ? zh : english; }
@@ -93,6 +101,7 @@ struct UiContext {
 private:
     struct Jobs;
     std::unique_ptr<Jobs> jobs_;
+    bool traditional_ = false;
 };
 
 }  // namespace bitlody::ui

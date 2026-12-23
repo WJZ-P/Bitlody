@@ -712,7 +712,7 @@ std::function<void()> Browser::actionFor(const std::string& action) {
 void Browser::addFolders() {
     const auto roots = shelves_.samples.roots();
     const juce::File start = roots.empty() ? juce::File::getSpecialLocation(juce::File::userMusicDirectory) : roots.back().getParentDirectory();
-    folderDialog().open(ui.tr("Choose folders with samples", "选择采样文件夹"), start, [self = juce::Component::SafePointer<Browser>(this)](std::vector<juce::File> folders) {
+    folderDialog().open(ui.shown(ui.tr("Choose folders with samples", "选择采样文件夹")), start, [self = juce::Component::SafePointer<Browser>(this)](std::vector<juce::File> folders) {
         if (self == nullptr || folders.empty()) return;
         for (const auto& f : folders) self->ui.run("library_folder_add", {{"folder", fromJuce(f.getFullPathName())}});
         self->setTab(samplesTab);

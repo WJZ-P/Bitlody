@@ -635,6 +635,7 @@ void DeviceChain::openPluginWindow(DeviceId device) {
     options.style.inset = colour(t.inset);
     options.style.radius = t.controlRadius;
     options.style.chinese = ui.chinese;
+    options.style.shown = [u = &ui](const std::string& text) { return u->shown(text); };
     options.style.reducedMotion = ui.reducedMotion;
     windows_->show(device, *plugin, std::move(options));
 }

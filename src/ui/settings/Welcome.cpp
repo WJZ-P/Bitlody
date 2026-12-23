@@ -80,14 +80,14 @@ void openEmpty(UiContext& ui) {
 // The cat, a greeting, and the language in reach of somebody who cannot read the rest.
 class Greeting final : public View {
 public:
-    explicit Greeting(UiContext& context) : View(context), language_(context, {{"zh", {}, Caption("中文")}, {"en", {}, Caption("English")}}) {
+    explicit Greeting(UiContext& context) : View(context), language_(context, languageItems()) {
         language_.id = "welcome.language";
-        language_.setIndex(ui.chinese ? 0 : 1);
-        language_.onChange = [this](int i) { applyLanguage(ui, i == 0); };
+        language_.setIndex(languageIndex(ui));
+        language_.onChange = [this](int i) { applyLanguage(ui, languages()[static_cast<std::size_t>(i)].id); };
         addAndMakeVisible(language_);
     }
     static constexpr int kHeight = 74;
-    void resized() override { language_.setBounds(82, 40, 150, 28); }
+    void resized() override { language_.setBounds(82, 40, 270, 28); }
     void draw(Canvas& c) override {
         c.box({0.0f, 2.0f, 68.0f, 68.0f}, theme().accent.withAlpha(0.14f), 15.0f);
         c.sprite("cat", 10.0f, 12.0f, 3.0f);

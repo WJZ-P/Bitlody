@@ -43,6 +43,11 @@ juce::Point<int> reachable(juce::Rectangle<int> window) {
 
 }  // namespace
 
+juce::String PluginWindowStyle::say(const char* english, const char* zh) const {
+    const std::string text = chinese ? zh : english;
+    return toJuce(shown ? shown(text) : text);
+}
+
 // ------------------------------------------------------------------------------------------- buttons
 class PluginWindow::TitleButton final : public juce::Button, private juce::Timer {
 public:
@@ -363,7 +368,7 @@ void PluginWindow::setStyle(const PluginWindowStyle& style) {
     options_.style = style;
     setBackgroundColour(style.bar);
     look_->refresh();
-    const auto name = [&](TitleButton& b, const char* en, const char* zh) { b.setTitle(juce::String::fromUTF8(style.chinese ? zh : en)); };
+    const auto name = [&](TitleButton& b, const char* en, const char* zh) { b.setTitle(style.say(en, zh)); };
     name(*close_, "Close", "关闭");
     name(*pin_, "Keep above the main window", "固定在主窗口之上");
     name(*sliders_, "Show all parameters as sliders", "用滑块显示全部参数");
@@ -384,8 +389,7 @@ void PluginWindow::closeButtonPressed() {
 
 // ---- Painting
 juce::String PluginWindow::hint() const {
-    const bool zh = options_.style.chinese;
-    const auto say = [zh](const char* english, const char* chinese) { return juce::String::fromUTF8(zh ? chinese : english); };
+    const auto say = [this](const char* english, const char* zh) { return options_.style.say(english, zh); };
     if (close_->isOver()) return say("Close", "关闭");
     if (pin_->isOver()) return options_.pinned ? say("Stays above the main window", "已固定在主窗口之上") : say("Keep above the main window", "固定在主窗口之上");
     if (sliders_->isOver()) return options_.ownEditor ? say("Show all parameters as sliders", "用滑块显示全部参数") : say("Show the plug-in's own interface", "显示插件自己的界面");

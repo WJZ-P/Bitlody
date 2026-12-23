@@ -20,7 +20,7 @@ public:
     static bool isWanted(const Json& settings);
     static void remember(double milliseconds, class Session& session);  // how long this start took
 
-    bool chinese() const noexcept { return chinese_; }
+    bool chinese() const noexcept { return language_ != "en"; }
     // Shows what is being done now. `done` of `all` steps lie behind.
     void show(const std::string& text, int done, int all);
     void leave();                       // fades out; may be destroyed afterwards at any time
@@ -31,7 +31,7 @@ public:
 private:
     gfx::Resources resources_;
     const Json settings_;
-    const bool chinese_;
+    const std::string language_;
     std::string text_;
     int done_ = 0, all_ = 1;
 };

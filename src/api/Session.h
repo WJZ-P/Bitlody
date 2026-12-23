@@ -145,9 +145,11 @@ public:
     ApiServer* server() noexcept { return server_.get(); }              // null when not started
     void setServer(std::shared_ptr<ApiServer> server) { server_ = std::move(server); }
     const SessionOptions& options() const noexcept { return options_; }
-    // Language of the interface: the setting "ui.language" ("zh" or "en"), at first that of the system. Labels
-    // in the history are written in it. English when the settings are only in memory (tests).
-    bool chinese() const;
+    // Language of the interface: the setting "ui.language" ("zh", "zh-Hant" or "en"), at first that of the system.
+    // English when the settings are only in memory (tests).
+    std::string language() const;
+    bool chinese() const { return language() != "en"; }                 // labels in the history are in Simplified Chinese or English
+    static std::string systemLanguage();
     UiHooks ui;
 
     // Runs a command as the user, on the open song. Errors are shown as a toast.

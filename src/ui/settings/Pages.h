@@ -26,7 +26,9 @@ std::unique_ptr<Page> createAboutPage(UiContext&);
 
 // ---- Shared by the settings and the welcome page
 void applyTheme(UiContext& ui, const std::string& id);
-void applyLanguage(UiContext& ui, bool chinese);
+void applyLanguage(UiContext& ui, const std::string& id);       // one of languages()
+std::vector<Segmented::Item> languageItems();
+int languageIndex(const UiContext& ui);
 
 // A little picture of the program in the colours of a theme. Click: the whole program takes them.
 class ThemeCard final : public Control {

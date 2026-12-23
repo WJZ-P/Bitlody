@@ -202,10 +202,21 @@ void applyTheme(UiContext& ui, const std::string& id) {
     ui.requestFrame();
 }
 
-void applyLanguage(UiContext& ui, bool chinese) {
-    ui.session.settings().set("ui.language", chinese ? "zh" : "en");
-    ui.chinese = chinese;
-    ui.requestFrame();
+void applyLanguage(UiContext& ui, const std::string& id) {
+    ui.session.settings().set("ui.language", id);
+    ui.setLanguage(id);
+}
+
+std::vector<Segmented::Item> languageItems() {
+    std::vector<Segmented::Item> items;
+    for (const Language& l : languages()) items.push_back({l.id, {}, Caption(l.name)});
+    return items;
+}
+
+int languageIndex(const UiContext& ui) {
+    const auto& all = languages();
+    const auto i = std::find_if(all.begin(), all.end(), [id = ui.language()](const Language& l) { return id == l.id; });
+    return i == all.end() ? 0 : static_cast<int>(i - all.begin());
 }
 
 }  // namespace bitlody::ui

@@ -143,7 +143,7 @@ private:
         refresh();
     }
     void chooseFolder() {
-        chooser_ = std::make_unique<juce::FileChooser>(toJuce(ui.tr("Folder with plug-ins", "插件所在的文件夹")), juce::File::getSpecialLocation(juce::File::userHomeDirectory));
+        chooser_ = std::make_unique<juce::FileChooser>(toJuce(ui.shown(ui.tr("Folder with plug-ins", "插件所在的文件夹"))), juce::File::getSpecialLocation(juce::File::userHomeDirectory));
         chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [self = juce::Component::SafePointer<PluginsPage>(this)](const juce::FileChooser& c) {
             if (self == nullptr || c.getResult() == juce::File()) return;
             if (self->ui.run("plugin_folder_add", {{"folder", fromJuce(c.getResult().getFullPathName())}})) self->scan(false);

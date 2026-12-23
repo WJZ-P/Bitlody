@@ -773,8 +773,11 @@ void TextBox::drawText(Canvas& c) {
         }
         if (password_)
             for (int k = r.from; k < r.to; ++k) c.circle(x0 + xOf(k, i) + font.size * 0.31f, y + rowH / 2.0f, font.size * 0.16f, ink.in(t));
-        else
+        else {
+            c.setVerbatim(true);
             c.text(font, x0, y + (rowH + gfx::TextEngine::capHeight(font)) / 2.0f, r.text, ink.in(t));
+            c.setVerbatim(false);
+        }
         for (std::size_t k = 0; k < composing_.size(); ++k) {
             const int begin = std::max(composing_[k].first, r.from), end = std::min(composing_[k].second, r.to);
             if (begin >= end) continue;

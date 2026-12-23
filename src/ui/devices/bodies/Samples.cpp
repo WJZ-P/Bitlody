@@ -64,7 +64,7 @@ FileQuestion chooseFile(UiContext& ui, const std::string& title, const juce::Str
     // The place of the last file, as people keep their samples together.
     const std::string last = ui.session.settings().get<std::string>("devices.sample_folder", "");
     const juce::File start = last.empty() ? juce::File::getSpecialLocation(juce::File::userMusicDirectory) : juce::File(toJuce(last));
-    auto chooser = std::make_unique<juce::FileChooser>(toJuce(title), start, patterns);
+    auto chooser = std::make_unique<juce::FileChooser>(toJuce(ui.shown(title)), start, patterns);
     UiContext* context = &ui;
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [context, done = std::move(done)](const juce::FileChooser& answer) {
         const juce::File file = answer.getResult();

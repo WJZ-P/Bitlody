@@ -252,8 +252,12 @@ void addSettings(UiContext& ui, std::vector<PaletteItem>& out) {
     const auto& settings = ui.session.settings();
     for (const auto& theme : allThemes())
         add("ui.theme", theme.id, {"Theme: " + theme.name, "主题：" + theme.nameZh}, "colour color appearance dark light 外观 颜色 配色 深色 浅色", "palette", ui.theme->id == theme.id, [&ui, id = theme.id] { ui.theme = &findTheme(id); });
-    add("ui.language", "zh", {"Language: 中文", "语言：中文"}, "chinese simplified 简体 汉语", "translate", ui.chinese, [&ui] { ui.chinese = true; });
-    add("ui.language", "en", {"Language: English", "语言：English"}, "英文 英语", "translate", !ui.chinese, [&ui] { ui.chinese = false; });
+    const auto language = [&](const char* id, const char* name, const char* words) {
+        add("ui.language", id, {std::string("Language: ") + name, std::string("语言：") + name}, words, "translate", ui.language() == id, [&ui, id = std::string(id)] { ui.setLanguage(id); });
+    };
+    language("zh", "简体中文", "chinese simplified 简体 汉语 中文");
+    language("zh-Hant", "繁體中文", "chinese traditional taiwan 繁体 繁體 正體 台湾 中文");
+    language("en", "English", "英文 英语");
     // Switches: choosing one again brings the other state back.
     const bool still = ui.reducedMotion, tips = settings.get("ui.tooltips", true);
     add("ui.reducedMotion", !still, {"Less motion", "减少动画"}, "animation reduced effects 动效", "wind", still, [&ui, still] { ui.reducedMotion = !still; });

@@ -145,7 +145,7 @@ private:
     void readSettings() {
         const auto& s = session_.settings();
         context_.theme = &ui::findTheme(s.get("ui.theme", std::string("slate")));
-        context_.chinese = session_.chinese();
+        context_.setLanguage(session_.language());
         context_.reducedMotion = s.get("ui.reducedMotion", false);
         zoom_ = juce::jlimit(0.5f, 3.0f, s.get("ui.zoom", 1.0f));
         context_.requestFrame();
@@ -289,6 +289,7 @@ void MainWindow::updateTitle() {
     juce::String title = file == juce::File() ? toJuce(ctx.tr("Untitled song", "未命名歌曲")) : file.getFileNameWithoutExtension();
     if (session_.document().isModified()) title << toJuce(ctx.tr(" (edited)", "（未保存）"));
     title << " - Bitlody";
+    title = toJuce(ctx.shown(ui::fromJuce(title)));
     if (getName() != title) setName(title);
 }
 

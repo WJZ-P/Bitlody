@@ -39,6 +39,11 @@ public:
     TextEngine(Atlas& atlas, std::string_view regular, std::string_view bold);
     ~TextEngine();
 
+    // Everything that is shown passes through this table, null for none; see Words.h. Changing it takes effect with the
+    // next frame. What the user is typing is not changed: TextBox draws it with Canvas::setVerbatim().
+    void setWords(const class WordTable* words);
+    std::string_view shown(std::string_view utf8);          // valid until the next call
+
     // Units
     float measure(Font font, std::string_view utf8);
     std::string elide(Font font, std::string_view utf8, float maxWidth);          // shortens with "…"
@@ -47,6 +52,7 @@ public:
     static float lineHeight(Font font) noexcept { return std::round(font.size * 1.45f); }
 
     // For Canvas: advance in units, and the mask for a physical size and a horizontal sub-pixel phase (0..3 quarters).
+    float measureAsIs(Font font, std::string_view utf8);
     float advance(Font font, std::uint32_t codepoint);
     const Glyph& glyph(Font font, float scale, std::uint32_t codepoint, int phase);
 

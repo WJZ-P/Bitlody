@@ -2,6 +2,7 @@
 
 #include "api/Session.h"
 #include "gfx/SoftRenderer.h"
+#include "gfx/Words.h"
 #include "ui/Theme.h"
 
 #include <algorithm>
@@ -16,10 +17,9 @@ constexpr double kSlow = 700.0;         // milliseconds
 constexpr int kWidth = 440, kHeight = 218, kRadius = 12;
 constexpr int kBlocks = 24;
 
-bool isChinese(const Json& settings) {
+std::string languageOf(const Json& settings) {
     const auto language = settings.is_object() ? settings.value("ui.language", Json()) : Json();
-    if (language.is_string()) return language == "zh";
-    return juce::SystemStats::getUserLanguage().startsWithIgnoreCase("zh");
+    return language.is_string() ? language.get<std::string>() : Session::systemLanguage();
 }
 
 }  // namespace
@@ -31,7 +31,8 @@ bool Splash::isWanted(const Json& settings) {
 
 void Splash::remember(double milliseconds, Session& session) { session.settings().set(kStartTime, std::round(milliseconds)); }
 
-Splash::Splash(const Json& settings) : settings_(settings), chinese_(isChinese(settings)) {
+Splash::Splash(const Json& settings) : settings_(settings), language_(languageOf(settings)) {
+    if (language_ == "zh-Hant") resources_.text.setWords(&gfx::WordTable::traditional());
     setOpaque(false);
     setInterceptsMouseClicks(false, false);
     setSize(kWidth, kHeight);
@@ -73,7 +74,7 @@ juce::Image Splash::picture(float scale) {
     c.sprite("cat24_working", 40.0f, floor - 96.0f, 4.0f, gfx::Color(255, 255, 255), done_ % 3);
 
     c.text({gfx::Face::bold, 40.0f}, 164.0f, 94.0f, "Bitlody", t.text);
-    c.text(gfx::fonts::title, 166.0f, 120.0f, chinese_ ? "能和 AI 一起动手的编曲软件" : "A music studio you share with an AI", t.textDim);
+    c.text(gfx::fonts::title, 166.0f, 120.0f, chinese() ? "能和 AI 一起动手的编曲软件" : "A music studio you share with an AI", t.textDim);
 
     c.text(gfx::fonts::body, 24.0f, floor + 27.0f, text_, t.textDim);
     c.text(gfx::fonts::small, w - 24.0f, floor + 27.0f, BITLODY_VERSION, t.textFaint, gfx::Align::right);

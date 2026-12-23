@@ -287,8 +287,9 @@ void Canvas::wipe(RectF r, float progress, Color cover, Wipe style) {
 }
 
 // ------------------------------------------------------------------------------------------- text
-float Canvas::text(Font font, float x, float baseline, std::string_view s, Color c, Align align) {
-    const float width = res_.text.measure(font, s);
+float Canvas::text(Font font, float x, float baseline, std::string_view given, Color c, Align align) {
+    const std::string_view s = verbatim_ ? given : res_.text.shown(given);
+    const float width = res_.text.measureAsIs(font, s);
     if (align == Align::center) x -= width / 2;
     else if (align == Align::right) x -= width;
     if (!c.visible()) return width;

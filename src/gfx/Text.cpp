@@ -1,6 +1,11 @@
 #include "gfx/Text.h"
 
 #include "gfx/Raster.h"
+#include "gfx/Words.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
 
 namespace bitlody::gfx {
 
@@ -58,6 +63,9 @@ struct TextEngine::Impl {
     juce::Font faces[2];
     std::unordered_map<std::uint32_t, Outline> outlines[2];
     std::unordered_map<GlyphKey, Glyph, GlyphKeyHash> glyphs;
+    const WordTable* words = nullptr;
+    std::unordered_map<std::string, std::string> converted;     // the same few hundred texts are drawn in every frame
+    std::string wanted;
 
     static juce::Font make(std::string_view packed, bool bold) {
         juce::FontOptions options = bold ? juce::FontOptions(kEm, juce::Font::bold) : juce::FontOptions(kEm);
@@ -112,14 +120,31 @@ const Glyph& TextEngine::glyph(Font font, float scale, std::uint32_t cp, int pha
     return impl_->glyphs.emplace(key, g).first->second;
 }
 
-float TextEngine::measure(Font font, std::string_view text) {
+void TextEngine::setWords(const WordTable* words) {
+    if (impl_->words == words) return;
+    impl_->words = words;
+    impl_->converted.clear();
+}
+
+std::string_view TextEngine::shown(std::string_view text) {
+    if (impl_->words == nullptr || std::none_of(text.begin(), text.end(), [](char c) { return static_cast<std::uint8_t>(c) >= 0xE0; })) return text;
+    impl_->wanted.assign(text);
+    if (const auto known = impl_->converted.find(impl_->wanted); known != impl_->converted.end()) return known->second;
+    if (impl_->converted.size() > 4000) impl_->converted.clear();       // counters, positions and other texts that do not come back
+    return impl_->converted.emplace(impl_->wanted, impl_->words->convert(impl_->wanted)).first->second;
+}
+
+float TextEngine::measure(Font font, std::string_view text) { return measureAsIs(font, shown(text)); }
+
+float TextEngine::measureAsIs(Font font, std::string_view text) {
     float w = 0.0f;
     for (std::size_t i = 0; i < text.size();) w += advance(font, nextCodepoint(text, i));
     return w;
 }
 
-std::string TextEngine::elide(Font font, std::string_view text, float maxWidth) {
-    if (measure(font, text) <= maxWidth) return std::string(text);
+std::string TextEngine::elide(Font font, std::string_view given, float maxWidth) {
+    const std::string_view text = shown(given);
+    if (measureAsIs(font, text) <= maxWidth) return std::string(text);
     const float dots = advance(font, 0x2026);
     if (dots > maxWidth) return {};
     float w = 0.0f;
@@ -135,7 +160,8 @@ std::string TextEngine::elide(Font font, std::string_view text, float maxWidth) 
     return std::string(text);
 }
 
-std::vector<std::string> TextEngine::wrap(Font font, std::string_view text, float maxWidth) {
+std::vector<std::string> TextEngine::wrap(Font font, std::string_view given, float maxWidth) {
+    const std::string_view text = shown(given);
     std::vector<std::string> lines;
     constexpr std::size_t none = std::string_view::npos;
     std::size_t lineStart = 0, breakAt = none;

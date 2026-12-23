@@ -65,6 +65,7 @@ function(bitlody_add_assets)
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.icons"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites/*.sprites"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/*.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/lang/*.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/demos/*.bitlody"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/docs/*.md")
     juce_add_binary_data(bitlody_assets HEADER_NAME BitlodyAssets.h NAMESPACE bitlody_assets SOURCES ${files})

@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
     context.theme = &ui::findTheme(option("--theme", "slate"));
     const auto speak = [&](const std::string& language) {
         session.settings().set("ui.language", language);        // names of new tracks follow the setting
-        context.chinese = session.chinese();
+        context.setLanguage(session.language());
     };
     speak(option("--language", "zh"));
 

@@ -28,7 +28,7 @@ void SongFiles::askSystem(const Question& q, Answer answer) {
     using Flags = juce::FileBrowserComponent;
     const int flags = q.kind == Question::Kind::saveSong ? Flags::saveMode | Flags::canSelectFiles | Flags::warnAboutOverwriting
                                                          : Flags::openMode | Flags::canSelectFiles | (q.kind == Question::Kind::import ? Flags::canSelectMultipleItems : 0);
-    chooser_ = std::make_unique<juce::FileChooser>(toJuce(q.title), q.start, q.patterns);
+    chooser_ = std::make_unique<juce::FileChooser>(toJuce(ui_.shown(q.title)), q.start, q.patterns);
     chooser_->launchAsync(flags, [answer = std::move(answer)](const juce::FileChooser& chooser) {
         std::vector<juce::File> files;
         for (const auto& f : chooser.getResults()) files.push_back(f);

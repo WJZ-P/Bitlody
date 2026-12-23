@@ -152,10 +152,10 @@ public:
         themes_ = &form.block(std::make_unique<ThemeChooser>(ui), [this](int w) { return themes_->heightFor(w); }, true);
 
         form.group({"Language and size", "语言和大小"});
-        language_ = &form.row({"Language", "语言"}).put(std::make_unique<Segmented>(ui, std::vector<Segmented::Item>{{"zh", {}, Caption("中文")}, {"en", {}, Caption("English")}}), 160, 28);
+        language_ = &form.row({"Language", "语言"}).put(std::make_unique<Segmented>(ui, languageItems()), 270, 28);
         language_->id = "settings.language";
         language_->onChange = [this](int i) {
-            applyLanguage(ui, i == 0);
+            applyLanguage(ui, languages()[static_cast<std::size_t>(i)].id);
             refresh();
         };
         zoomRow_ = &form.row({"Interface size", "界面大小"});
@@ -187,7 +187,7 @@ public:
 
     void refresh() override {
         const auto& s = ui.session.settings();
-        language_->setIndex(ui.chinese ? 0 : 1);
+        language_->setIndex(languageIndex(ui));
         const float zoom = s.get("ui.zoom", 0.0f);                     // not there: automatic
         std::vector<Dropdown::Option> options = {{Caption{"Automatic", "自动"}}};
         int index = 0;

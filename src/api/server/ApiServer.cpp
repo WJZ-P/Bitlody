@@ -310,7 +310,7 @@ private:
 struct ApiServer::Impl {
     Impl(ApiServer& owner, Session& session, int port) : core(std::make_shared<Core>(session)) {
         const juce::File settingsDir = session.options().settingsDir;
-        const std::string language = session.settings().get("ui.language", juce::SystemStats::getUserLanguage().startsWithIgnoreCase("zh") ? std::string("zh") : std::string("en"));
+        const std::string language = session.settings().get("ui.language", Session::systemLanguage()) == "en" ? "en" : "zh";
         core->token = loadToken(settingsDir);
         // Tells the owner on the message thread, unless it is gone by then. The core itself keeps such a
         // function, so that must not keep the core.

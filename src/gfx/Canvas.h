@@ -54,6 +54,7 @@ public:
     void pushAlpha(float factor);               // multiplies everything drawn until the pop
     void popAlpha();
     void setSnap(bool on) noexcept { snap_ = on; }
+    void setVerbatim(bool on) noexcept { verbatim_ = on; }      // text() draws exactly what it gets, for text being edited
     void setAdditive(bool on) noexcept { additive_ = on; }
     // Pixel dissolve: everything drawn while this is set loses `amount` (0..1) of its little square cells.
     // Animate it to let something crumble away or assemble.
@@ -109,6 +110,7 @@ private:
     Resources& res_;
     float ox_ = 0, oy_ = 0, alpha_ = 1.0f, dissolve_ = 0.0f;
     bool additive_ = false, snap_ = true;
+    bool verbatim_ = false;
     Clip clip_;
     std::vector<std::pair<float, float>> offsets_;
     std::vector<Clip> clips_;

@@ -141,10 +141,16 @@ Session::~Session() {
     engine_.reset();
 }
 
-bool Session::chinese() const {
-    const bool system = options_.settingsDir != juce::File() && juce::SystemStats::getUserLanguage().startsWithIgnoreCase("zh");
-    return settings_->get<std::string>("ui.language", system ? "zh" : "en") != "en";
+std::string Session::systemLanguage() {
+    if (!juce::SystemStats::getUserLanguage().startsWithIgnoreCase("zh") && !juce::SystemStats::getDisplayLanguage().startsWithIgnoreCase("zh")) return "en";
+    const auto shown = "-" + juce::SystemStats::getDisplayLanguage().replaceCharacter('_', '-') + "-";       // "zh-Hant-TW", "zh-TW", "zh-CN"
+    if (shown.containsIgnoreCase("-hans-")) return "zh";
+    for (const char* traditional : {"-hant-", "-tw-", "-hk-", "-mo-"})
+        if (shown.containsIgnoreCase(traditional)) return "zh-Hant";
+    return "zh";
 }
+
+std::string Session::language() const { return settings_->get<std::string>("ui.language", options_.settingsDir != juce::File() ? systemLanguage() : "en"); }
 
 CommandResult Session::run(const std::string& command, Json params) {
     CommandContext context{*this, *document_, Actor::user()};
