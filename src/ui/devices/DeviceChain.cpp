@@ -595,6 +595,10 @@ void DeviceChain::setFolded(const devices::Ids& ids, bool folded) {
 // ---------------------------------------------------------------------------------------- plug-ins
 bool DeviceChain::isPluginWindowOpen(DeviceId device) const { return windows_ != nullptr && windows_->find(device) != nullptr; }
 
+void DeviceChain::closePluginWindow(DeviceId device) {
+    if (windows_ != nullptr) windows_->close(device);
+}
+
 void DeviceChain::openPluginWindow(DeviceId device) {
     const Track* owner = nullptr;
     const Device* d = ui.project().findDevice(device, &owner);

@@ -96,6 +96,7 @@ private:
     devices::Ids actingOn(DeviceId device) const override;
     void setFolded(const devices::Ids& devices, bool folded) override;
     void openPluginWindow(DeviceId device) override;
+    void closePluginWindow(DeviceId device) override;
     bool isPluginWindowOpen(DeviceId device) const override;
     devices::Comparisons& comparisons() override { return comparisons_; }
     std::vector<MenuItem> menuFor(DeviceId device) override;

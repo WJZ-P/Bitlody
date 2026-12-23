@@ -92,6 +92,12 @@ MainView::MainView(UiContext& context)
     w.onPluginWindow = [this](DeviceId device) {
         if (auto* host = dynamic_cast<PluginWindowHost*>(dock_->need(DockTab::devices))) host->openPluginWindow(device);
     };
+    ui.session.ui.pluginWindow = [this](DeviceId device, bool open) {
+        auto* host = dynamic_cast<PluginWindowHost*>(dock_->need(DockTab::devices));
+        if (host == nullptr) return;
+        if (open) host->openPluginWindow(device);
+        else host->closePluginWindow(device);
+    };
     ui.askAi = [this](std::vector<std::string> subject, std::string text) { ask(std::move(subject), std::move(text)); };
     ui.session.ui.reveal = [this](TrackId track, ClipId clip, DeviceId device) { reveal(track, clip, device); };
     loadLayout();
@@ -139,6 +145,7 @@ MainView::~MainView() {
     ui.window = {};
     ui.askAi = {};
     ui.session.ui.reveal = {};
+    ui.session.ui.pluginWindow = {};
 }
 
 // ---------------------------------------------------------------------------------------- layout

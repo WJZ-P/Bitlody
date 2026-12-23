@@ -60,6 +60,7 @@ class PluginWindowHost {
 public:
     virtual ~PluginWindowHost() = default;
     virtual void openPluginWindow(DeviceId device) = 0;
+    virtual void closePluginWindow(DeviceId device) = 0;
 };
 
 // Fixed sizes in units

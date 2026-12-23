@@ -98,6 +98,39 @@ TEST_CASE("Ui: without a window", "[ui]") {
     CHECK(app.ai("app_status")->data["window"] == false);
 }
 
+TEST_CASE("Ui: the window of a plug-in", "[ui]") {
+    App app;
+    fill(app);
+    // One of ours, and a plug-in that is not on this computer
+    DeviceId own, id;
+    REQUIRE(app.session().document().edit(EditInfo("Test"), [&](Project& p) -> Result<void> {
+        Device d;
+        d.id = own = p.makeId<DeviceId>();
+        d.type = "eq";
+        p.editTrack(p.tracks.front()->id)->devices.push_back(d);
+        d.id = id = p.makeId<DeviceId>();
+        d.type = "plugin";
+        d.plugin.name = "Far Away";
+        p.editTrack(p.tracks.front()->id)->devices.push_back(std::move(d));
+        return {};
+    }));
+    const auto builtIn = app.ai("plugin_window", {{"device", own.str()}});
+    REQUIRE_FALSE(builtIn);
+    CHECK(contains(builtIn.error().message, "built-in"));
+    const auto headless = app.ai("plugin_window", {{"device", id.str()}});
+    REQUIRE_FALSE(headless);
+    CHECK(headless.error().code == "no_window");
+
+    std::vector<bool> asked;
+    app.session().ui.pluginWindow = [&](DeviceId d, bool open) { CHECK(d == id); asked.push_back(open); };
+    const auto missing = app.ai("plugin_window", {{"device", id.str()}});
+    REQUIRE_FALSE(missing);
+    CHECK(contains(missing.error().message, "Far Away"));
+    CHECK(asked.empty());
+    CHECK(app.ai("plugin_window", {{"device", id.str()}, {"visible", false}}));
+    CHECK(asked == std::vector<bool>{false});
+}
+
 TEST_CASE("Ui: select by name or id", "[ui]") {
     App app;
     const Song s = fill(app);

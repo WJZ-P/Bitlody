@@ -158,8 +158,9 @@ Result<void> validateJson(Json& v, const Json& s, const std::string& path) {
     if (const auto any = s.find("anyOf"); any != s.end()) {
         std::optional<Error> closest;
         for (const auto& alternative : *any) {
+            const bool wrongShape = alternative.value("type", std::string()) == "array" && !v.is_array();     // no guessing between alternatives
             Json copy = v;
-            const auto r = validateJson(copy, alternative, path);
+            const auto r = wrongShape ? Result<void>(invalid(path, "a list", v)) : validateJson(copy, alternative, path);
             if (r) {
                 v = std::move(copy);
                 return {};
@@ -219,7 +220,13 @@ Result<void> validateJson(Json& v, const Json& s, const std::string& path) {
         return {};
     }
     if (type == "array") {
-        if (!v.is_array()) return invalid(path, "a list", v);
+        if (!v.is_array()) {
+            // One thing where several are possible: everybody writes {"effects": "eq"} sooner or later.
+            const auto items = s.find("items");
+            const auto single = items != s.end() ? items->value("type", std::string()) : std::string();
+            if (!((v.is_string() && single == "string") || (v.is_object() && single == "object"))) return invalid(path, "a list", v);
+            v = Json::array({v});
+        }
         if (const auto items = s.find("items"); items != s.end())
             for (std::size_t i = 0; i < v.size(); ++i)
                 if (auto r = validateJson(v[i], *items, path + "[" + std::to_string(i) + "]"); !r) return r;

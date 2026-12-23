@@ -299,6 +299,22 @@ CommandResult uiInput(CommandContext& context, const Args& args) {
     return answer("ok " + counted(static_cast<std::int64_t>(events.size()), "event") + ". ui_screenshot shows the result");
 }
 
+CommandResult pluginWindow(CommandContext& context, const Args& args) {
+    const auto device = findDevice(context.session.document().project(), args.text("device"));
+    if (!device) return device.error();
+    const Device* d = context.session.document().project().findDevice(*device);
+    if (d == nullptr || !d->isPlugin()) return makeError("invalid_params", args.text("device") + " is a built-in device: it has no window of its own.", "ui_reveal shows it in the window of Bitlody.");
+    if (!context.session.ui.pluginWindow) return noWindow("plug-ins cannot show theirs");
+    const bool open = args.boolean("visible", true);
+    if (open) {
+        const auto status = context.session.engine().deviceStatus(*device);
+        if (status.state == DeviceState::loading) return makeError("busy", d->plugin.name + " is still loading.", "Try again in a moment.");
+        if (status.state != DeviceState::ready) return makeError("plugin_failed", d->plugin.name + " is not running" + (status.message.empty() ? "." : ": " + status.message));
+    }
+    context.session.ui.pluginWindow(*device, open);
+    return answer(open ? "ok the window of " + d->plugin.name + " is open" : "ok closed");
+}
+
 CommandResult uiToast(CommandContext& context, const Args& args) {
     if (!context.session.ui.toast) return noWindow("the user would not see the message");
     context.session.ui.toast(args.text("text"), args.text("kind"));
@@ -337,6 +353,8 @@ void addUiCommands(CommandRegistry& registry) {
         "Clicks, drags and types in the window like a user, for testing the interface. For everything about the song use the other commands: they are safer and say what they did. Events: {\"type\":\"click\",\"target\":\"play\"}, "
         "{\"type\":\"click\",\"x\":10,\"y\":20,\"count\":2,\"button\":\"right\",\"mods\":\"ctrl+shift\"}, {\"type\":\"drag\",\"from\":[10,20],\"to\":[90,20]}, {\"type\":\"move\"|\"down\"|\"up\"|\"wheel\",\"x\":10,\"y\":20,\"dy\":-1}, {\"type\":\"key\",\"key\":\"ctrl+z\"}, {\"type\":\"text\",\"text\":\"Bass\"}.",
         CommandKind::control, {required("events", schema::list(Json{{"type", "object"}}, "One after the other"))}, uiInput);
+    add("plugin_window", "Plug-in window", "插件窗口", "Opens or closes the window a plug-in brings along. The user sees it; its parameters are easier to change with device_edit.", CommandKind::control,
+        {required("device", one("Id or name of the plug-in on the track")), optional("visible", schema::withDefault(schema::boolean("false closes it"), true))}, pluginWindow);
     add("ui_toast", "Show message", "显示消息", "Shows a short message in the window. Use it for something the user should notice right now; everything else belongs into your answer.", CommandKind::control,
         {required("text", schema::text("One sentence in the user's language")), optional("kind", schema::withDefault(schema::oneOf({"info", "success", "warning", "error"}, "Tone"), "info"))}, uiToast);
 }

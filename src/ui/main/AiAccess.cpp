@@ -12,7 +12,7 @@ namespace {
 // Commands beside the queries that leave nothing behind: they play, point, select and look. Everything else is refused,
 // so that a new command is never open by accident. "ui_input" is missing on purpose: with a mouse an AI could accept
 // its own proposal or change this very setting.
-constexpr std::array<std::string_view, 19> kHarmless = {"activity_cancel", "edit_copy", "edit_select_all", "note_select_all", "loop_set", "loop_toggle", "metronome_toggle", "panic", "render_preview", "track_view",
+constexpr std::array<std::string_view, 20> kHarmless = {"activity_cancel", "edit_copy", "edit_select_all", "note_select_all", "loop_set", "loop_toggle", "metronome_toggle", "panic", "plugin_window", "render_preview", "track_view",
                                                         "transport_play", "transport_seek", "transport_stop", "transport_toggle", "transport_toggle_return", "ui_reveal", "ui_select", "ui_show", "ui_toast"};
 
 bool isAlwaysHarmless(const Command& c) { return c.kind == CommandKind::query || std::find(kHarmless.begin(), kHarmless.end(), c.name) != kHarmless.end(); }
