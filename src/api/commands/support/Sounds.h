@@ -28,7 +28,9 @@ public:
     std::string text(const ParamSpec& spec, double value) const;                // "1.20 kHz"
     Result<double> read(const ParamSpec& spec, const Json& value, Warnings& warnings) const;
     // Finds a parameter; explains why when the plug-in is still loading or missing.
-    Result<const ParamSpec*> find(const std::string& name) const;
+    // The answer points into this object, so it cannot be asked of a temporary one.
+    Result<const ParamSpec*> find(const std::string& name) const&;
+    Result<const ParamSpec*> find(const std::string& name) const&& = delete;
     // True when the value differs from the default (built-in devices) or is set in the song (plug-ins).
     bool isChanged(const ParamSpec& spec) const;
 

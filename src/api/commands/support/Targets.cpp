@@ -77,8 +77,10 @@ Result<Target> readTarget(EditScope& s, const Args& a) {
         } else {
             // "cutoff" is clear enough when only one device of the track has it.
             std::vector<std::pair<DeviceId, std::string>> hits;
-            for (const auto& d : t.devices)
-                if (const auto spec = DeviceParams(session, *d).find(param)) hits.emplace_back(d->id, (*spec)->id);
+            for (const auto& d : t.devices) {
+                const DeviceParams params(session, *d);
+                if (const auto spec = params.find(param)) hits.emplace_back(d->id, (*spec)->id);
+            }
             if (hits.size() > 1) {
                 std::vector<std::string> names;
                 for (const auto& h : hits) names.push_back("{\"device\":\"" + h.first.str() + "\",\"param\":\"" + h.second + "\"}");
@@ -88,7 +90,8 @@ Result<Target> readTarget(EditScope& s, const Args& a) {
             ref = {hits.front().first, hits.front().second};
         }
     } else {
-        const auto spec = DeviceParams(session, *s.song.findDevice(device)).find(param);
+        const DeviceParams params(session, *s.song.findDevice(device));
+        const auto spec = params.find(param);
         if (!spec) return spec.error();
         ref.param = (*spec)->id;
     }

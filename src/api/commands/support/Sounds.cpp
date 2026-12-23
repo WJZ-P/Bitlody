@@ -59,7 +59,7 @@ Result<double> DeviceParams::read(const ParamSpec& spec, const Json& value, Warn
     return readValue(value, spec, spec.id, warnings, this->value(spec));
 }
 
-Result<const ParamSpec*> DeviceParams::find(const std::string& name) const {
+Result<const ParamSpec*> DeviceParams::find(const std::string& name) const& {
     if (specs_.empty()) {
         auto why = unavailable(session_, device_);
         if (why.empty()) why = device_.isPlugin() ? device_.name + " has no parameters, or is not running yet." : "This version of Bitlody does not know the device type \"" + device_.type + "\".";
