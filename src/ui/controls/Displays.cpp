@@ -95,7 +95,7 @@ int CurveDisplay::nodeAt(float x, float y) const noexcept {
 
 std::string CurveDisplay::describe() const {
     if (nodes_.empty()) return tooltip;
-    return ui.tr("Drag the handles, Shift for fine steps, double click to reset", "拖动控制点，Shift 微调，双击复位");
+    return ui.tr("Drag the handles · Shift for fine steps · Double-click resets", "拖动控制点 · Shift 微调 · 双击复位");
 }
 
 void CurveDisplay::tick(double dt) {

@@ -81,7 +81,7 @@ int PianoKeys::pitchAt(float x, float y) const noexcept {
     return -1;
 }
 
-std::string PianoKeys::describe() const { return over_ < 0 ? tooltip : noteName(over_) + ui.tr("   ·   Click to play", "   ·   点击试听"); }
+std::string PianoKeys::describe() const { return over_ < 0 ? tooltip : noteName(over_) + ui.tr(" · Click to play", " · 点击试听"); }
 
 // ----------------------------------------------------------------------------------------- mouse
 void PianoKeys::play(int pitch, float x, float y) {

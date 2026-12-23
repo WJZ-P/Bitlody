@@ -291,7 +291,7 @@ void HandlePicture::showValue(int handle) {
 
 std::string HandlePicture::hintText() {
     if (const int i = active(); i >= 0)
-        if (const std::string text = textOf(i); !text.empty()) return text + ui.tr("   ·   Drag to change, Shift for fine steps, double click to reset", "   ·   拖动调整，Shift 微调，双击复位");
+        if (const std::string text = textOf(i); !text.empty()) return text + ui.tr(" · Drag to change · Shift for fine steps · Double-click resets", " · 拖动调整 · Shift 微调 · 双击复位");
     return Control::hintText();
 }
 

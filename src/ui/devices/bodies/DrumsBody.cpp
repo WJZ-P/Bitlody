@@ -123,7 +123,7 @@ public:
     }
     std::string hintText() override {
         if (over_ < 0) return ui.tr("Click a pad to hear it, louder further down. Drop samples onto pads", "点击鼓垫试听，越靠下越响。可以把采样拖到鼓垫上");
-        return model_.name(over_) + "  ·  " + noteName(model_.pad(over_).note) + ui.tr("   ·   Click to hear and edit it, drop a sample here, right click for more", "   ·   点击试听并编辑，可拖入采样，右键更多");
+        return model_.name(over_) + " " + noteName(model_.pad(over_).note) + ui.tr(" · Click to hear and edit it · Drop a sample here · Right-click for more", " · 点击试听并编辑 · 可拖入采样 · 右键更多");
     }
 
     // ---- Samples from the browser

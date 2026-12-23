@@ -170,9 +170,9 @@ void StepBars::mouseUp(const juce::MouseEvent& e) {
 
 std::string StepBars::hintText() {
     std::string words;
-    if (over_ >= 0 && over_ < static_cast<int>(target_.size()) && text && !overLoop_) words = std::to_string(over_ + 1) + ":  " + text(over_, target_[static_cast<std::size_t>(over_)]) + "   ·   ";
+    if (over_ >= 0 && over_ < static_cast<int>(target_.size()) && text && !overLoop_) words = std::to_string(over_ + 1) + ":  " + text(over_, target_[static_cast<std::size_t>(over_)]) + " · ";
     if (overLoop_) return ui.tr("Drag to set where the sequence starts again after its last step", "拖动设定序列播完后从哪一步重新开始");
-    return words + ui.tr("Draw with the mouse, right click for more", "按住鼠标绘制，右键更多操作");
+    return words + ui.tr("Draw with the mouse · Right-click for more", "按住鼠标绘制 · 右键更多");
 }
 
 void StepBars::drawPicture(Canvas& c, RectF plot) {

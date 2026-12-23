@@ -145,9 +145,9 @@ public:
         if (ui.overlay != nullptr) ui.overlay->hideValue();
     }
     std::string hintText() override {
-        if (active() < 0) return ui.tr("Double click to add a band   ·   Drag the dots, Alt and the wheel change the width", "双击添加频段   ·   拖动圆点调整，Alt 加滚轮改变带宽");
+        if (active() < 0) return ui.tr("Double-click adds a band · Drag the dots · ", "双击添加频段 · 拖动圆点调整 · ") + shortcutText("alt") + ui.tr("+wheel for the width", " 加滚轮改带宽");
         const Band& b = bands_[static_cast<std::size_t>(active())];
-        return text(b, active()) + ui.tr("   ·   Drag to change, Shift for fine steps, Alt and the wheel for the width, double click to switch off", "   ·   拖动调整，Shift 微调，Alt 加滚轮改变带宽，双击关闭");
+        return text(b, active()) + ui.tr(" · Drag to change · Shift for fine steps · ", " · 拖动调整 · Shift 微调 · ") + shortcutText("alt") + ui.tr("+wheel for the width · Double-click switches it off", " 加滚轮改带宽 · 双击关闭");
     }
 
 protected:

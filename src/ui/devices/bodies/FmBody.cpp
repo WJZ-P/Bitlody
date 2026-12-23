@@ -104,7 +104,7 @@ public:
     std::string hintText() override {
         if (over_ < 0) return Picture::hintText();
         const auto& op = ops_[static_cast<std::size_t>(over_)];
-        return ui.tr("Operator ", "运算器 ") + std::to_string(over_ + 1) + "   " + ui.tr("level ", "电平 ") + op.level.spec().format(op.level.value()) + ui.tr("   ·   Click to select, drag up or down for the level", "   ·   点击选中，上下拖动改变电平");
+        return ui.tr("Operator ", "运算器 ") + std::to_string(over_ + 1) + "   " + ui.tr("level ", "电平 ") + op.level.spec().format(op.level.value()) + ui.tr(" · Click selects · Drag up or down for the level", " · 点击选中 · 上下拖动改电平");
     }
 
 protected:

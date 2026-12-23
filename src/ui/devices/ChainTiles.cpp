@@ -66,7 +66,7 @@ void SourceTile::setTrack(TrackId track) {
 
 std::string SourceTile::describe() const {
     const Track* t = ui.project().findTrack(track_);
-    return (t != nullptr ? t->name + "  ·  " + trackKind(ui, *t) + "   ·   " : std::string()) + ui.tr("Click to choose another track", "点击选择其他轨道");
+    return (t != nullptr ? t->name + " · " + trackKind(ui, *t) + " · " : std::string()) + ui.tr("Click to choose another track", "点击选择其他轨道");
 }
 
 void SourceTile::contextMenu(float x, float y) {

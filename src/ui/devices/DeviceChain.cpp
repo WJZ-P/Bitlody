@@ -465,7 +465,7 @@ void DeviceChain::drawLaneOver(Canvas& c) {
     c.setSnap(true);
 }
 
-std::string DeviceChain::hintText() { return ui.tr("Devices from left to right: note effects, instrument, audio effects   ·   Wheel scrolls, right click for more", "设备从左到右依次处理：音符效果、乐器、音频效果   ·   滚轮横向滚动，右键更多"); }
+std::string DeviceChain::hintText() { return ui.tr("Devices from left to right: note effects, instrument, audio effects · Wheel scrolls · Right-click for more", "设备从左到右依次处理：音符效果、乐器、音频效果 · 滚轮左右滚动 · 右键更多"); }
 
 // ------------------------------------------------------------------------------------------- mouse
 void DeviceChain::mouseDown(const juce::MouseEvent& e) {

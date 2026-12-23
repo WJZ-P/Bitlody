@@ -358,7 +358,7 @@ Splitter::Splitter(UiContext& context, bool vertical) : Control(context), vertic
 
 std::string Splitter::describe() const {
     if (!tooltip.empty()) return tooltip;
-    return onReset ? ui.tr("Drag to resize, double click for the standard size", "拖动调整大小，双击恢复默认") : ui.tr("Drag to resize", "拖动调整大小");
+    return onReset ? ui.tr("Drag to resize · Double-click for the standard size", "拖动调整大小 · 双击恢复默认") : ui.tr("Drag to resize", "拖动调整大小");
 }
 
 // The splitter itself moves during the drag, so positions are those of the parent.

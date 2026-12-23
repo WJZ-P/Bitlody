@@ -53,7 +53,7 @@ void PresetBox::open() {
 PresetBox::Part PresetBox::partAt(float x) const noexcept { return x < kArrow ? previous : x >= area().w - kArrow ? next : name; }
 
 std::string PresetBox::describe() const {
-    return (named_ ? ui.tr("Preset: ", "预设：") + text_ : std::string(ui.tr("Presets", "预设"))) + (modified_ ? ui.tr(" (changed)", "（已改动）") : "") + ui.tr("   ·   Click for the list, arrows for the next one", "   ·   点击打开列表，箭头切换");
+    return (named_ ? ui.tr("Preset: ", "预设：") + text_ : std::string(ui.tr("Presets", "预设"))) + (modified_ ? ui.tr(" (changed)", "（已改动）") : "") + ui.tr(" · Click for the list · Arrows for the next one", " · 点击打开列表 · 箭头切换");
 }
 
 void PresetBox::tick(double dt) {

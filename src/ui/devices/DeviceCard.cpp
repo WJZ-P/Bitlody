@@ -42,7 +42,7 @@ public:
         mods_ = e.mods;
         LedDot::mouseDown(e);
     }
-    std::string hintText() override { return ui.tr("Click to bypass, Alt click to bypass all others", "点击旁通，Alt 点击旁通其他所有设备"); }
+    std::string hintText() override { return ui.tr("Click to bypass · ", "点击旁通 · ") + shortcutText("alt") + ui.tr("-click bypasses all others", " 点击旁通其他所有设备"); }
 
 private:
     DeviceCard& card_;
@@ -407,11 +407,10 @@ void DeviceCard::showMenu(float x, float y) {
 
 std::string DeviceCard::hintText() {
     std::string text;
-    if (status_.state != DeviceState::ready && !status_.message.empty()) text = status_.message + "   ·   ";
-    else if (link_.spec != nullptr) text = devices::nameFor(ui, model()) + "   ·   ";
-    if (folded_) return text + ui.tr("Double click to unfold, drag to move, Alt drag to copy", "双击展开，拖动移动，Alt 拖动复制");
-    if (model().isPlugin()) return text + ui.tr("Double click the title to open its window, drag to move, Alt drag to copy", "双击标题打开插件窗口，拖动移动，Alt 拖动复制");
-    return text + ui.tr("Double click the title to fold, drag to move, Alt drag to copy, right click for more", "双击标题折叠，拖动移动，Alt 拖动复制，右键更多");
+    if (status_.state != DeviceState::ready && !status_.message.empty()) text = status_.message + " · ";
+    else if (link_.spec != nullptr) text = devices::nameFor(ui, model()) + " · ";
+    text += folded_ ? ui.tr("Double-click unfolds", "双击展开") : model().isPlugin() ? ui.tr("Double-click on the title opens its window", "双击标题打开插件窗口") : ui.tr("Double-click on the title folds", "双击标题折叠");
+    return text + ui.tr(" · Drag to move · ", " · 拖动移动 · ") + shortcutText("alt") + ui.tr("-drag copies · Right-click for more", " 拖动复制 · 右键更多");
 }
 
 }  // namespace bitlody::ui

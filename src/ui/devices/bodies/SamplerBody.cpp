@@ -83,7 +83,7 @@ public:
 
     std::string hintText() override {
         if (active() >= 0) return HandlePicture::hintText();
-        return ui.tr("Click to hear it, Alt and the wheel zoom", "点击试听，Alt 加滚轮缩放") + std::string(from_ > 0.0 || to_ < 1.0 ? ui.tr(", drag to move along", "，拖动平移") : "") + ui.tr("   ·   Double click adds a slice, right click for more", "   ·   双击添加切片，右键更多");
+        return ui.tr("Click to hear it · ", "点击试听 · ") + shortcutText("alt") + ui.tr("+wheel zooms", " 加滚轮缩放") + (from_ > 0.0 || to_ < 1.0 ? ui.tr(" · Drag moves along", " · 拖动平移") : "") + ui.tr(" · Double-click adds a slice · Right-click for more", " · 双击添加切片 · 右键更多");
     }
     void mouseDrag(const juce::MouseEvent& e) override {
         HandlePicture::mouseDrag(e);
