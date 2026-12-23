@@ -27,9 +27,9 @@ struct Spot {
 // Where a note is meant to be, although it may have been played a little early or late.
 Spot spotOf(Tick start, const music::NotePlace& place) {
     const Tick at = place.origin + start;
-    const Tick near = at + kTicks16th / 6;
+    const Tick nearby = at + kTicks16th / 6;
     Spot spot;
-    spot.bar = place.tempo.barIndexAt(near);
+    spot.bar = place.tempo.barIndexAt(nearby);
     const Tick bar = place.tempo.barStart(spot.bar);
     const Tick inBar = std::max<Tick>(0, at - bar), snapped = snapTick(inBar, kTicks16th);
     spot.weight = music::metricWeight(std::abs(snapped - inBar) <= kTicks16th / 6 ? snapped : inBar, place.tempo.meterAt(bar));

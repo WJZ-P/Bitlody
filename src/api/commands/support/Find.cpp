@@ -35,9 +35,9 @@ Result<std::size_t> pickByName(const std::string& text, const std::vector<std::p
         labels.push_back(named(id, name));
     }
     // Suggest with the id, so that the next call works whatever the name is.
-    const auto near = closest(text, names);
+    const auto nearby = closest(text, names);
     std::vector<std::string> nearLabels;
-    for (const auto& n : near)
+    for (const auto& n : nearby)
         for (std::size_t i = 0; i < names.size(); ++i)
             if (names[i] == n && std::find(nearLabels.begin(), nearLabels.end(), labels[i]) == nearLabels.end() && nearLabels.size() < 5) nearLabels.push_back(labels[i]);
     std::string hint;
@@ -86,9 +86,9 @@ std::vector<std::string> closest(std::string_view wanted, const std::vector<std:
 }
 
 std::string suggestion(std::string_view wanted, const std::vector<std::string>& names, const std::string& label) {
-    const auto near = closest(wanted, names);
-    if (near.size() == 1) return "Did you mean \"" + near.front() + "\"?";
-    if (!near.empty()) return "Nearest: " + joined(near) + ".";
+    const auto nearby = closest(wanted, names);
+    if (nearby.size() == 1) return "Did you mean \"" + nearby.front() + "\"?";
+    if (!nearby.empty()) return "Nearest: " + joined(nearby) + ".";
     if (names.empty()) return {};
     const std::size_t shown = std::min<std::size_t>(names.size(), 20);
     return label + ": " + joined({names.begin(), names.begin() + static_cast<std::ptrdiff_t>(shown)}) + (names.size() > shown ? " and " + std::to_string(names.size() - shown) + " more" : "") + ".";

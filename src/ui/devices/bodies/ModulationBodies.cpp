@@ -254,9 +254,9 @@ protected:
             const float side = std::sqrt(std::clamp((1.0f - correlation_) / std::max(0.02f, 1.0f + correlation_), 0.0f, 9.0f)), scale = r * (0.35f + 0.6f * loud) / peak / std::max(1.0f, side * 0.8f);
             for (std::size_t i = 0; i < 160; ++i) {
                 const float mid = std::abs(samples_[i * 3]), apart = samples_[i * 3 + 251] * side + balance_ * mid;
-                const float px = apart * scale, py = mid * scale, far = std::hypot(px, py);
-                if (far > r * 0.97f || far < 1.0f) continue;
-                c.rect({x + px - 0.75f, y - py - 0.75f, 1.6f, 1.6f}, ink().lighter(t.dark ? 0.35f : 0.0f).withAlpha(0.35f + 0.5f * far / r));
+                const float px = apart * scale, py = mid * scale, reach = std::hypot(px, py);
+                if (reach > r * 0.97f || reach < 1.0f) continue;
+                c.rect({x + px - 0.75f, y - py - 0.75f, 1.6f, 1.6f}, ink().lighter(t.dark ? 0.35f : 0.0f).withAlpha(0.35f + 0.5f * reach / r));
             }
         }
         // Correlation: from out of phase to mono.

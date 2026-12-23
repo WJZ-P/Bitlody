@@ -271,7 +271,7 @@ std::vector<Masking> findMasking(const std::vector<Sounding>& tracks) {
             };
             close();
             for (std::size_t row = 0; row < static_cast<std::size_t>(kThirds); ++row) {
-                int both = 0, near = 0;
+                int both = 0, nearby = 0;
                 double difference = 0.0;
                 if (matters(a, row) && matters(b, row))
                     for (int column = 0; column < columns; ++column) {
@@ -279,9 +279,9 @@ std::vector<Masking> findMasking(const std::vector<Sounding>& tracks) {
                         if (!active(shapes[a], p) || !active(shapes[b], q)) continue;
                         ++both;
                         difference += p - q;
-                        if (std::abs(p - q) <= 6.0) ++near;
+                        if (std::abs(p - q) <= 6.0) ++nearby;
                     }
-                const double share = both > 0 ? static_cast<double>(near) / both : 0.0;
+                const double share = both > 0 ? static_cast<double>(nearby) / both : 0.0;
                 if (both < std::max(5, columns / 10) || share <= 0.4) {
                     close();
                     continue;

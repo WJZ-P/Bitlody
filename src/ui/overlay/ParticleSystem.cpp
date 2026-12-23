@@ -69,9 +69,9 @@ void ParticleSystem::assemble(RectF r, Color c) {
     for (int row = 0; row < lines; ++row)
         for (int column = 0; column < columns; ++column) {
             const float x = r.x + (static_cast<float>(column) + 0.5f) * r.w / static_cast<float>(columns), y = r.y + (static_cast<float>(row) + 0.5f) * r.h / static_cast<float>(lines);
-            const float angle = random(0.0f, 6.2832f), far = random(10.0f, 30.0f);
+            const float angle = random(0.0f, 6.2832f), reach = random(10.0f, 30.0f);
             Particle& p = add();
-            p = {x, y, std::cos(angle) * far, std::sin(angle) * far - 6.0f, 0.0f, 0.0f, random() < 0.5f ? kSmall + 1.0f : kLarge, random(), -random(0.0f, 0.05f), random(0.13f, 0.19f), c.lighter(random(0.1f, 0.5f)), true};
+            p = {x, y, std::cos(angle) * reach, std::sin(angle) * reach - 6.0f, 0.0f, 0.0f, random() < 0.5f ? kSmall + 1.0f : kLarge, random(), -random(0.0f, 0.05f), random(0.13f, 0.19f), c.lighter(random(0.1f, 0.5f)), true};
         }
     requestFrame();
 }

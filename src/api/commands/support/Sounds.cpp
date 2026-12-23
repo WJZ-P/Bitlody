@@ -321,7 +321,7 @@ Result<Sound> findSound(Session& session, PresetStore& presets, const std::strin
     if (const auto* similar = similarBuiltin(name))
         return makeError("missing_plugin", "\"" + std::string(name) + "\" is not installed.", "The built-in \"" + similar->type + "\" (" + similar->name + ") comes closest; library_search lists its presets.");
     // Names that are written almost the same, otherwise what has the same words in it.
-    std::vector<std::string> known, near;
+    std::vector<std::string> known, nearby;
     for (const auto& spec : builtinDevices()) {
         if (!wanted(spec.kind)) continue;
         known.push_back(spec.type);
@@ -329,11 +329,11 @@ Result<Sound> findSound(Session& session, PresetStore& presets, const std::strin
     }
     for (const auto& info : installed)
         if (wanted(kindOf(info))) known.push_back(info.ref.name);
-    near = closest(name, known, 4);
-    if (near.empty())
+    nearby = closest(name, known, 4);
+    if (nearby.empty())
         for (const auto& hit : searchSounds(session, presets, searchWords(std::string(name)), kind))
-            if (near.size() < 4) near.push_back(hit.use);
-    return makeError("not_found", "There is no device, preset or plug-in \"" + std::string(name) + "\".", near.empty() ? "library_search finds sounds by what they are good for, e.g. \"warm bass\"." : "Nearest: \"" + joined(near, "\", \"") + "\".");
+            if (nearby.size() < 4) nearby.push_back(hit.use);
+    return makeError("not_found", "There is no device, preset or plug-in \"" + std::string(name) + "\".", nearby.empty() ? "library_search finds sounds by what they are good for, e.g. \"warm bass\"." : "Nearest: \"" + joined(nearby, "\", \"") + "\".");
 }
 
 Result<Sound> findPreset(PresetStore& presets, const Device& device, const std::string& name) {

@@ -42,8 +42,8 @@ Result<juce::File> readExistingFile(const std::string& text, const std::string& 
         names.push_back(fromJuce(f.getFileName()));
         if (names.size() == 2000) break;
     }
-    const auto near = closest(fromJuce(file->getFileName()), names);
-    return makeError("not_found", name + ": there is no file " + pathText(*file) + ".", near.empty() ? "" : "In the same folder: " + joined(near) + ".");
+    const auto nearby = closest(fromJuce(file->getFileName()), names);
+    return makeError("not_found", name + ": there is no file " + pathText(*file) + ".", nearby.empty() ? "" : "In the same folder: " + joined(nearby) + ".");
 }
 
 juce::File unusedFile(const juce::File& wanted) {

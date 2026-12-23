@@ -163,7 +163,7 @@ TEST_CASE("soundfont: samples are panned, the kit cuts off its open hi-hat") {
 }
 
 TEST_CASE("soundfont: bend, glide and legato move the pitch") {
-    const auto at = [](const Audio& a, double seconds, double near) { return frequencyNear(a.mono(), 48000, near, seconds, 0.2); };
+    const auto at = [](const Audio& a, double seconds, double nearby) { return frequencyNear(a.mono(), 48000, nearby, seconds, 0.2); };
     const double a4 = 441.0;
     {
         FontRig rig(choose(0));
