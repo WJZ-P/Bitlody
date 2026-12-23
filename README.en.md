@@ -47,6 +47,7 @@ The app speaks English and Simplified Chinese, and follows your system the first
 - **Extend**: VST3 plug-ins, and Audio Units on macOS. Scanning runs in its own process, so a crashing plug-in does not take your song with it.
 - **Play**: plug in a MIDI keyboard and go. Knobs and faders can control any parameter, and the computer keyboard plays notes too.
 - **Record and export**: WAV, FLAC or OGG, as a mix or as stems, with a loudness and peak report.
+- **One song, one file**: a `.bitlody` file holds the notes, the mix, the state of plug-ins and the recordings, so it is all you need to back up or send. It is an ordinary ZIP archive in an [open format](docs/SONG_FORMAT.md#bitlody-song-files-bitlody).
 - **Light**: every control reacts when you point at it and press it. When nothing moves, the graphics card rests.
 
 ## Making music with an AI

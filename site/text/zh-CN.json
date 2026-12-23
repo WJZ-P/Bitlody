@@ -58,6 +58,7 @@
     "plugins": "插件", "plugins_text": "加载 VST3，Mac 上还有 Audio Unit。扫描放在单独的进程里，插件崩溃不会带走工程。",
     "keyboard": "MIDI 键盘", "keyboard_text": "插上就能弹，旋钮和推子可以绑到任何参数。没有键盘，用电脑键盘也能弹。",
     "record": "录音和导出", "record_text": "录音，导出 WAV、FLAC、OGG，混音或分轨，附带响度和峰值报告。",
+    "file": "一首歌一个文件", "file_text": "曲谱、混音、插件状态和录音都装在一个 .bitlody 里，备份或发给别人只要带上它。",
     "light": "轻", "light_text": "每个控件都有悬停和按下的动画；画面不动的时候，不占显卡。"
   },
   "download": {

@@ -58,6 +58,7 @@
     "plugins": "Plug-ins", "plugins_text": "Loads VST3, and Audio Units on the Mac. Scanning runs in its own process, so a crashing plug-in does not take your song with it.",
     "keyboard": "MIDI keyboards", "keyboard_text": "Plug one in and play. Knobs and faders can control any parameter. Without one, the computer keyboard plays notes too.",
     "record": "Recording and export", "record_text": "Record audio, then export WAV, FLAC or OGG as a mix or as stems, with a loudness and peak report.",
+    "file": "One song, one file", "file_text": "Notes, mix, plug-in settings and recordings all live in one .bitlody file. Back it up or send it, and everything comes along.",
     "light": "Light", "light_text": "Every control reacts when you point at it and press it. When nothing moves, the graphics card rests."
   },
   "download": {

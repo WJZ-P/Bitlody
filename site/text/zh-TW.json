@@ -58,6 +58,7 @@
     "plugins": "外掛", "plugins_text": "載入 VST3，Mac 上還有 Audio Unit。掃描放在獨立的程序裡，外掛當機不會帶走專案。",
     "keyboard": "MIDI 鍵盤", "keyboard_text": "插上就能彈，旋鈕和推桿可以綁到任何參數。沒有鍵盤，用電腦鍵盤也能彈。",
     "record": "錄音和匯出", "record_text": "錄音，匯出 WAV、FLAC、OGG，混音或分軌，附上響度和峰值報告。",
+    "file": "一首歌一個檔案", "file_text": "樂譜、混音、外掛狀態和錄音都裝在一個 .bitlody 裡，備份或傳給別人只要帶上它。",
     "light": "輕", "light_text": "每個控制項都有停留和按下的動畫；畫面不動的時候，不占顯示卡。"
   },
   "download": {
