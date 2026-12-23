@@ -1,2 +1,14 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Text is stored and checked out with LF on every system, so that Windows and macOS see the same files.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.wav binary
+*.flac binary
+*.ogg binary
+*.mid binary
+*.sf2 binary
+*.ttz binary

@@ -1,0 +1,14 @@
+/build*/
+/out/
+/third_party/JUCE/
+/third_party/_*/
+.vs/
+.vscode/
+.idea/
+.cache/
+.DS_Store
+CMakeUserPresets.json
+compile_commands.json
+*.user
+__pycache__/
+node_modules/

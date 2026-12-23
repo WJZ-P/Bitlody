@@ -1,0 +1,53 @@
+# bitlody-cli travels with the application: next to Bitlody.exe on Windows, inside the bundle on macOS. AI
+# clients are given its path, so it has to stay in one place when the application is moved or updated.
+if(TARGET bitlody-cli)
+    add_dependencies(Bitlody bitlody-cli)
+    add_custom_command(TARGET Bitlody POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:bitlody-cli>" "$<TARGET_FILE_DIR:Bitlody>"
+        VERBATIM)
+endif()
+
+# Packages: run `cpack -C RelWithDebInfo` in the build folder.
+#   Windows: a .zip that runs from anywhere, and an installer when NSIS is installed (winget install NSIS.NSIS)
+#   macOS:   a .dmg
+#   Linux:   a .tar.gz
+install(TARGETS Bitlody BUNDLE DESTINATION . RUNTIME DESTINATION .)
+if(TARGET bitlody-cli AND NOT APPLE)
+    install(TARGETS bitlody-cli RUNTIME DESTINATION .)
+endif()
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/README.md" DESTINATION . RENAME "THIRD-PARTY-LICENSES.md")
+
+set(CPACK_PACKAGE_NAME "Bitlody")
+set(CPACK_PACKAGE_VENDOR "Bitlody")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "Bitlody")
+set(CPACK_PACKAGE_EXECUTABLES "Bitlody" "Bitlody")
+set(CPACK_VERBATIM_VARIABLES ON)
+if(WIN32)
+    set(CPACK_PACKAGE_FILE_NAME "Bitlody-${PROJECT_VERSION}-windows-x64")
+    set(CPACK_GENERATOR ZIP)
+    find_program(BITLODY_MAKENSIS NAMES makensis PATHS "$ENV{ProgramFiles\(x86\)}/NSIS" "$ENV{ProgramFiles}/NSIS")
+    if(BITLODY_MAKENSIS)
+        list(APPEND CPACK_GENERATOR NSIS)
+        set(CPACK_NSIS_INSTALLED_ICON_NAME "Bitlody.exe")
+        set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+        # Double-clicking a song opens it.
+        set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS [[
+            WriteRegStr SHCTX "Software\Classes\.bitlody" "" "Bitlody.Song"
+            WriteRegStr SHCTX "Software\Classes\Bitlody.Song" "" "Bitlody Song"
+            WriteRegStr SHCTX "Software\Classes\Bitlody.Song\DefaultIcon" "" "$INSTDIR\Bitlody.exe,0"
+            WriteRegStr SHCTX "Software\Classes\Bitlody.Song\shell\open\command" "" '"$INSTDIR\Bitlody.exe" "%1"'
+        ]])
+        set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS [[
+            DeleteRegKey SHCTX "Software\Classes\Bitlody.Song"
+            DeleteRegKey SHCTX "Software\Classes\.bitlody"
+        ]])
+    endif()
+elseif(APPLE)
+    set(CPACK_PACKAGE_FILE_NAME "Bitlody-${PROJECT_VERSION}-macos-${CMAKE_SYSTEM_PROCESSOR}")
+    set(CPACK_GENERATOR DragNDrop)
+else()
+    set(CPACK_PACKAGE_FILE_NAME "Bitlody-${PROJECT_VERSION}-linux-${CMAKE_SYSTEM_PROCESSOR}")
+    set(CPACK_GENERATOR TGZ)
+endif()
+include(CPack)
