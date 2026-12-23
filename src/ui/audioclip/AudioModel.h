@@ -174,7 +174,7 @@ private:
     int request_ = 0;                                           // answers to older ones are ignored
     std::unordered_map<std::string, std::shared_ptr<const Findings>> known_;    // by file
     std::shared_ptr<const Findings> findings_;
-    Connection peaksReady_;
+    Connection peaksReady_, editorChanged_;
 
     Part measured_, asked_;
     double askedAt_ = 0.0;

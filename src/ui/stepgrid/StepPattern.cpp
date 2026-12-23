@@ -28,7 +28,7 @@ Note makeNote(const StepLayout& layout, int pitch, int column, const steps::NewS
 // ------------------------------------------------------------------------------------------- columns
 int StepLayout::columnOf(Tick contentStart) const noexcept {
     if (contentStart < origin || contentStart >= end() || step <= 0) return -1;
-    return std::min(static_cast<int>((contentStart - origin + step / 4) / step), columns() - 1);
+    return std::min(static_cast<int>((contentStart - origin + std::max<Tick>(0, step / 8 - 1)) / step), columns() - 1);
 }
 
 StepLayout layoutOf(const Clip& clip, Tick step) noexcept {
@@ -248,7 +248,7 @@ std::vector<bool> figureOf(const Euclid& euclid) {
     std::vector<bool> out;
     for (const auto* part : {&groups, &left})
         for (const auto& g : *part) out.insert(out.end(), g.begin(), g.end());
-    std::rotate(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(floorMod(-euclid.rotation, euclid.length)), out.end());
+    std::rotate(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(floorMod(euclid.rotation, euclid.length)), out.end());
     return out;
 }
 

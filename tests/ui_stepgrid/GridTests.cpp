@@ -262,11 +262,11 @@ TEST_CASE("steps can be set without a mouse") {
     REQUIRE(r.key("right"));                                // the first key only shows the cursor
     REQUIRE(r.key("right"));
     REQUIRE(r.key("right"));
-    REQUIRE(r.key("return"));
+    REQUIRE(r.key("enter"));
     CHECK(r.row(kKick) == "--x-------------");
     REQUIRE(r.key("down"));
     REQUIRE(r.key("shift+right"));
-    REQUIRE(r.key("return"));
+    REQUIRE(r.key("enter"));
     CHECK(r.row(kSnare) == "------x---------");
     REQUIRE(r.key("alt+down"));
     CHECK(r.notes(kSnare)[0].velocity == r.editor().lastVelocity);
@@ -278,7 +278,7 @@ TEST_CASE("steps can be set without a mouse") {
     REQUIRE(r.key("up"));
     REQUIRE(r.key("up"));                                   // stays in the first row
     for (int i = 0; i < 7; ++i) REQUIRE(r.key("left"));     // around the edge
-    REQUIRE(r.key("return"));
+    REQUIRE(r.key("enter"));
     CHECK(r.row(kKick) == "--x------------x");
 }
 
@@ -305,7 +305,6 @@ TEST_CASE("the keys of the grid choose the length of a step") {
     Rig r;
     r.openDrums();
     r.note(kKick, 0);
-    REQUIRE(r.key("4"));
     const auto grid = [&](const char* id) {
         auto* target = dynamic_cast<ShortcutTarget*>(r.panel.get());
         REQUIRE(target != nullptr);
@@ -324,7 +323,7 @@ TEST_CASE("the keys of the grid choose the length of a step") {
     r.click(r.at(kSnareRow, 1));
     CHECK(r.notes(kSnare)[0].start == kTicksPerBeat / 6);
     grid("grid.adaptive");
-    CHECK(r.panel->isShowing());
+    CHECK(r.cells().isVisible());
 }
 
 TEST_CASE("steps go through the clipboard that all editors share") {

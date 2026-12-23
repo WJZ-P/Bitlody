@@ -106,6 +106,8 @@ void WaveView::drawRuler(Canvas& c, const Shape& shape) {
     int bar = tempo.barIndexAt(static_cast<Tick>(from)), every = 1;
     const float width = xOf(tempo.barStart(bar + 1)) - xOf(tempo.barStart(bar));
     while (width * static_cast<float>(every) < 30.0f && every < 4096) every *= 2;
+    // Between two bar lines: where the left edge is.
+    if (xOf(tempo.barStart(bar + 1)) > area().w && xOf(tempo.barStart(bar)) < -20.0f && xOf(kTicks16th) - xOf(0) > area().w) c.text(fonts::tiny, 6.0f, 13.0f, tempo.format(static_cast<Tick>(from)), t.textDim);
     for (bar -= bar % every; static_cast<double>(tempo.barStart(bar)) <= to; bar += every) {
         const Tick start = tempo.barStart(bar), beat = kTicksPerBeat * 4 / std::max(1, tempo.meterAt(start).den);
         const float x = xOf(start), perBeat = xOf(start + beat) - x;
@@ -217,14 +219,14 @@ void WaveView::drawCuts(Canvas& c) {
     for (int k = 0; k <= count; ++k) {
         const int i = backwards ? count - 1 - k : k;            // cuts are in the order of the file
         const float x = k < count ? model_.axis.xOf(time.filePlace(cuts[static_cast<std::size_t>(i)])) : std::min(w.w, xOf(model_.clip()->end()));
-        if (x - before > 24.0f && x > 0.0f && before < w.w) c.text(fonts::tiny, std::max(before, 0.0f) + 6.0f, w.y + 14.0f, std::to_string(k + 1), t.text.withAlpha(0.55f));
+        if (x - before > 24.0f && x > 0.0f && before < w.w) c.text(fonts::tiny, std::max(before, 0.0f) + 6.0f, w.y + 28.0f, std::to_string(k + 1), t.text.withAlpha(0.55f));
         before = x;
         if (k == count || x < -8.0f || x > w.w + 8.0f) continue;
         const bool lit = cut_ == i;
         const float glow = static_cast<std::size_t>(i) < cutGlow_.size() ? cutGlow_[static_cast<std::size_t>(i)] : 0.0f;
         const Color ink = t.accent.lighter(0.5f * glow);
         if (glow > 0.0f) c.glow({x - 1.0f, w.y, 2.0f, w.h}, 1.0f, 7.0f, t.accent.withAlpha(0.5f * glow * t.glow));
-        c.rect({x - 0.5f, w.y, lit ? 1.5f : 1.0f, w.h}, ink.withAlpha(lit ? 1.0f : 0.55f + 0.45f * glow));
+        c.rect({x - 0.5f, w.y, lit ? 2.0f : 1.34f, w.h}, ink.withAlpha(lit ? 1.0f : 0.8f + 0.2f * glow));
         c.trapezoid(x - 4.0f, 4.0f, w.y, w.y, w.y, w.y + 6.0f, ink);
         c.trapezoid(x, 4.0f, w.y, w.y, w.y + 6.0f, w.y, ink);
     }

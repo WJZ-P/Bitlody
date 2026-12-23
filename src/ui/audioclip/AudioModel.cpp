@@ -25,6 +25,7 @@ AudioModel::AudioModel(UiContext& context, View& owner) : ui(context), audition(
         lookForPeaks();
         ui.requestFrame();
     });
+    editorChanged_ = ui.editor().changed.connect([this] { ui.requestFrame(); });
 }
 
 AudioModel::~AudioModel() = default;
@@ -248,9 +249,11 @@ void AudioModel::measure() {
             const auto report = dsp::analyse(part, options);
             *level = {report.integratedLufs, report.truePeakDb, report.samplePeakDb};
         },
-        [this, alive, wanted, level] {
+        [this, alive, wanted, level, number = request_] {
             if (alive == nullptr) return;
             measuring_ = false;
+            ui.requestFrame();
+            if (number != request_) return;                     // it was about another file
             measured_ = wanted;
             level_ = *level;
             ui.requestFrame();

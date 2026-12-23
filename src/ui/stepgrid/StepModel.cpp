@@ -59,6 +59,7 @@ StepModel::StepModel(UiContext& context) : ui(context) {
         stale_ = true;
         ui.requestFrame();
     });
+    editorChanged_ = ui.editor().changed.connect([this] { ui.requestFrame(); });
 }
 
 StepModel::~StepModel() {

@@ -16,8 +16,7 @@ using namespace bitlody::testing;
 namespace {
 
 bool isShown(const Rig& r, const char* id) {
-    const View* v = r.find(id);
-    return v != nullptr && v->isShowing();
+    return r.find(id) != nullptr;                           // finds only what is visible; isShowing() needs a real window
 }
 
 // Opens the menu of a control and picks an entry.
@@ -61,7 +60,7 @@ TEST_CASE("an audio clip and an empty track have their own messages") {
     CHECK(isShown(r, "steps.cells"));                       // the selected track has one now
     r.click(r.at(0, 0));
     CHECK(r.editor().clip == clip);                         // whoever changes it has opened it
-    r.command("clip_delete", {{"clip", clip.str()}});
+    r.command("clip_remove", {{"clip", clip.str()}});
     CHECK(isShown(r, "steps.empty"));
 }
 
@@ -93,8 +92,9 @@ TEST_CASE("linked clips are one pattern") {
     REQUIRE(r.song().tracks[0]->clips.size() == 2);
     CHECK(r.song().tracks[0]->clips[1]->midi->notes.size() == 1);
     r.click("steps.pattern");
-    CHECK(std::count_if(r.menu().begin(), r.menu().end(), [](const MenuItem& i) { return i.checked; }) == 1);
-    CHECK(r.menu()[0].shortcut == "\xC3\x97" "2");
+    const auto items = r.menu();
+    CHECK(std::count_if(items.begin(), items.end(), [](const MenuItem& i) { return i.checked; }) == 1);
+    CHECK(items[0].shortcut == "\xC3\x97" "2");
     r.choose("Change only this place");
     r.click(r.at(kKickRow, 4));
     CHECK(r.song().tracks[0]->clips[0]->midi->notes.size() == 2);
@@ -248,7 +248,7 @@ TEST_CASE("a long pattern is cut into pages that turn by wheel, key and click") 
 TEST_CASE("painting at the edge goes on to the next page") {
     Rig r;
     r.openDrums(8);
-    r.press(r.at(0, 60));
+    r.press(r.at(0, 28));
     const RectF cells = r.cells().areaIn(r.root);
     r.move({cells.right() - 7.0f, r.at(0, 0).y});
     for (int i = 0; i < 80; ++i) {
@@ -257,11 +257,11 @@ TEST_CASE("painting at the edge goes on to the next page") {
     }
     r.release();
     const std::string row = r.row(kKick);
-    CHECK(row[59] == '-');
-    CHECK(row[60] == 'x');
+    CHECK(row[27] == '-');
+    CHECK(row[28] == 'x');
     CHECK(std::count(row.begin(), row.end(), 'x') > 10);
-    CHECK(row.find('x', 60) == 60);
-    CHECK(row.find('-', 60) > 70);                          // without holes
+    CHECK(row.find('x') == 28);
+    CHECK(row.find('-', 28) > 38);                          // without holes
 }
 
 TEST_CASE("the picture follows the playhead unless the user looks elsewhere") {
@@ -272,9 +272,7 @@ TEST_CASE("the picture follows the playhead unless the user looks elsewhere") {
     r.session->engine().playFrom(5 * kBar);
     r.play(0.6);
     CHECK(first() < start - 100.0f);
-    r.key("pageup");
-    r.key("pageup");
-    r.key("pageup");
+    for (int i = 0; i < 8; ++i) r.input.key(juce::KeyPress(juce::KeyPress::pageUpKey));      // key() waits for the end of the motion
     r.play(0.4);
     CHECK(first() == start);
     r.session->engine().stop();
@@ -368,7 +366,7 @@ TEST_CASE("what an AI writes is there at once, and a proposal is only shown") {
     r.settle();
     CHECK(r.row(kKick) == "x---x---x---x---");
     CHECK(isShown(r, "steps.row81.name"));                  // a row to show it in
-    r.session->proposals().reject(p.id);
+    REQUIRE(r.session->proposals().reject(p.id));
     r.settle();
     CHECK(r.find("steps.row81.name") == nullptr);
 }
@@ -380,7 +378,7 @@ TEST_CASE("the clip or its track may go away at any time") {
     SECTION("while painting") {
         r.press(r.at(kKickRow, 0));
         r.move(r.at(kKickRow, 4));
-        r.ai("clip_delete", {{"clip", clip.str()}});
+        REQUIRE(r.session->run("clip_remove", {{"clip", clip.str()}}));
         r.move(r.at(kKickRow, 7));
         r.release();
     }
@@ -389,21 +387,21 @@ TEST_CASE("the clip or its track may go away at any time") {
         const auto p = r.at(kKickRow, 0);
         r.press(p);
         r.move({p.x, p.y - 20.0f});
-        r.ai("track_remove", {{"track", track.str()}});
+        REQUIRE(r.session->run("track_remove", {{"track", track.str()}}));
         r.move({p.x, p.y - 40.0f});
         r.release();
     }
     SECTION("while a pad is held") {
         const RectF name = r.where("steps.row36.name");
         r.press({name.cx(), name.cy()});
-        r.ai("track_remove", {{"track", track.str()}});
+        REQUIRE(r.session->run("track_remove", {{"track", track.str()}}));
         r.run(0.2);
         r.release();
     }
     SECTION("while a menu is open") {
         r.click("steps.row36.name", kRight);
         const auto items = r.menu();
-        r.ai("track_remove", {{"track", track.str()}});
+        REQUIRE(r.session->run("track_remove", {{"track", track.str()}}));
         r.settle();
         const std::function<void(const std::vector<MenuItem>&)> all = [&](const std::vector<MenuItem>& list) {
             for (const auto& i : list) {
@@ -417,7 +415,7 @@ TEST_CASE("the clip or its track may go away at any time") {
     SECTION("while the Euclidean box is open") {
         r.click("steps.row36.name", kRight);
         r.choose("Euclidean rhythm...");
-        r.ai("track_remove", {{"track", track.str()}});
+        REQUIRE(r.session->run("track_remove", {{"track", track.str()}}));
         r.settle();
         const RectF hits = r.where("steps.euclid.hits");
         r.drag({hits.cx(), hits.cy()}, {hits.cx(), hits.cy() - 60.0f});

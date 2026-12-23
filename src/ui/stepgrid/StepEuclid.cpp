@@ -13,7 +13,7 @@ namespace {
 
 ParamSpec countSpec() { return ParamSpec::whole("hits", "Hits", "击数", 0, 32, 4).tip("How many steps of the figure play."); }
 ParamSpec lengthSpec() { return ParamSpec::whole("length", "Steps", "步数", 2, 32, 16).tip("Length of the figure; it repeats up to the end of the pattern."); }
-ParamSpec turnSpec() { return ParamSpec::whole("turn", "Turn", "旋转", 0, 31, 0).tip("Starts the figure later."); }
+ParamSpec turnSpec() { return ParamSpec::whole("turn", "Turn", "旋转", 0, 31, 0).tip("Starts the figure this many steps further on."); }
 
 }  // namespace
 

@@ -34,15 +34,19 @@ public:
     // The first edit names the step in the undo history.
     Result<void> edit(const std::string& label, const std::function<Result<void>(Project&)>& fn) {
         if (!std::exchange(open_, true)) ui_.doc().beginGroup(EditInfo(label));
-        return ui_.doc().edit(EditInfo(label), fn);
+        applying_ = true;
+        auto done = ui_.doc().edit(EditInfo(label), fn);
+        applying_ = false;
+        return done;
     }
     void end() { if (std::exchange(open_, false)) ui_.doc().endGroup(); }
     void cancel() { if (std::exchange(open_, false)) ui_.doc().cancelGroup(); }
     bool isOpen() const noexcept { return open_; }
+    bool isApplying() const noexcept { return applying_; }      // the change that is being told right now is its own
 
 private:
     UiContext& ui_;
-    bool open_ = false;
+    bool open_ = false, applying_ = false;
 };
 
 // Which columns are on screen. Patterns that are too long for the width are cut into pages of whole bars.
@@ -187,7 +191,7 @@ private:
     void stop(const Sounding& note);
     std::vector<Sounding> sounding_;
     std::optional<Sounding> held_;
-    Connection proposal_;
+    Connection proposal_, editorChanged_;
 };
 
 }  // namespace bitlody::ui::stepgrid

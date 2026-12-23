@@ -51,6 +51,7 @@ public:
     void moveCursor(int rows, int columns);
     void toggle(Cell cell);
     void changeVelocity(Cell cell, int by);
+    void letGo();                                       // the song was changed by somebody else: what was done so far stays
     bool cancelDrag();                                  // takes back what the mouse is doing; false: it does nothing
 
     std::string hintText() override;

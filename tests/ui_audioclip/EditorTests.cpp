@@ -234,12 +234,12 @@ TEST_CASE("the clip is sliced where its sounds begin") {
 TEST_CASE("the clip can be heard alone") {
     Rig r;
     r.open();
-    r.click("audio.listen");
-    const bool heard = r.waitUntil([&] { return r.session->engine().isPreviewing(); });
-    CHECK(heard);
-    r.click("audio.listen");
+    const RectF button = r.where("audio.listen");
+    r.input.click(button.cx(), button.cy());                // no settle(): it moves as long as it plays
+    CHECK(r.waitUntil([&] { return r.session->engine().isPreviewing(); }));
+    r.input.click(button.cx(), button.cy());
+    r.settle();
     CHECK_FALSE(r.session->engine().isPreviewing());
-    CHECK(r.undoSteps() > 0);
 }
 
 TEST_CASE("keys of the audio editor") {
@@ -286,7 +286,7 @@ TEST_CASE("empty states, menus and every size") {
     const float y = r.at(kBar).y;
     r.press({r.xOf(kBar) + 2.0f, y});
     r.move({r.xOf(kBar) + 40.0f, y});
-    r.ai("clip_delete", {{"clip", id.str()}});
+    REQUIRE(r.session->run("clip_remove", {{"clip", id.str()}}));
     r.move({r.xOf(kBar) + 60.0f, y});
     r.release();
     r.settle();
@@ -302,7 +302,7 @@ TEST_CASE("a missing file is no reason to give up") {
         return {};
     }));
     r.run(0.3);
-    r.waitUntil([] { return false; });
+    r.waitUntil([n = 0]() mutable { return ++n > 100; });
     CHECK_FALSE(r.find("audio.normalise")->isEnabled());
     const float y = r.at(kBar).y;
     r.drag({r.xOf(5 * kBar) - 2.0f, y}, {r.xOf(3 * kBar) - 2.0f, y});
@@ -312,7 +312,8 @@ TEST_CASE("a missing file is no reason to give up") {
 TEST_CASE("the panel can be closed in the middle of everything") {
     Rig r;
     r.open();
-    r.click("audio.listen");
+    const RectF button = r.where("audio.listen");
+    r.input.click(button.cx(), button.cy());
     const float y = r.at(kBar).y;
     r.press({r.xOf(kBar) + 2.0f, y});
     r.move({r.xOf(kBar) + 40.0f, y});

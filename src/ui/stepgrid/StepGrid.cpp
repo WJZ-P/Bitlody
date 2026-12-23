@@ -183,7 +183,9 @@ void StepGrid::resized() {
     }
     // Whole rows, so that nothing is cut off: as high as the reference when there is room, lower when there are many.
     const int count = std::max(1, model_.rows().count()), best = model_.rows().kind == StepRows::Kind::melodic ? 30 : 40, least = model_.rows().kind == StepRows::Kind::melodic ? 24 : 32;
-    const int height = count * best <= r.getHeight() ? best : std::max(least, r.getHeight() / std::max(1, r.getHeight() / least));
+    const int visible = std::max(1, r.getHeight() / least);
+    const int height = count * best <= r.getHeight() ? best : std::max(least, r.getHeight() / std::min(visible, count));
+    r.setHeight(std::min(r.getHeight(), visible * height));
     cells_.rowHeight = heads_.rowHeight = height;
     scroll_.setExtent(count * height, r.getHeight());
     heads_.setBounds(r.removeFromLeft(headWidth));
@@ -231,6 +233,7 @@ void StepGrid::showEmpty() {
     }
     empty_->id = "steps.empty";
     addAndMakeVisible(*empty_);
+    resized();
 }
 
 void StepGrid::tick(double dt) {
@@ -268,9 +271,17 @@ void StepGrid::tick(double dt) {
 
 // Effects for what has just happened to the pattern, whoever did it.
 void StepGrid::takeSong(const DocumentChange& change, const ProjectDiff* diff) {
+    if (change.kind == DocumentChange::Kind::edit && model_.gesture.isOpen() && !model_.gesture.isApplying()) {
+        cells_.letGo();                                         // or Esc would take back what the other one did, too
+        lane_.letGo();
+    }
     const StepLayout before = model_.layout();
     const ClipId was = model_.clip() ? model_.clip()->id : ClipId{};
     model_.refresh();
+    if (!model_.clip() || model_.clip()->id != was) {
+        cells_.letGo();
+        lane_.letGo();
+    }
     if (!diff) {
         cells_.clearEffects();
         return;

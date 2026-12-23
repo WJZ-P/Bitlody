@@ -68,6 +68,7 @@ public:
     }
     // Where it goes, or nothing to let it fade away.
     void place(std::optional<juce::Point<int>> at) {
+        if (at.has_value() == shown_ && (!at || *at == to_)) return;
         if (at) {
             if (!shown_ && there_.value() < 0.05f) setTopLeftPosition(*at);
             to_ = *at;
@@ -261,7 +262,7 @@ void AudioEditor::tick(double dt) {
     const ClipId shown = model_.clip() != nullptr ? model_.clip()->id : ClipId{};
     if (shown != clip_) {
         clip_ = shown;
-        wave_.cancelDrag();
+        wave_.letGo();
         wave_.clipChanged();
         zoomedFrom_.reset();
         waits_ = false;
@@ -284,6 +285,7 @@ void AudioEditor::tick(double dt) {
 void AudioEditor::takeSong(const DocumentChange& change) {
     const ClipId before = clip_;
     model_.refresh();
+    if (model_.clip() == nullptr || model_.clip()->id != before) wave_.letGo();         // what it held is not there any more
     if (!isShowing() && !ui.reducedMotion) return;
     if (model_.clip() != nullptr && model_.clip()->id == before) wave_.songChanged(change);
 }
@@ -476,6 +478,7 @@ void AudioEditor::act(PartAction action) {
             if (model_.editNow(ui.tr("Mute a part", "静音一段"), [&](Project& p, ClipId id) -> Result<void> {
                     const auto piece = cutOut(p, id, range.start, range.end);
                     if (!piece) return piece.error();
+                    next = *piece;
                     edit::ClipChanges mute;
                     mute.muted = true;
                     return edit::setClips(p, {*piece}, mute);

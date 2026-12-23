@@ -346,6 +346,12 @@ void StepCells::changeVelocity(Cell cell, int by) {
     }
 }
 
+void StepCells::letGo() {
+    if (stroke_ == Stroke::none) return;
+    model_.gesture.end();
+    end();
+}
+
 bool StepCells::cancelDrag() {
     if (stroke_ == Stroke::none) return false;
     const bool framed = stroke_ == Stroke::frame;

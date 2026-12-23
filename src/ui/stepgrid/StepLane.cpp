@@ -170,6 +170,12 @@ void StepLane::showNumber(int column, int value) {
     ui.overlay->showValue(*this, {left + model_.pager.xOf(column), r.bottom() - r.h * heightOf(value) - 2.0f, model_.pager.cell(), 4.0f}, text);
 }
 
+void StepLane::letGo() {
+    if (!dragging_) return;
+    model_.gesture.end();
+    end();
+}
+
 bool StepLane::cancelDrag() {
     if (!dragging_) return false;
     model_.gesture.cancel();

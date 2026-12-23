@@ -55,6 +55,7 @@ Rig::Rig(int width, int height) : session(createSession(quiet())), ui(*session, 
     panel->setBounds(root.getLocalBounds());
     layer.attach();
     layer.resize();
+    panel->takeFocus();
     settle();
 }
 
@@ -229,7 +230,7 @@ void Rig::click(gfx::Point p, int mods, int clicks) {
 
 void Rig::click(const std::string& id, int mods, int clicks) {
     const RectF r = where(id);
-    click({r.cx(), r.cy()}, mods, clicks);
+    click(gfx::Point{r.cx(), r.cy()}, mods, clicks);
 }
 
 void Rig::press(gfx::Point p, int mods) {

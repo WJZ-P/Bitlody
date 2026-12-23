@@ -23,6 +23,7 @@ public:
 
     float left = 6.0f;                                  // where the first column begins, the same as in the cells above
     std::function<void(float x, float y)> onMenu;
+    void letGo();                                       // see StepCells
     bool cancelDrag();
 
     std::string hintText() override;

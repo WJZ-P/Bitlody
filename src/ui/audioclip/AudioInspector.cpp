@@ -74,7 +74,7 @@ AudioInspector::AudioInspector(UiContext& context, AudioModel& model)
     mode_.onChange = [this](int i) { setMode(static_cast<StretchMode>(i)); };
     bpm_.steps = {1.0, 0.01};
     bpm_.font = fonts::small;
-    bpm_.format = [this](double v) { return model_.clip() && model_.clip()->audio.bpm <= 0.0 ? std::string(ui.tr("unknown", "未知")) : edit::numberText(v, 2); };
+    bpm_.format = [this](double v) { return model_.clip() && model_.clip()->audio.bpm <= 0.0 ? std::string(ui.tr("--", "未知")) : edit::numberText(v, 2); };
     bpm_.onChange = [this](double v) { setBpm(v); };
     bpm_.onEnd = [this] { model_.gesture.end(); };
     bpm_.setTip({"Tempo of the recording: when it is right, the clip follows the song", "素材本身的速度：填对了才能跟上歌曲"});
@@ -167,11 +167,16 @@ void AudioInspector::resized() {
     mode_.setBounds(left, y, width, 26);
     y += 26 + kGap;
     label({"File BPM", "素材 BPM"}, left, y, 58, 24);
-    const int button = 34;
-    detect_.setBounds(right - button, y, button, 24);
-    twice_.setBounds(right - 2 * button - 4, y, button, 24);
-    half_.setBounds(right - 3 * button - 8, y, button, 24);
-    bpm_.setBounds(left + 60, y, right - 3 * button - 8 - 6 - (left + 60), 24);
+    int x = right;
+    const auto fromRight = [&](Button& button, int w) {
+        x -= w;
+        button.setBounds(x, y, w, 24);
+        x -= 4;
+    };
+    fromRight(detect_, 26);
+    fromRight(twice_, 38);
+    fromRight(half_, 38);
+    bpm_.setBounds(left + 60, y, x - 2 - (left + 60), 24);
     y += 24 + kGap;
     reverse_.setBounds(left, y, (width - kGap) / 2, 26);
     normalise_.setBounds(left + (width + kGap) / 2, y, (width - kGap) / 2, 26);

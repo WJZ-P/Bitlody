@@ -74,6 +74,7 @@ Rig::Rig(int width, int height) : session(createSession(quiet())), ui(*session, 
     panel->setBounds(root.getLocalBounds());
     layer.attach();
     layer.resize();
+    panel->takeFocus();
     settle();
 }
 
@@ -93,10 +94,10 @@ void Rig::run(double seconds) {
 }
 
 void Rig::settle() {
-    int n = 0;
-    while (frame()) {
-        if (n % 30 == 29) juce::MessageManager::getInstance()->runDispatchLoopUntil(2);    // the loudness comes from another thread
-        if (++n > 3000) FAIL("something keeps asking for frames");
+    const double start = juce::Time::getMillisecondCounterHiRes();
+    for (int n = 0; frame(); ++n) {
+        if (n % 10 == 9) juce::MessageManager::getInstance()->runDispatchLoopUntil(2);     // recordings come from another thread
+        if (juce::Time::getMillisecondCounterHiRes() - start > 20000.0) FAIL("something keeps asking for frames");
     }
 }
 
@@ -187,8 +188,7 @@ audioclip::WaveView& Rig::wave() const {
 }
 
 bool Rig::isShown(const std::string& id) const {
-    const View* v = find(id);
-    return v != nullptr && v->isShowing();
+    return find(id) != nullptr;                             // finds only what is visible; isShowing() needs a real window
 }
 
 RectF Rig::where(const std::string& id) const {
@@ -227,7 +227,7 @@ void Rig::click(gfx::Point p, int mods, int clicks) {
 
 void Rig::click(const std::string& id, int mods, int clicks) {
     const RectF r = where(id);
-    click({r.cx(), r.cy()}, mods, clicks);
+    click(gfx::Point{r.cx(), r.cy()}, mods, clicks);
 }
 
 void Rig::press(gfx::Point p, int mods) {

@@ -104,8 +104,8 @@ TEST_CASE("a note that comes a little early belongs to the step it is meant for"
     const StepLayout l{0, kBar, kStep};
     CHECK(l.columnOf(0) == 0);
     CHECK(l.columnOf(kStep - 1) == 1);
-    CHECK(l.columnOf(kStep - kStep / 4) == 1);
-    CHECK(l.columnOf(kStep - kStep / 4 - 1) == 0);
+    CHECK(l.columnOf(kStep - kStep / 8 + 1) == 1);
+    CHECK(l.columnOf(kStep - kStep / 8) == 0);              // the last of eight repeats
     CHECK(l.columnOf(kStep + kStep / 2) == 1);
     CHECK(l.columnOf(kBar - 1) == 15);                          // there is no next one any more
     CHECK(l.columnOf(kBar) == -1);
@@ -173,7 +173,8 @@ TEST_CASE("a step holds all notes that begin in it") {
     CHECK(t.find(99, 0) == nullptr);
 
     s.add(36, 70, 20, 80);                                      // three, and not even any more
-    CHECK_FALSE(s.table().find(rows.find(36), 0)->even);
+    const StepTable now = s.table();
+    CHECK_FALSE(now.find(rows.find(36), 0)->even);
 }
 
 TEST_CASE("repeats divide a step, and one hit is the same note as before") {
@@ -189,7 +190,8 @@ TEST_CASE("repeats divide a step, and one hit is the same note as before") {
     CHECK(s.notes()[2].velocity == 77);
     CHECK(s.notes()[0].id == id);
     CHECK(s.notes()[1].id != s.notes()[2].id);
-    const Step* step = s.table().find(s.rows().find(38), 4);
+    const StepTable table = s.table();
+    const Step* step = table.find(s.rows().find(38), 4);
     REQUIRE(step != nullptr);
     CHECK(step->hits == 3);
     CHECK(step->even);
@@ -267,7 +269,7 @@ TEST_CASE("Euclidean figures are dealt out evenly") {
     CHECK(text(steps::figureOf({3, 8, 0})) == "x--x--x-");
     CHECK(text(steps::figureOf({5, 8, 0})) == "x-xx-xx-");
     CHECK(text(steps::figureOf({4, 16, 0})) == "x---x---x---x---");
-    CHECK(text(steps::figureOf({3, 8, 1})) == "-x--x--x");
+    CHECK(text(steps::figureOf({3, 8, 1})) == "--x--x-x");
     CHECK(text(steps::figureOf({0, 4, 0})) == "----");
     CHECK(text(steps::figureOf({9, 4, 0})) == "xxxx");
     CHECK(steps::figureOf({2, 0, 0}).empty());

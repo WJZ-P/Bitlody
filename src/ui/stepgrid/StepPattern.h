@@ -3,8 +3,8 @@
 // the grid, the value lane and the menus of the rows make. Nothing here draws or knows the window.
 //
 // The first step begins where the content of the clip is heard first: at its offset, or at 0 when it loops. A note
-// belongs to the step in which it starts. One that comes up to a quarter of a step early counts for the next step,
-// because that is where people hear it. Its exact start is kept, and StepTable tells it, so that the grid can show it.
+// belongs to the step in which it starts. One that comes less than an eighth of a step early counts for the next step,
+// because that is where people hear it; the last of eight repeats still belongs to its own. Its exact start is kept, and StepTable tells it, so that the grid can show it.
 //
 // The changes work on the content of a clip and belong into edit::editNotes():
 //

@@ -33,6 +33,7 @@ public:
 
     // ---- For the panel
     bool cancelDrag();                                          // false: nothing was being dragged
+    void letGo() { if (drag_.active()) finish(); }              // what was done so far stays
     bool isDragging() const noexcept { return drag_.active(); }
     void clipChanged();                                         // another one is shown
     void songChanged(const DocumentChange& change);             // values glide to where they are now
