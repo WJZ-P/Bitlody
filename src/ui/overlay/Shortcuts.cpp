@@ -292,8 +292,14 @@ std::string KeyCombo::text(bool mac) const {
 }
 
 std::string shortcutText(const std::string& description) {
-    const auto key = KeyCombo::parse(description);
-    return key ? key->text(Shortcuts::isMac()) : description;
+    if (const auto key = KeyCombo::parse(description)) return key->text(Shortcuts::isMac());
+    // Only keys to hold, "ctrl" or "ctrl+alt": as in a whole combination, without its last key.
+    const auto held = description.empty() ? std::nullopt : KeyCombo::parse(description + "+x");
+    if (!held) return description;
+    std::string text = held->text(Shortcuts::isMac());
+    text.pop_back();
+    if (!text.empty() && text.back() == '+') text.pop_back();
+    return text;
 }
 
 const char* nameOf(ShortcutGroup group, bool chinese) {

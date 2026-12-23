@@ -19,6 +19,7 @@ namespace {
 constexpr double kRest = 0.024;                 // length of the detent, as a part of the scale
 constexpr double kGestureEnd = 0.6;             // seconds after the last notch or key
 constexpr double kStep = 0.02;                  // per notch or key
+constexpr double kAudible = -60.0;              // dB: where the wheel and the keys leave silence. Nobody hears less in a mix
 
 float clamp01(float v) noexcept { return std::clamp(v, 0.0f, 1.0f); }
 
@@ -182,7 +183,9 @@ bool ValueControl::stepBy(double count, bool fine) {
         partialStep_ -= whole;
         next = value_ + whole;
     } else {
-        const double from = spec_.toNormal(value_);
+        // The lowest part of a fader is all silence, and longer than a step: that would never get out of there.
+        const bool silent = spec_.curve == ParamSpec::Curve::fader && value_ <= spec_.min;
+        const double from = spec_.toNormal(silent && count > 0.0 ? std::max(spec_.min, kAudible) : value_);
         double to = std::clamp(from + count * (fine ? kStep * 0.1 : kStep), 0.0, 1.0);
         if (detent_ && (from - *detent_) * (to - *detent_) < -1.0e-12) to = *detent_;       // never skips the centre
         next = valueAt(to);
@@ -262,9 +265,9 @@ void ValueControl::mouseUp(const juce::MouseEvent& e) {
     end();
 }
 
+// The wheel belongs to the page, which scrolls. With Alt it changes the value under the pointer.
 void ValueControl::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) {
-    const auto* scrolled = findParentComponentOfClass<ScrollView>();
-    if (!isEnabled() || e.mods.isCtrlDown() || e.mods.isCommandDown() || (scrolled != nullptr && scrolled->isScrolling())) {
+    if (!isEnabled() || !e.mods.isAltDown() || e.mods.isCtrlDown() || e.mods.isCommandDown()) {
         Control::mouseWheelMove(e, wheel);
         return;
     }
@@ -309,7 +312,7 @@ bool ValueControl::keyPressed(const juce::KeyPress& key) {
 
 std::string ValueControl::describe() const {
     const auto& name = ui.tr(spec_.name, spec_.nameZh);
-    return (name.empty() ? std::string() : name + "  ") + valueText() + ui.tr("   ·   Drag to change, Shift for fine steps, double click to reset", "   ·   拖动调整，Shift 微调，双击复位");
+    return (name.empty() ? std::string() : name + "  ") + valueText() + ui.tr(" · Drag to change · Shift for fine steps · Double-click resets", " · 拖动调整 · Shift 微调 · 双击复位");
 }
 
 // The default for right clicks: type, reset, copy and paste, or the list of choices.

@@ -112,12 +112,12 @@ TEST_CASE("the wheel makes one gesture out of many notches") {
     Rig r;
     auto& k = r.add<Knob>(100, 300, 48, 50, mix());
     Diary d(k);
-    r.wheel(k, 24, 20, 1.0f);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
     CHECK(k.value() == Approx(32.0));
     CHECK(r.overlay.bubble == "32%");
     r.run(0.3);
-    r.wheel(k, 24, 20, 1.0f);
-    r.wheel(k, 24, 20, -1.0f, kShift);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
+    r.wheel(k, 24, 20, -1.0f, kAltShift);
     CHECK(k.value() == Approx(33.8));
     r.run(0.4);
     CHECK(d.log == Log{"begin", "change"});
@@ -136,7 +136,7 @@ TEST_CASE("pressing ends a gesture of the wheel") {
     Rig r;
     auto& k = r.add<Knob>(100, 300, 48, 50, mix());
     Diary d(k);
-    r.wheel(k, 24, 20, 1.0f);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
     r.press(k, 24, 20);
     CHECK(d.log == Log{"begin", "change", "end"});
     r.drag(k, 24, 10);
@@ -149,9 +149,9 @@ TEST_CASE("only one control is being changed at a time") {
     auto& a = r.add<Knob>(100, 300, 48, 50, mix());
     auto& b = r.add<Knob>(200, 300, 48, 50, mix());
     Diary first(a), second(b);
-    r.wheel(a, 24, 20, 1.0f);
+    r.wheel(a, 24, 20, 1.0f, kAlt);
     CHECK(first.log == Log{"begin", "change"});
-    r.wheel(b, 24, 20, 1.0f);
+    r.wheel(b, 24, 20, 1.0f, kAlt);
     CHECK(first.log == Log{"begin", "change", "end"});
     CHECK(second.log == Log{"begin", "change"});
     CHECK(r.overlay.bubble == "32%");
@@ -171,15 +171,15 @@ TEST_CASE("whole numbers and choices move in steps") {
 
     auto& c = r.add<Knob>(200, 300, 48, 50, wave());
     CHECK(c.valueText() == "square");
-    r.wheel(c, 24, 20, 1.0f);
+    r.wheel(c, 24, 20, 1.0f, kAlt);
     CHECK(c.value() == 2.0);
-    r.wheel(c, 24, 20, 1.0f);
+    r.wheel(c, 24, 20, 1.0f, kAlt);
     CHECK(c.value() == 2.0);
-    r.wheel(c, 24, 20, -0.5f);                   // a fine wheel: half a step does nothing yet
+    r.wheel(c, 24, 20, -0.5f, kAlt);                   // a fine wheel: half a step does nothing yet
 #if ! JUCE_MAC
     CHECK(c.value() == 2.0);
 #endif
-    r.wheel(c, 24, 20, -0.5f);
+    r.wheel(c, 24, 20, -0.5f, kAlt);
     CHECK(c.value() < 2.0);
     r.ui.chinese = true;
     CHECK(c.valueText() == (c.value() == 1.0 ? "方波" : "锯齿"));
@@ -200,9 +200,9 @@ TEST_CASE("a signed value rests at its centre") {
     CHECK(k.value() > 0.05);                     // but not a trap
 
     k.setValue(-0.03);
-    r.wheel(k, 24, 20, 1.0f);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
     CHECK(k.value() == 0.0);                     // the wheel does not skip it
-    r.wheel(k, 24, 20, 1.0f);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
     CHECK(k.value() == Approx(0.04));
 }
 
@@ -284,7 +284,7 @@ TEST_CASE("disabled controls do not move") {
     r.press(k, 24, 20);
     r.drag(k, 24, -40);
     r.release(k, 24, -40);
-    r.wheel(k, 24, 20, 1.0f);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
     CHECK(k.value() == 30.0);
     CHECK(r.root.wheels == 1);
     CHECK(d.log.empty());
@@ -484,11 +484,11 @@ TEST_CASE("every part of a number has its own step") {
     Rig r;
     auto& n = tempo(r);
     CHECK(n.valueText() == "120.00");
-    r.wheel(n, 35, 13, 1.0f);                    // over the 120
+    r.wheel(n, 35, 13, 1.0f, kAlt);                    // over the 120
     CHECK(n.value() == Approx(121.0));
-    r.wheel(n, 65, 13, 1.0f);                    // over the decimals
+    r.wheel(n, 65, 13, 1.0f, kAlt);                    // over the decimals
     CHECK(n.value() == Approx(121.01));
-    r.wheel(n, 35, 13, -1.0f, kShift);           // Shift: the finer one
+    r.wheel(n, 35, 13, -1.0f, kAltShift);           // Shift: the finer one
     CHECK(n.value() == Approx(121.0));
     CHECK(n.valueText() == "121.00");
 
@@ -571,7 +571,7 @@ TEST_CASE("a number field without steps works like a knob") {
     r.drag(n, 50, -7);
     r.release(n, 50, -7);
     CHECK(n.value() == Approx(40.0));
-    r.wheel(n, 50, 13, 1.0f);
+    r.wheel(n, 50, 13, 1.0f, kAlt);
     CHECK(n.value() == Approx(42.0));
 }
 
@@ -600,7 +600,7 @@ TEST_CASE("live values and learning keep the picture moving only as long as need
     CHECK(r.isIdle());                           // only lit
 }
 
-TEST_CASE("the wheel leaves a knob alone while the page scrolls under the pointer") {
+TEST_CASE("the wheel scrolls the page also over a knob, and turns the knob only with Alt") {
     Rig r;
     auto& view = r.add<ScrollView>(0, 0, 300, 200);
     auto sheet = std::make_unique<View>(r.ui);
@@ -610,17 +610,33 @@ TEST_CASE("the wheel leaves a knob alone while the page scrolls under the pointe
     sheet->addAndMakeVisible(k);
     view.setContent(std::move(sheet));
     r.settle();
-    r.wheel(view, 10, 10, -1.0f);                // over the page
+    const auto at = [&] { return r.root.getLocalPoint(&k, juce::Point<float>(30.0f, 30.0f)); };
+    const float before = at().y;
+    r.wheel(k, 30, 30, -1.0f);
     r.frame();
     CHECK(view.isScrolling());
-    r.wheel(view, 130, 60, -1.0f);               // now the knob is there
-    CHECK(k.value() == 30.0);
     r.settle();
     CHECK_FALSE(view.isScrolling());
-    const auto at = r.root.getLocalPoint(&k, juce::Point<float>(30.0f, 30.0f));
-    if (at.y > 0.0f) {
-        r.input.wheel(at.x, at.y, 0.0f, 120.0f / 256.0f);
-        CHECK(k.value() == Approx(32.0));
-    }
+    CHECK(at().y < before - 20.0f);
+    CHECK(k.value() == 30.0);
+    REQUIRE(at().y > 0.0f);
+    const float now = at().y;
+    r.wheel(k, 30, 30, 1.0f, kAlt);
+    r.settle();
+    CHECK(k.value() == Approx(32.0));
+    CHECK(at().y == now);
     k.setVisible(false);
+}
+
+TEST_CASE("the wheel and the keys lead out of silence") {
+    Rig r;
+    auto& f = r.add<Fader>(100, 300, 30, 200, *mixerParam("volume"));
+    f.setValue(f.spec().min);
+    r.wheel(f, 15, 100, 1.0f, kAlt);
+    CHECK(f.value() > -60.0);
+    CHECK(f.value() < -40.0);
+    f.setValue(f.spec().min);
+    r.settle();
+    r.wheel(f, 15, 100, -1.0f, kAlt);
+    CHECK(f.value() == f.spec().min);
 }

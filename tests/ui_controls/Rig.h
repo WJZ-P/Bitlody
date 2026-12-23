@@ -158,7 +158,8 @@ private:
     gfx::DrawList list_;
 };
 
-inline const juce::ModifierKeys kShift{juce::ModifierKeys::shiftModifier}, kCommand{juce::ModifierKeys::commandModifier}, kAlt{juce::ModifierKeys::altModifier};
+inline const juce::ModifierKeys kShift{juce::ModifierKeys::shiftModifier}, kCommand{juce::ModifierKeys::commandModifier}, kAlt{juce::ModifierKeys::altModifier},
+                                kAltShift{juce::ModifierKeys::altModifier | juce::ModifierKeys::shiftModifier};
 inline const juce::ModifierKeys kRight{juce::ModifierKeys::rightButtonModifier};
 
 }  // namespace bitlody::testing

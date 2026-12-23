@@ -53,6 +53,8 @@ TEST_CASE("Keys are read and written", "[overlay][shortcuts]") {
     CHECK(key("cmd+,").describe() == "ctrl+,");
     CHECK(shortcutText("ctrl+z") == key("ctrl+z").text(Shortcuts::isMac()));
     CHECK(shortcutText("not a key") == "not a key");
+    CHECK(shortcutText("ctrl") == (Shortcuts::isMac() ? "⌘" : "Ctrl"));                  // only held
+    CHECK(shortcutText("ctrl+alt") == (Shortcuts::isMac() ? "⌥⌘" : "Ctrl+Alt"));
     CHECK_FALSE(KeyCombo::parse("").has_value());
     CHECK_FALSE(KeyCombo::parse("ctrl+").has_value());
     CHECK_FALSE(KeyCombo::parse("ctrl+hello").has_value());

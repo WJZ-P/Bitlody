@@ -132,7 +132,7 @@ TEST_CASE("the action comes before the animation") {
     r.press(p, 10, 10);
     CHECK(done.back() == "pill");
     r.release(p, 10, 10);
-    r.wheel(k, 24, 20, 1.0f);
+    r.wheel(k, 24, 20, 1.0f, kAlt);
     CHECK(done.back() == "knob");
     CHECK(done.size() == 4);
 }
@@ -154,23 +154,32 @@ TEST_CASE("everything can say what it is") {
     }
 }
 
-TEST_CASE("every control can be drawn at every size and scale") {
+namespace {
+
+void drawEverythingAt(float scale) {
     for (const auto& [name, make] : everything()) {
         INFO(name);
-        for (const float scale : {1.0f, 1.25f, 1.5f, 2.0f, 3.0f}) {
-            Rig r;
-            r.scale = scale;
-            View& v = make(r);
+        Rig r;
+        r.scale = scale;
+        View& v = make(r);
+        r.settle();
+        CHECK(r.picture().width == static_cast<int>(900.0f * scale));
+        for (const auto& [w, h] : {std::pair{0, 0}, std::pair{1, 1}, std::pair{5, 40}, std::pair{40, 5}}) {
+            v.setSize(w, h);
             r.settle();
-            CHECK(r.picture().width == static_cast<int>(900.0f * scale));
-            for (const auto& [w, h] : {std::pair{0, 0}, std::pair{1, 1}, std::pair{5, 40}, std::pair{40, 5}}) {
-                v.setSize(w, h);
-                r.settle();
-                r.press(v, 0.4f, 0.4f);
-                r.drag(v, 3.0f, 3.0f);
-                r.release(v, 3.0f, 3.0f);
-                r.settle();
-            }
+            r.press(v, 0.4f, 0.4f);
+            r.drag(v, 3.0f, 3.0f);
+            r.release(v, 3.0f, 3.0f);
+            r.settle();
         }
     }
 }
+
+}  // namespace
+
+// These take a while, so each scale is a test of its own: they can run side by side.
+TEST_CASE("every control can be drawn at every size, scale 1") { drawEverythingAt(1.0f); }
+TEST_CASE("every control can be drawn at every size, scale 1.25") { drawEverythingAt(1.25f); }
+TEST_CASE("every control can be drawn at every size, scale 1.5") { drawEverythingAt(1.5f); }
+TEST_CASE("every control can be drawn at every size, scale 2") { drawEverythingAt(2.0f); }
+TEST_CASE("every control can be drawn at every size, scale 3") { drawEverythingAt(3.0f); }

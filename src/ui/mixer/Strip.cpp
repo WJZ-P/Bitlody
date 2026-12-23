@@ -1,5 +1,6 @@
 #include "ui/mixer/Strip.h"
 
+#include "ui/Overlay.h"
 #include "ui/SongWatch.h"
 #include "ui/controls/Paint.h"
 #include "ui/song/DragItems.h"
@@ -325,7 +326,7 @@ void Strip::connectTrack() {
     mute_.id = id + ".mute";
     solo_.id = id + ".solo";
     arm_.id = id + ".arm";
-    const std::string more = "\n" + modifierText("ctrl") + "+";
+    const std::string more = "\n" + shortcutText("ctrl") + "+";
     mute_.setTip({"Mute" + more + "click: only this one", "静音" + more + "点击：只静音这一条"});
     solo_.setTip({"Solo" + more + "click: only this one", "独奏" + more + "点击：只独奏这一条"});
     arm_.setTip({"Arm for recording" + more + "click: only this one", "待录" + more + "点击：只录这一条"});
@@ -496,7 +497,7 @@ void Strip::mouseDown(const juce::MouseEvent& e) {
 }
 
 std::string Strip::hintText() {
-    return name() + "  " + trackKind(ui, *track_) + ui.tr(" · Click selects, Shift and ", " · 点击选中，Shift 和 ") + modifierText("ctrl") + ui.tr(" select more · Double-click opens the devices", " 多选 · 双击打开设备链");
+    return name() + "  " + trackKind(ui, *track_) + ui.tr(" · Click selects, Shift and ", " · 点击选中，Shift 和 ") + shortcutText("ctrl") + ui.tr(" select more · Double-click opens the devices", " 多选 · 双击打开设备链");
 }
 
 void Strip::drawMarks(Canvas& c) const {

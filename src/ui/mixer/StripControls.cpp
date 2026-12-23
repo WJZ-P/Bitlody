@@ -21,14 +21,6 @@ juce::MouseEvent withMods(const juce::MouseEvent& e, juce::ModifierKeys mods) {
     return juce::MouseEvent(e.source, e.position, mods, e.pressure, e.orientation, e.rotation, e.tiltX, e.tiltY, e.eventComponent, e.originalComponent, e.eventTime, e.mouseDownPosition, e.mouseDownTime, e.getNumberOfClicks(), e.mouseWasDraggedSinceMouseDown());
 }
 
-std::string modifierText(const char* modifier) {
-    // How a whole combination is written, "Ctrl+X" or "⌘X", without its last key.
-    std::string text = shortcutText(std::string(modifier) + "+x");
-    text.pop_back();
-    if (!text.empty() && text.back() == '+') text.pop_back();
-    return text;
-}
-
 std::string cutTo(gfx::TextEngine& text, std::string name, float width) {
     while (!name.empty() && text.measure(gfx::fonts::tiny, name) > width) {
         while ((static_cast<unsigned char>(name.back()) & 0xC0u) == 0x80u && name.size() > 1) name.pop_back();       // the last character may have several bytes

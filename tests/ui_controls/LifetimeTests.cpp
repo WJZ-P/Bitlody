@@ -33,6 +33,7 @@ struct Trap {
         r.input.release(130, 130);
         r.input.move(120, 110);
         r.input.wheel(120, 110, 0.0f, 0.4f);
+        r.input.wheel(120, 110, 0.0f, 0.4f, kAlt);
         r.key(juce::KeyPress::returnKey);
         r.settle();
     }
@@ -177,7 +178,7 @@ TEST_CASE("values die at every moment of a gesture") {
                     t.r.input.drag(124, 90);
                     t.r.input.release(124, 90);
                     break;
-                case 1: t.r.input.wheel(124, 120, 0.0f, 0.47f); t.r.run(1.0); break;
+                case 1: t.r.input.wheel(124, 120, 0.0f, 0.47f, kAlt); t.r.run(1.0); break;
                 case 2: k.setValue(80.0); t.r.input.click(124, 120, {}, 2); break;
                 case 3: k.setValue(80.0); t.r.input.click(124, 120, kAlt); break;
                 case 4: k.enterFocus(); t.r.key(juce::KeyPress::upKey); t.r.run(1.0); break;
@@ -199,8 +200,8 @@ TEST_CASE("another control is deleted by the end of a gesture") {
     auto& b = r.add<Knob>(200, 100, 48, 50, mix());
     a.onEnd = [&] { r.remove(b); };
     b.onChange = [](double) { FAIL("gone"); };
-    r.wheel(a, 24, 20, 1.0f);
-    r.wheel(b, 24, 20, 1.0f);
+    r.wheel(a, 24, 20, 1.0f, kAlt);
+    r.wheel(b, 24, 20, 1.0f, kAlt);
     CHECK(r.views.size() == 1);
     r.settle();
 }
@@ -407,6 +408,7 @@ TEST_CASE("pictures die while they are edited") {
         if (way == 5) {
             t.r.input.move(x, y);
             t.r.input.wheel(x, y, 0.0f, 0.47f);
+            t.r.input.wheel(x, y, 0.0f, 0.47f, kAlt);
         } else if (way >= 3) {
             t.r.input.click(x, y, {}, 2);
         } else {

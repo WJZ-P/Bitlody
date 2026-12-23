@@ -1,5 +1,6 @@
 #include "ui/mixer/StripMeter.h"
 
+#include "ui/Overlay.h"
 #include "ui/controls/Value.h"
 #include "ui/mixer/Levels.h"
 #include "ui/mixer/StripControls.h"
@@ -93,7 +94,7 @@ void StripMeter::mouseDown(const juce::MouseEvent& e) {
 }
 
 std::string StripMeter::hintText() {
-    std::string text = (owner ? owner() + "  " : std::string()) + ui.tr("peak ", "峰值 ") + levelText(memory_.highest, true) + ui.tr(" · Click clears · ", " · 点击清零 · ") + modifierText("ctrl") + ui.tr("+click clears all", "+点击全部清零");
+    std::string text = (owner ? owner() + "  " : std::string()) + ui.tr("peak ", "峰值 ") + levelText(memory_.highest, true) + ui.tr(" · Click clears · ", " · 点击清零 · ") + shortcutText("ctrl") + ui.tr("+click clears all", "+点击全部清零");
     if (!memory_.clipped) return text;
     return text + (isOutput ? ui.tr(" · Too loud: the output clips. Lower the master or use a limiter", " · 过载：输出已削波，请调低主输出或加限制器")
                             : ui.tr(" · Above 0 dB. That is harmless inside the mixer, only the master output clips", " · 超过 0 dB。混音台内部不会失真，只有主输出会削波"));

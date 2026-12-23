@@ -1,5 +1,6 @@
 #include "ui/mixer/DeviceSlots.h"
 
+#include "ui/Overlay.h"
 #include "ui/Particles.h"
 #include "ui/controls/Paint.h"
 #include "ui/mixer/StripControls.h"
@@ -155,7 +156,7 @@ std::string SlotRow::hintText() {
     if (state_ == DeviceState::loading) text += ui.tr(" · loading", " · 加载中");
     else if (state_ != DeviceState::ready) text += " · " + problem_;
     else if (reduction_ > 0.0f) text += ui.tr("  reduces by ", "  压缩 ") + std::to_string(static_cast<int>(std::lround(reduction_))) + " dB";
-    return text + ui.tr(" · Click opens · Drag to move, ", " · 点击打开 · 拖动换位，") + modifierText("alt") + ui.tr(" copies", " 复制");
+    return text + ui.tr(" · Click opens · Drag to move, ", " · 点击打开 · 拖动换位，") + shortcutText("alt") + ui.tr(" copies", " 复制");
 }
 
 void SlotRow::drawDevice(Canvas& c, RectF r) {

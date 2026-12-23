@@ -1,13 +1,11 @@
 #pragma once
 // The fader, the pan slider, the send knob and the level in numbers, with the manners they need in a mixer:
 //
-//  - The wheel belongs to the mixer, which scrolls. Only with Alt it changes the value under the pointer.
 //  - Alt and drag moves only this track although several are selected; Alt and click resets.
 //  - Esc, or the right button during a drag, takes the whole drag back and leaves nothing in the history.
 //  - A press selects the track.
 //
 // A SongParam connects them with the song. Call groupDrags() afterwards.
-#include "ui/controls/Scroll.h"
 #include "ui/controls/Value.h"
 #include "ui/mixer/Levels.h"
 
@@ -21,9 +19,6 @@ namespace bitlody::ui::mixer {
 
 // The same event with other modifier keys.
 juce::MouseEvent withMods(const juce::MouseEvent& e, juce::ModifierKeys mods);
-
-// "Ctrl" or "⌘", "Alt" or "⌥": what is printed on the key, for hints. `modifier` as in shortcutText().
-std::string modifierText(const char* modifier);
 
 // As much of a name as fits. Without dots: in so little room they would take the place of a letter or two.
 std::string cutTo(gfx::TextEngine& text, std::string name, float width);
@@ -115,27 +110,16 @@ public:
     }
 
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override {
-        if (!e.mods.isAltDown()) {
-            this->Control::mouseWheelMove(e, wheel);         // on to the mixer
-            return;
-        }
-        alone_ = true;
-        if (!wheel.isInertial && wheelNotches(wheel) > 0.0f) leaveSilence();
+        alone_ = alone_ || e.mods.isAltDown();
         Base::mouseWheelMove(e, wheel);
     }
 
     bool keyPressed(const juce::KeyPress& key) override {
         alone_ = false;
-        if (key.isKeyCode(juce::KeyPress::upKey) || key.isKeyCode(juce::KeyPress::rightKey) || key.isKeyCode(juce::KeyPress::pageUpKey)) leaveSilence();
         return Base::keyPressed(key);
     }
 
 private:
-    // The lowest part of the scale is all silence, and longer than a step of the wheel or a key: they would never get
-    // out of it. So they begin where one can hear something.
-    void leaveSilence() {
-        if (this->isEnabled() && this->spec().curve == ParamSpec::Curve::fader && this->value() <= this->spec().min) this->apply(kFirstLevel, ValueControl::Motion::glide);
-    }
     void closeGroup() {
         if (std::exchange(grouped_, false)) this->ui.doc().endGroup();
     }
