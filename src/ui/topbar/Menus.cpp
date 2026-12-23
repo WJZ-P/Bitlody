@@ -253,7 +253,6 @@ std::vector<MenuItem> MenuBar::gridItems() {
 std::vector<MenuItem> MenuBar::addItems() {
     UiContext* const u = &ui;
     std::vector<MenuItem> items = addTrackMenu(ui);
-    for (std::size_t i = 1; i < items.size(); ++i) items[i].shortcut.clear();        // the key makes the first kind only
     const juce::Component::SafePointer<View> owner(titles_[2].get());
     items.push_back(MenuItem::line());
     items.push_back(item(ui.tr("Track with an instrument...", "选乐器新建轨道…"), "guitar", [u, owner] {

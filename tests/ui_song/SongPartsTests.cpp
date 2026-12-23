@@ -2,6 +2,7 @@
 #include "api/Session.h"
 #include "ui/Input.h"
 #include "ui/overlay/OverlayLayer.h"
+#include "ui/overlay/Shortcuts.h"
 #include "ui/song/DevicePicker.h"
 #include "ui/song/DragItems.h"
 #include "ui/song/SongMenus.h"
@@ -11,6 +12,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 
@@ -203,6 +205,20 @@ TEST_CASE("context menus act on the whole selection") {
     CHECK(r.doc().project().findClip(clip)->loop);
     find(clips, "Delete")->action();
     CHECK(r.track(r.pad).clips.empty());
+}
+
+TEST_CASE("menus show a key only where it does the same") {
+    Rig r;
+    const auto key = [&](const char* id) { return shortcuts(r.ui).text(id); };
+    const auto adding = addTrackMenu(r.ui);
+    CHECK(adding.front().shortcut == key("track.add"));
+    CHECK(std::count_if(adding.begin(), adding.end(), [](const MenuItem& m) { return !m.shortcut.empty(); }) == 1);
+    const auto menu = trackMenu(r.ui, r.lead);
+    REQUIRE(find(menu, "Mute") != nullptr);
+    CHECK(find(menu, "Mute")->shortcut == key("track.mute"));
+    CHECK(find(menu, "Lead") == nullptr);
+    CHECK(commandItem(r.ui, "track_move", {{"track", r.lead.str()}, {"by", -1}}).shortcut == key("track.move_up"));
+    CHECK(commandItem(r.ui, "track_move", {{"track", r.lead.str()}, {"by", 2}}).shortcut.empty());
 }
 
 TEST_CASE("devices are dropped on tracks") {

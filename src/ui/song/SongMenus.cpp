@@ -112,12 +112,24 @@ MenuItem submenu(std::string text, std::string icon, std::vector<MenuItem> items
     return m;
 }
 
+namespace {
+
+// The key does to the selection what the menu item does to its target. Other parameters make another action of it.
+std::string keyFor(UiContext& ui, const std::string& command, Json params) {
+    if (ui.overlay == nullptr) return {};
+    if (params.is_object())
+        for (const char* which : {"track", "clip", "device", "notes", "lane", "on"}) params.erase(which);
+    return shortcuts(ui).textForCommand(command, params);
+}
+
+}  // namespace
+
 MenuItem commandItem(UiContext& ui, const std::string& name, Json params, std::string icon, std::string text) {
     const Command* command = ui.session.commands().find(name);
     if (text.empty()) text = command ? ui.tr(command->title, command->titleZh) : name;
     UiContext* u = &ui;
     MenuItem m = item(std::move(text), std::move(icon), [u, name, params] { u->run(name, params); });
-    m.shortcut = ui.overlay != nullptr ? shortcuts(ui).textForCommand(name) : std::string();
+    m.shortcut = keyFor(ui, name, params);
     m.enabled = command != nullptr;
     return m;
 }
@@ -138,7 +150,7 @@ MenuItem colorItem(UiContext& ui, int current, std::function<void(int)> choose) 
 
 // ------------------------------------------------------------------------------------------- menus
 std::vector<MenuItem> addTrackMenu(UiContext& ui) {
-    return {
+    std::vector<MenuItem> items = {
         commandItem(ui, "track_add", {{"type", "instrument"}}, "piano-keys", ui.tr("Instrument track", "乐器轨")),
         commandItem(ui, "track_add", {{"type", "instrument"}, {"sound", "drums"}, {"name", ui.tr("Drums", "鼓")}}, "drum", ui.tr("Drum track", "鼓轨")),
         commandItem(ui, "track_add", {{"type", "audio"}}, "waveform", ui.tr("Audio track", "音频轨")),
@@ -147,6 +159,8 @@ std::vector<MenuItem> addTrackMenu(UiContext& ui) {
         commandItem(ui, "track_add", {{"type", "return"}, {"name", ui.tr("Reverb", "混响")}, {"sound", "reverb"}}, "arrow-elbow-down-right", ui.tr("Return with reverb", "带混响的返回轨")),
         commandItem(ui, "track_add", {{"type", "return"}, {"name", ui.tr("Delay", "延迟")}, {"sound", "delay"}}, "arrow-elbow-down-right", ui.tr("Return with delay", "带延迟的返回轨")),
     };
+    items.front().shortcut = keyFor(ui, "track_add", Json::object());       // the key makes the first kind
+    return items;
 }
 
 std::vector<MenuItem> trackMenu(UiContext& ui, TrackId id) {
