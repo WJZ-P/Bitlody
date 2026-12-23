@@ -184,5 +184,5 @@ TEST_CASE("what a frame allocates does not depend on the notes", "[speed]") {
     r.editor().ghostNotes = true;
     r.show(large.longest);
     CHECK(most() <= little);
-    CHECK(little < 40);
+    CHECK(little < bitlody::testing::allocations(40));
 }

@@ -176,7 +176,7 @@ TEST_CASE("frames while playing allocate nothing", "[speed]") {
         nested.back()->setBounds(parent.getLocalBounds());
     }
     count(2);
-    CHECK(mixer <= count(5));
+    CHECK(mixer <= bitlody::testing::allocations(count(5)));
     while (!nested.empty()) nested.pop_back();               // from the inside out
 }
 

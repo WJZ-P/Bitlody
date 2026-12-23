@@ -472,7 +472,7 @@ TEST_CASE("a plug-in may take its time with a new state") {
     rig.device->setParam(0, 0.9f);
     b.turn(0.9f);
     rig.device->restoreState("Yml0AGxvZHk=");
-    pump(60);
+    pumpUntil([] { return false; }, 60);        // not longer on slow machines: only what comes soon belongs to the state
     a.report(0.7f);     // now it is through with it
     b.report(0.6f);
     rig.fake->updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));

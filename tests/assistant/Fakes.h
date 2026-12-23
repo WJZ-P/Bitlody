@@ -1,6 +1,7 @@
 #pragma once
 // A model whose answers are written down beforehand, for tests of the assistant and of the AI panel.
 #include "assistant/Assistant.h"
+#include "support/Patience.h"
 
 #include <juce_events/juce_events.h>
 
@@ -139,7 +140,7 @@ inline AssistantOptions withScript(const std::shared_ptr<Script>& script) {
 
 // Lets messages and timers run until something is true.
 inline bool waitUntil(const std::function<bool()>& there, int milliseconds = 8000) {
-    const auto end = juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(milliseconds);
+    const auto end = juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(milliseconds * bitlody::testing::slowness());
     while (!there() && juce::Time::getMillisecondCounter() < end) juce::MessageManager::getInstance()->runDispatchLoopUntil(5);
     return there();
 }

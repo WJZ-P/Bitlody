@@ -2,6 +2,7 @@
 // zoom, while playing, and while something is dragged. Allowed are 1.5 ms per frame; the smallest of many
 // measurements counts, because the machine does other things as well.
 #include "Rig.h"
+#include "support/Patience.h"
 #include "ui/Frame.h"
 
 #include <algorithm>
@@ -80,7 +81,7 @@ TEST_CASE("a frame with a large song stays below 1.5 ms", "[performance]") {
     const auto report = [](const char* what, const Times& t) {
         std::cout << "arrangement, " << what << ": best " << t.best << " ms, median " << t.middle << " ms, " << t.quads << " quads\n";
 #if defined(NDEBUG) && !defined(__SANITIZE_ADDRESS__)
-        CHECK(t.best < 1.5);
+        CHECK(t.best < 1.5 * bitlody::testing::slowness());
 #endif
     };
     report("at rest", measure(r, [](int) {}));

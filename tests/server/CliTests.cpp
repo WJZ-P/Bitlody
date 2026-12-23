@@ -581,7 +581,7 @@ TEST_CASE("Cli: setup changes a JSON file and nothing else in it", "[cli][setup]
     const auto backups = home.findChildFiles(juce::File::findFiles, false, ".claude.json.before-bitlody-*");
     REQUIRE(backups.size() == 1);
     CHECK(backups[0].loadFileAsString() == before);
-    CHECK(contains(r.out, pathOf(backups[0])));
+    CHECK(contains(r.out, backups[0].getFileName().toStdString()));         // Windows may write the folder in another way
 
     const auto gemini = home.getChildFile(".gemini/settings.json");
     REQUIRE(gemini.create());

@@ -2,6 +2,7 @@
 // hold for optimised builds.
 #include "Rig.h"
 #include "SoundFontFile.h"
+#include "support/Patience.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -34,7 +35,7 @@ void report(const char* what, int notes, double percent) { std::printf("%-44s %2
 
 void limit(double percent, double most) {
 #ifdef NDEBUG
-    CHECK(percent < most);
+    CHECK(percent < most * bitlody::testing::slowness());
 #else
     CHECK(percent > 0.0);
     static_cast<void>(most);

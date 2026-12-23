@@ -25,7 +25,7 @@ bool scanAndWait(PluginHost& host, bool everything = false) {
     return pumpUntil([&] { return !host.scanStatus().running; });
 }
 
-void setEnvironment(const char* name, const char* value) {
+[[maybe_unused]] void setEnvironment(const char* name, const char* value) {
    #if JUCE_WINDOWS
     _putenv_s(name, value);
    #else

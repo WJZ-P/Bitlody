@@ -210,6 +210,6 @@ TEST_CASE("frames while playing hardly allocate anything", "[speed]") {
         gfx::Canvas canvas(list, r.ui.gfx);
         greedy(r.root, canvas, names);
         INFO("allocating while drawing:" << names);
-        CHECK(least < 64);                                   // about 24 of them are the canvas itself, which is made for every frame
+        CHECK(least < bitlody::testing::allocations(64));                                   // about 24 of them are the canvas itself, which is made for every frame
     }
 }

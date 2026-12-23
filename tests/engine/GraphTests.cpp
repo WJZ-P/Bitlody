@@ -471,8 +471,15 @@ TEST_CASE("Helpers change nothing about the sound") {
     otherBlocks.blockSize = 1024;
     const auto a = serial.play(0, 480000), b = parallel.play(0, 480000), c = otherBlocks.play(0, 480000);
     CHECK(hits(a.l).size() > 100000);
-    CHECK(a.l == b.l);
-    CHECK(a.r == b.r);
-    CHECK(a.l == c.l);
-    CHECK(a.r == c.r);
+    // As one truth value, because Catch would print half a million numbers. Blocks of another size may differ in the last
+    // bit: compilers calculate the ends of a loop in another way than its middle.
+    const auto farthest = [](const std::vector<float>& x, const std::vector<float>& y) {
+        double most = x.size() == y.size() ? 0.0 : 1.0e9;
+        for (std::size_t i = 0; i < std::min(x.size(), y.size()); ++i) most = std::max(most, static_cast<double>(std::abs(x[i] - y[i])));
+        return most;
+    };
+    CHECK(farthest(a.l, b.l) == 0.0);
+    CHECK(farthest(a.r, b.r) == 0.0);
+    CHECK(farthest(a.l, c.l) < 1.0e-6);
+    CHECK(farthest(a.r, c.r) < 1.0e-6);
 }

@@ -22,4 +22,14 @@ inline double slowness() {
     return factor;
 }
 
+// The most allocations of a frame. The strings of Microsoft's library keep 15 characters without one, those of the
+// others 22, and names of parts are often in between.
+constexpr int allocations(int most) {
+#ifdef _MSC_VER
+    return most * 5 / 2;
+#else
+    return most;
+#endif
+}
+
 }  // namespace bitlody::testing

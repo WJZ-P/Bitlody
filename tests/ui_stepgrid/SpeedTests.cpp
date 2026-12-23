@@ -161,5 +161,5 @@ TEST_CASE("frames in which only the playhead moves allocate next to nothing", "[
         r.frame();
         most = std::max(most, guard.count());
     }
-    CHECK(most <= 32);
+    CHECK(most <= bitlody::testing::allocations(32));
 }

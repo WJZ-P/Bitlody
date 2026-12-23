@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 COMPILER = re.compile(r"(\berror [A-Z]+\d+\b|\bfatal error\b|: error:|\bLNK\d{4}\b.*error|error LNK|CMake Error|undefined symbol)")
-TEST = re.compile(r"(\*\*\*(Failed|Timeout|Not Run|Exception)|: FAILED:|^\s+(REQUIRE|CHECK)\w*\(|due to (a fatal error|unexpected))")
+TEST = re.compile(r"(^stuck: |\*\*\*(Failed|Timeout|Not Run|Exception)|: FAILED:|^\s+(REQUIRE|CHECK)\w*\(|due to (a fatal error|unexpected))")
 CONTEXT_AFTER_FAILURE = 8  # Catch2 prints the expression and its values below "FAILED:"
 
 GROUP_CHARS = 3500  # one annotation holds about 4000 characters
