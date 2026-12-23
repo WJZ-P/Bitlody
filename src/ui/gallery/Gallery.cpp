@@ -730,7 +730,7 @@ private:
         c.add<TooltipBox>(280, 80, {}, Caption{"Humanise", "人性化"}, "Ctrl+Shift+H", Caption{"Moves the selected notes a little in time and strength, so that they sound played.", "把选中的音符在时间和力度上稍微打散，听起来更像人弹的。"}, "hand-tap");
         c.add<SplitDemo>(238, 80, {});
         c.endRow();
-        auto& empty = c.add<EmptyState>(259, 170, {}, "music-notes", Caption{"No clip selected", "没有选中片段"}, Caption{"Double click in the arrangement to make one, or ask the AI for an idea.", "在编排区双击新建一个，或让 AI 给点灵感。"});
+        auto& empty = c.add<EmptyState>(259, 170, {}, "music-notes", Caption{"No clip selected", "没有选中片段"}, Caption{"Double click in the arrangement to make one, or ask the AI for an idea.", "在编曲区双击新建一个，或让 AI 给点灵感。"});
         empty.setAction({"New clip", "新建片段"}, "plus", [] {});
         auto& cat = c.add<EmptyState>(259, 170, {}, "cat", Caption{"All quiet", "一切安静"}, Caption{"Nothing is playing.", "没有正在播放的内容。"});
         cat.sprite = "cat";

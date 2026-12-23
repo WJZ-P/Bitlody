@@ -31,11 +31,15 @@ void Listener::playFile(const std::string& key, const Entry& e) {
         audition_.playFile(key, file, m != nullptr ? m->seconds() : 0.0);
         return;
     }
+    const auto* facts = shelves_.samples.facts(e.id);
+    if (facts != nullptr && facts->broken) {
+        audition_.fail(key, ui_.tr("This file cannot be read.", "这个文件读不了，可能已损坏。"));
+        return;
+    }
     if (isMidiFile(e.id)) {
         audition_.playPhrase(key, [file, chinese = ui_.chinese] { return phraseOfMidiFile(file, chinese); }, std::to_string(file.getLastModificationTime().toMilliseconds()));
         return;
     }
-    const auto* facts = shelves_.samples.facts(e.id);
     if (facts == nullptr || !inTempo || facts->bpm <= 0.0) {
         audition_.playFile(key, file, facts != nullptr ? facts->seconds : 0.0);
         return;

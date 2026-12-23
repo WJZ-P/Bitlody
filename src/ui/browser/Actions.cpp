@@ -252,7 +252,7 @@ std::vector<MenuItem> Actions::menu(const std::vector<Entry>& entries) {
 void Actions::addClip(const Entry& e, std::vector<MenuItem>& items) {
     const auto id = ClipId::parse(e.id);
     if (!id || ui_.project().findClip(*id) == nullptr) return;
-    items.push_back(item(ui_.tr("Show in the arrangement", "在编排里定位"), "arrow-square-out", safely([this, id] { showInSong(*id); })));
+    items.push_back(item(ui_.tr("Show in the arrangement", "在编曲区定位"), "arrow-square-out", safely([this, id] { showInSong(*id); })));
     items.push_back(commandItem(ui_, "clip_duplicate", {{"clip", e.id}, {"to", barBeat(ui_.project(), playhead())}}, "arrow-line-down", ui_.tr("Put a copy at the playhead", "复制一份到播放头")));
     items.push_back(MenuItem::line());
     auto rest = clipMenu(ui_, *id);

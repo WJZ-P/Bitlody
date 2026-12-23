@@ -451,12 +451,16 @@ TEST_CASE("a scan shows how far it is") {
     CHECK(r.isShown("browser.first_scan"));
     host.scan();
     CHECK(host.scanStatus().running);
-    r.run(2);
+    r.run(20);
+    CHECK(r.isShown("browser.stop_scan"));                          // nothing was dispatched meanwhile, so it still runs
+    CHECK_FALSE(r.isShown("browser.scan"));
     REQUIRE(r.waitUntil([&] { return !host.scanStatus().running; }));
     r.run(20);
     auto& tree = r.tree("plugins");
     CHECK(tree.rowOf("group:failed") >= 0);
     CHECK_FALSE(tree.isOpen("group:failed"));
+    CHECK(r.isShown("browser.scan"));
+    CHECK_FALSE(r.isShown("browser.stop_scan"));
 }
 
 // ------------------------------------------------------------------------------------------- the rest

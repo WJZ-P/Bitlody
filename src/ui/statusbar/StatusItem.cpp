@@ -73,7 +73,10 @@ void StatusItem::draw(Canvas& c) {
     const float breath = breath_ * (ui.reducedMotion ? 0.6f : 0.55f + 0.45f * static_cast<float>(std::sin(c.time * 5.0)));
     const float cx = kPadding + kPicture / 2.0f, cy = area().cy();
     if (look_.icon.empty()) {
-        paint::led(c, t, cx, cy, kLight, look_.tint.in(t), std::clamp(std::max({look_.light, blink_.value(), breath}), 0.0f, 1.0f));
+        const float light = std::clamp(std::max({look_.light, blink_.value(), breath}), 0.0f, 1.0f);
+        if (light > 0.0f) paint::led(c, t, cx, cy, kLight, look_.tint.in(t), light);
+        // Straight on the window a light that is off would be nothing but a dark spot.
+        if (light < 1.0f) c.circle(cx, cy, kLight - 0.25f, Color(0, 0, 0, 0), ink.fade(0.75f * (1.0f - light)), 1.0f);
     } else {
         const Color tint = look_.tint.in(t).mix(t.text, look_.mood == Look::Mood::worry ? 0.0f : 0.8f * h).mix(t.good, blink_.value());
         c.icon(look_.icon, kPadding, cy - kPicture / 2.0f, kPicture, tint);

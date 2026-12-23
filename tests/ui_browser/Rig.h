@@ -9,6 +9,7 @@
 #include "ui/browser/Entry.h"
 #include "ui/controls/TextField.h"
 #include "ui/overlay/OverlayLayer.h"
+#include "ui/overlay/Shortcuts.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_events/juce_events.h>
@@ -103,13 +104,18 @@ struct Rig {
     gfx::DrawList list;
     double now = 1.0;
 
-    explicit Rig(bool plugins = false, int height = 640)
+    explicit Rig(bool plugins = false, int height = 640, const char* scanner = nullptr)
         : session([&] {
               if (plugins) pretendPlugins(settings.file);
               SessionOptions o;
               o.openAudioDevice = false;
               o.startServer = false;
               o.settingsDir = settings.file;
+              if (scanner != nullptr) {          // a script that plays the program which looks at plug-ins
+                  o.scannerProgram = settings.at("scanner.sh");
+                  REQUIRE(o.scannerProgram.replaceWithText(scanner, false, false, "\n"));
+                  REQUIRE(o.scannerProgram.setExecutePermission(true));
+              }
               return createSession(o);
           }()),
           context(std::make_unique<UiContext>(*session, resources())), ui(*context), root(ui), overlay(std::make_unique<OverlayLayer>(ui, root)), input(ui, root), frames(ui, root) {

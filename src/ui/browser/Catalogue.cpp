@@ -386,6 +386,9 @@ Catalogue::Failure Catalogue::failureOf(const Entry& e) const {
         std::string reason = e.id.substr(at + 1);
         return {e.id.substr(0, at), ui_.chinese ? r.zh : "It " + reason + "."};
     }
+    // Not about one plug-in: the program that looks at them does not run.
+    if (e.id.rfind("The plug-in scanner", 0) == 0)
+        return {ui_.tr("Scanner did not start", "扫描程序没能启动"), ui_.tr("Bitlody could not start the program that looks at plug-ins. A security program may have blocked it.", "Bitlody 没能启动检查插件的程序，可能被安全软件拦截了。")};
     return {e.id, e.id};
 }
 

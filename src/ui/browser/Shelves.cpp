@@ -196,7 +196,7 @@ std::string Shelves::hintOf(const TreeItem& item, bool opensOnClick) {
             return name + (facts != nullptr ? " " + factsText(*facts, true) : std::string()) + listen + toTimeline;
         }
         case Entry::Kind::media: return name + " " + item.row.detail + listen + toTimeline;
-        case Entry::Kind::clip: return name + listen + ui_.tr(" · Double-click shows it in the arrangement", " · 双击在编排里定位");
+        case Entry::Kind::clip: return name + listen + ui_.tr(" · Double-click shows it in the arrangement", " · 双击在编曲区定位");
         case Entry::Kind::folder: {
             const auto* folder = samples.set().find(e.id);
             if (folder == nullptr) return name;

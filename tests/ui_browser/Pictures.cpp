@@ -49,7 +49,8 @@ TEST_CASE("pictures of plug-ins and presets", "[.][pictures]") {
 }
 
 TEST_CASE("pictures of a scan", "[.][pictures]") {
-    Rig r;
+    // Answers the first question, whether it works at all, and is slow and unlucky with everything after that.
+    Rig r(false, 640, "#!/bin/sh\nif [ \"$2\" = none ]; then echo '{\"format\":\"none\",\"file\":\"none\",\"plugins\":[]}' > \"$5\"; exit 0; fi\nsleep 0.1\nexit 1\n");
     r.ui.chinese = true;
     TempFolder folder;
     for (int i = 0; i < 40; ++i) REQUIRE(folder.at("Imaginary Synth " + std::to_string(i) + ".vst3").replaceWithText("not a plug-in"));

@@ -100,6 +100,7 @@ private:
     MidiFacts midiFacts_;
     AiFacts aiFacts_;
     std::optional<SaveState::State> savedState_;
+    bool savedStale_ = false;               // looked at in the next frame: while a change is announced it does not count yet
     std::uint32_t midiCount_ = 0;
     int polls_ = 0, recentDropouts_ = 0;
     double lastDropout_ = 0.0;
@@ -124,7 +125,7 @@ StatusBar::StatusBar(UiContext& context) : View(context), audio_(context, "statu
     const auto stale = [this] { factsStale_ = true; requestFrame(); };
     connections_.push_back(ui.doc().changed.connect([stale](const DocumentChange&) { stale(); }));
     connections_.push_back(ui.editor().changed.connect(stale));
-    connections_.push_back(saving_.changed.connect([this] { showSaved(); }));
+    connections_.push_back(saving_.changed.connect([this] { savedStale_ = true; requestFrame(); }));
     connections_.push_back(ui.engine().midi().devicesChanged.connect([this] { lookAround(); }));
     connections_.push_back(ui.session.activity().changed.connect([this](const Activity&) {
         const auto& items = ui.session.activity().items();
@@ -317,6 +318,7 @@ void StatusBar::arrange() {
 void StatusBar::tick(double dt) {
     if (chinese_ != ui.chinese) refreshAll();
     if (factsStale_) readFacts();
+    if (std::exchange(savedStale_, false)) showSaved();
     if (turn_.step(dt)) requestFrame();
 }
 

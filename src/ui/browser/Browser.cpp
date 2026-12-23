@@ -469,8 +469,9 @@ void Browser::updateFooter() {
             if (status.total > 0) work->done = static_cast<float>(status.done) / static_cast<float>(status.total);
         } else {
             text = counted(ui, shelves_.catalogue.allPlugins().size(), "plug-in", "plug-ins", "个插件");
-            warns = !status.failed.empty();
-            if (warns) text += " · " + std::to_string(status.failed.size()) + ui.tr(" failed", " 个失败");
+            // One that never worked is no reason to worry every day. When none works, something is wrong.
+            warns = !status.failed.empty() && shelves_.catalogue.allPlugins().empty();
+            if (!status.failed.empty()) text += " · " + std::to_string(status.failed.size()) + ui.tr(" failed", " 个失败");
         }
     } else if (tab_ == songTab) {
         text = shelves_.song.summary();

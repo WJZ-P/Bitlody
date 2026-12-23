@@ -132,6 +132,8 @@ TEST_CASE("the selection replaces the song, and the most precise one counts") {
     const auto one = r.clip(lead, "1", "4 bars"), two = r.clip(bass, "5", "2 bars");
     auto& e = r.ui.editor();
     e.track = lead;
+    e.clips.clear();                                // new clips are selected
+    e.clip = {};
     CHECK(r.selection().empty());                   // some track always is selected
     e.tracks = {lead, bass};
     CHECK(r.selection() == "2 tracks selected");

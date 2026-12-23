@@ -50,17 +50,9 @@ void Footer::resized() {
     requestFrame();
 }
 
-void Footer::mouseUp(const juce::MouseEvent& e) {
-    View::mouseUp(e);
-    if (onClick && mouseX(e) < textRight() && !e.mouseWasDraggedSinceMouseDown()) {
-        const auto act = onClick;
-        act();
-    }
-}
-
 void Footer::draw(Canvas& c) {
     const Theme& t = theme();
-    c.textIn(gfx::fonts::small, {14.0f, 0.0f, textRight() - 18.0f, static_cast<float>(kHeight) - 4.0f}, text_, warns_ ? t.warn : t.textFaint.mix(t.textDim, isHovered() && onClick ? 1.0f : 0.0f));
+    c.textIn(gfx::fonts::small, {14.0f, 0.0f, textRight() - 18.0f, static_cast<float>(kHeight) - 4.0f}, text_, warns_ ? t.warn : t.textFaint);
 }
 
 }  // namespace bitlody::ui::browser

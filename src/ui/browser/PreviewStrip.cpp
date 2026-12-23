@@ -33,6 +33,7 @@ PreviewStrip::PreviewStrip(UiContext& context, Audition& audition)
     };
     play_.id = "browser.play";
     play_.iconSize = 11.0f;
+    play_.setEnabled(false);            // nothing is selected yet
     play_.onClick = [this] { if (onPlay) onPlay(); };
     tempo_.id = "browser.in_tempo";
     tempo_.toggles = true;

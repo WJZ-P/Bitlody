@@ -28,11 +28,9 @@ public:
     void setText(std::string text, bool warns = false);
     struct Work { std::optional<float> done; };         // nothing: nobody knows how much there is to do
     void setWork(std::optional<Work> work);
-    std::function<void()> onClick;                      // on the text
 
     void draw(Canvas& c) override;
     void resized() override;
-    void mouseUp(const juce::MouseEvent& e) override;
 
 private:
     float textRight() const noexcept { return area().w - 12.0f - 24.0f * static_cast<float>(buttons_.size()); }
