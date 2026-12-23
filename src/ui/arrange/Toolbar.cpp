@@ -144,7 +144,7 @@ Toolbar::Range Toolbar::zoomRange() const {
     return {std::min(closest * 0.5, stage_.axis.width() / song * beat), closest};
 }
 
-float Toolbar::titleWidth() const { return compact_ ? 26.0f : 32.0f + ui.gfx.text.measure(gfx::fonts::title, ui.tr("Arrangement", "编排")); }
+float Toolbar::titleWidth() const { return compact_ ? 26.0f : 32.0f + ui.gfx.text.measure(gfx::fonts::title, ui.tr("Arrangement", "编曲")); }
 
 void Toolbar::resized() {
     const float w = area().w, h = area().h;
@@ -234,7 +234,7 @@ void Toolbar::tick(double) {
 void Toolbar::draw(Canvas& c) {
     const Theme& t = theme();
     c.icon("stack", 10.0f, area().cy() - 8.0f, 16.0f, t.accent);
-    if (!compact_) c.textIn(gfx::fonts::title, {33.0f, 0.0f, titleWidth(), area().h}, ui.tr("Arrangement", "编排"), t.text);
+    if (!compact_) c.textIn(gfx::fonts::title, {33.0f, 0.0f, titleWidth(), area().h}, ui.tr("Arrangement", "编曲"), t.text);
 }
 
 }  // namespace bitlody::ui::arrange

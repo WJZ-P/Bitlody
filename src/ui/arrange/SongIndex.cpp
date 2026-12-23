@@ -72,6 +72,7 @@ SongIndex::Place SongIndex::find(ClipId id) const {
 }
 
 const Track* SongIndex::track(TrackId id) const {
+    if (!id) return nullptr;
     if (id == song_->master->id) return &*song_->master;
     const auto it = tracks_.find(id);
     return it != tracks_.end() ? &*song_->tracks[static_cast<std::size_t>(it->second)] : nullptr;

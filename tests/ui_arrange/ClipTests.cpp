@@ -252,7 +252,7 @@ TEST_CASE("handles of sounds: fades and gain, with a double click back to nothin
     float fadeY = 0.0f;
     for (float y = row.y + 4.0f; y < row.y + 40.0f && r.clip(a).audio.fadeIn == 0; y += 4.0f) {
         fadeY = y;
-        r.drag(r.x(kBar) + 1.0f, y, r.x(2 * kBar), y);
+        r.drag(r.x(kBar) + 7.0f, y, r.x(2 * kBar) + 7.0f, y);
         if (r.clip(a).start != kBar) REQUIRE(r.doc().undo());      // that was the edge
     }
     CHECK(r.clip(a).audio.fadeIn == kBar);
@@ -281,6 +281,43 @@ TEST_CASE("Ctrl and Alt slip the content inside of a clip") {
     CHECK(r.clip(a).start == kBar);
     CHECK(r.clip(a).length == kBar);
     CHECK(r.clip(a).offset == kTicksPerBeat);
+}
+
+TEST_CASE("arrow keys move clips over others without cutting them on the way") {
+    Rig r;
+    const ClipId a = r.notes(r.lead, 0, kTicksPerBeat), b = r.notes(r.lead, 2 * kTicksPerBeat, kTicksPerBeat);
+    r.click(r.x(kTicksPerBeat / 2), r.y(r.lead, 0.7f));
+    const auto steps = r.steps();
+    for (int i = 0; i < 4; ++i) {
+        REQUIRE(r.shortcut("edit.nudge_right"));
+        if (i == 1) CHECK_FALSE(r.has(b));              // it lies on the other one
+    }
+    CHECK(r.clip(a).start == 4 * kTicksPerBeat);
+    CHECK(r.clip(b).start == 2 * kTicksPerBeat);
+    CHECK(r.clip(b).length == kTicksPerBeat);
+    CHECK(r.steps() == steps + 1);
+    // After a while it is another movement.
+    r.frames(120);
+    REQUIRE(r.shortcut("edit.nudge_left"));
+    CHECK(r.clip(a).start == 3 * kTicksPerBeat);
+    CHECK(r.steps() == steps + 2);
+    REQUIRE(r.doc().undo());
+    CHECK(r.clip(a).start == 4 * kTicksPerBeat);
+    REQUIRE(r.doc().undo());
+    CHECK(r.clip(a).start == 0);
+}
+
+TEST_CASE("splitting at the playhead takes the selected clips") {
+    Rig r;
+    const ClipId a = r.notes(r.lead, 0, 2 * kBar), b = r.notes(r.bass, 0, 2 * kBar);
+    r.click(r.x(kBar / 2), r.y(r.lead, 0.7f));
+    r.ui.engine().setPosition(kBar);
+    r.frames(2);
+    REQUIRE(r.shortcut("edit.split"));
+    CHECK(r.track(r.lead).clips.size() == 2);
+    CHECK(r.clip(a).length == kBar);
+    CHECK(r.clip(b).length == 2 * kBar);
+    CHECK(r.editor().clips.size() == 2);                // both halves can be moved on together
 }
 
 TEST_CASE("clips dragged below the last track get a track of their own") {

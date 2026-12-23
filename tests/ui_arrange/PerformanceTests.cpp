@@ -99,12 +99,18 @@ TEST_CASE("a frame with a large song stays below 1.5 ms", "[performance]") {
 
     // A clip on its way: every movement of the mouse is an edit of the song.
     for (int i = 0; i < 6; ++i) (void) r.shortcut("view.zoom_in_vertical");
-    r.frames(60);
+    r.input.wheel(900, 500, 0.0f, 500.0f);      // back to the first track
+    r.frames(120);
     TrackId first;
     for (const auto& t : r.song().tracks)
         if (t->type == TrackType::instrument && !first) first = t->id;
     const float y = r.y(first, 0.7f), x = r.x(2 * kBar);
+    const auto stepBefore = r.steps();
+    const Tick placeBefore = r.song().findTrack(first)->clips.front()->start;
     r.input.press(x, y);
     report("dragging a clip", measure(r, [&](int i) { r.input.drag(x + 4.0f + static_cast<float>(i % 50) * 5.0f, y); }));
+    CHECK(r.song().findTrack(first)->clips.front()->start != placeBefore);     // it really was on its way
     r.input.key(juce::KeyPress(juce::KeyPress::escapeKey));
+    CHECK(r.song().findTrack(first)->clips.front()->start == placeBefore);
+    CHECK(r.steps() == stepBefore);
 }

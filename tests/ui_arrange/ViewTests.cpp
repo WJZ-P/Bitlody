@@ -234,10 +234,10 @@ TEST_CASE("nothing is drawn again while nothing moves") {
     CHECK(isStill());
     r.input.move(60, r.name(r.bass));                   // over a header
     CHECK(isStill());
-    r.engine().play();
+    r.ui.engine().playFrom(0);
     r.frames(3);
     CHECK(r.ui.frameRequested);
-    r.engine().stop();
+    r.ui.engine().stop();
     CHECK(isStill());
 }
 

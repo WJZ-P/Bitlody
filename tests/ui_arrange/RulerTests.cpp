@@ -34,6 +34,8 @@ TEST_CASE("the loop is drawn, moved, resized and switched in its lane, and is no
     CHECK(r.song().loop.end == 9 * kBar);
     r.click(r.x(5 * kBar), loop(r));
     CHECK_FALSE(r.song().loop.enabled);
+    r.click(r.x(5 * kBar), loop(r));
+    CHECK(r.song().loop.enabled);
     CHECK(r.steps() == steps);
 }
 
@@ -74,12 +76,13 @@ TEST_CASE("another song while a marker is being dragged") {
     r.doubleClick(r.x(4 * kBar) + 1.0f, markers(r));
     r.input.key(juce::KeyPress(juce::KeyPress::returnKey));
     r.frames(5);
-    r.input.press(r.x(4 * kBar) + 5.0f, markers(r));
-    r.input.drag(r.x(5 * kBar) + 5.0f, markers(r));
+    const float x = r.x(5 * kBar), y = markers(r);
+    r.input.press(r.x(4 * kBar) + 5.0f, y);
+    r.input.drag(x, y);
     r.doc().load(Project());
     r.frames(2);
-    r.input.drag(r.x(6 * kBar) + 5.0f, markers(r));
-    r.input.release(r.x(6 * kBar) + 5.0f, markers(r));
+    r.input.drag(x + 40.0f, y);
+    r.input.release(x + 40.0f, y);
     CHECK(r.song().markers.empty());
     CHECK_FALSE(r.doc().inGroup());
 }

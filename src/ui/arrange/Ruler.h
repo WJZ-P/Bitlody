@@ -68,6 +68,7 @@ private:
     EdgeScroll edge_;
     juce::ModifierKeys mods_;
     LoopRange before_;                                  // of the loop, for Esc
+    bool onLoop_ = false;                               // the button went down on it
     std::unique_ptr<SongDrag> song_;                    // while markers are changed
     Marker old_;                                        // the marker as it was
     MarkerId marker_;                                   // selected

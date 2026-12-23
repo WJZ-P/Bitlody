@@ -183,6 +183,7 @@ void Ruler::mouseDown(const juce::MouseEvent& e) {
     const bool twice = e.getNumberOfClicks() == 2, main = e.mods.isCommandDown(), alt = e.mods.isAltDown();
     drag_.begin(e);
     grabbed_ = stage_.axis.tickAt(x);
+    onLoop_ = false;
     mods_ = e.mods;
     lastX_ = x;
     lastY_ = zoomY_ = y;
@@ -214,7 +215,9 @@ void Ruler::mouseDown(const juce::MouseEvent& e) {
             drag_.cancel();
             return;
         }
-        mode_ = h.part == Part::start ? Mode::loopStart : h.part == Part::end ? Mode::loopEnd : h.part == Part::body ? Mode::moveLoop : Mode::newLoop;
+        // A loop that is switched off is in nobody's way: a click switches it on, a drag draws a new one over it.
+        onLoop_ = h.part != Part::nothing;
+        mode_ = !onLoop_ || !before_.enabled ? Mode::newLoop : h.part == Part::start ? Mode::loopStart : h.part == Part::end ? Mode::loopEnd : Mode::moveLoop;
     } else if (h.marker) {
         const auto& markers = stage_.index.song().markers;
         old_ = *std::find_if(markers.begin(), markers.end(), [&](const Marker& m) { return m.id == h.marker; });
@@ -345,7 +348,7 @@ void Ruler::mouseUp(const juce::MouseEvent& e) {
         return;
     }
     song_.reset();
-    if (mode == Mode::moveLoop) {
+    if (onLoop_ && (mode == Mode::moveLoop || mode == Mode::newLoop)) {
         LoopRange loop = before_;
         loop.enabled = !loop.enabled;
         setLoop(loop);

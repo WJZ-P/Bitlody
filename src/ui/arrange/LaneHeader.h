@@ -31,6 +31,7 @@ private:
     Button param_;
     IconButton hide_, add_;
     Spring hover_{0.0f, 0.09f};
+    int color_ = -1;
     RectF valueArea_, detailArea_;
     std::string name_, detail_, value_;
     double shownAt_ = -1.0;                         // what `value_` belongs to

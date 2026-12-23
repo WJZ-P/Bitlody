@@ -85,11 +85,33 @@ TEST_CASE("a frame selects points; keys move, copy and delete them") {
     r.ui.engine().setPosition(10 * kBar);
     r.frames(3);
     REQUIRE(r.shortcut("edit.paste"));
-    CHECK(points().size() == 7);
+    REQUIRE(points().size() == 8);                      // one more keeps the old curve up to there
     CHECK(points()[4].pos == 10 * kBar);
-    CHECK(points()[6].pos == 12 * kBar);
+    CHECK(points()[7].pos == 12 * kBar);
     REQUIRE(r.shortcut("edit.delete"));                 // the pasted ones are selected now
     CHECK(points().size() == 4);
+}
+
+TEST_CASE("Alt copies points instead of moving them") {
+    Rig r;
+    const LaneId lane = r.volumeLane(r.lead, {{kBar, -6.0}, {2 * kBar, -12.0}, {6 * kBar, 0.0}});
+    const auto points = [&]() -> const std::vector<AutomationPoint>& { return r.song().findLane(lane)->points; };
+    r.drag(r.x(kBar / 2), r.height(lane, 0.95), r.x(3 * kBar), r.height(lane, 0.05));       // the first two
+    const float y = r.height(lane, normalOf(-6.0));
+    const auto steps = r.steps();
+    r.drag(r.x(kBar), y, r.x(4 * kBar), y, kAlt);
+    REQUIRE(points().size() == 5);
+    CHECK(r.steps() == steps + 1);
+    CHECK(points()[0].pos == kBar);
+    CHECK(points()[1].pos == 2 * kBar);
+    CHECK(points()[2].pos == 4 * kBar);
+    CHECK(points()[3].pos == 5 * kBar);
+    CHECK(points()[2].value == Approx(-6.0).margin(0.2));
+    CHECK(points()[3].value == Approx(-12.0).margin(0.2));
+    // The copies are the selected ones.
+    REQUIRE(r.shortcut("edit.delete"));
+    REQUIRE(points().size() == 3);
+    CHECK(points()[2].pos == 6 * kBar);
 }
 
 TEST_CASE("the pencil draws steps on the grid, or a line by hand with Shift") {

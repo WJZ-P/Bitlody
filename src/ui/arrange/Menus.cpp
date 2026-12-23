@@ -114,7 +114,8 @@ void ArrangementView::showHeaderMenu(TrackId track, LaneId lane, View& owner, fl
 // --------------------------------------------------------------------------------------- automation
 void ArrangementView::chooseParam(TrackId track, LaneId lane, View& owner, RectF anchor) {
     const juce::Component::SafePointer<ArrangementView> self(this);
-    showParamPicker(ui, owner, anchor, track, lastMoved_, [self, track, lane](const ParamRef& target) {
+    const AutomationLane* shown = lane ? ui.project().findLane(lane) : nullptr;
+    showParamPicker(ui, owner, anchor, track, lastMoved_, shown != nullptr ? std::optional(shown->target) : std::nullopt, [self, track, lane](const ParamRef& target) {
         if (self == nullptr) return;
         UiContext& u = self->ui;
         const Track* t = u.project().findTrack(track);

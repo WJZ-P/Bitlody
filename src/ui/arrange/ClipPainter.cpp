@@ -317,14 +317,14 @@ void ClipPainter::draw(Canvas& c, const TimeAxis& axis, const Project& song, con
     body.fillBottom = look.ghost ? Color(0, 0, 0, 0) : col.clipBottom;
     body.radius = radius;
     c.box(r, body);
-    const bool small = r.w < 7.0f;                                      // from far away only the colours count
+    const bool tiny = r.w < 7.0f;                                      // from far away only the colours count
     gfx::BoxStyle strip;
     strip.fill = look.ghost ? t.ai.withAlpha(0.85f) : col.clipHeader;
     strip.radius = radius;
     strip.corners = gfx::topCorners;
     c.box({r.x, r.y, r.w, std::min(shape.title, r.h)}, strip);
 
-    if (!small) {
+    if (!tiny) {
         const Color ink = look.ghost ? t.ai.lighter(t.dark ? 0.4f : 0.0f) : col.note;
         const RectF content = shape.content();
         if (clip.type == ClipType::midi) {

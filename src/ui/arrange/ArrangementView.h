@@ -66,6 +66,7 @@ private:
     std::function<void()> editActionFor(const std::string& what);           // "copy", for clips or automation points
     std::function<void()> viewActionFor(const std::string& id);
     std::function<void()> trackActionFor(const std::string& id);
+    std::function<void()> selectedTracksActionFor(const std::string& id, const Track& current);
     bool hasPoints() const noexcept { return stage_.pointsOf && !stage_.points.empty(); }
     void copyPoints(bool cut);
     void pastePoints();

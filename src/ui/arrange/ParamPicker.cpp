@@ -29,7 +29,7 @@ struct Choice {
 
 class Picker final : public View {
 public:
-    Picker(UiContext& context, TrackId track, const std::optional<std::pair<TrackId, ParamRef>>& lastMoved, std::function<void(const ParamRef&)> choose)
+    Picker(UiContext& context, TrackId track, const std::optional<std::pair<TrackId, ParamRef>>& lastMoved, const std::optional<ParamRef>& current, std::function<void(const ParamRef&)> choose)
         : View(context), search_(context, {"Search parameters", "搜索参数"}), list_(context), choose_(std::move(choose)) {
         id = "param_picker";
         collect(track);
@@ -56,6 +56,8 @@ public:
         addAndMakeVisible(list_);
         filter({});
         setSize(kWidth, kHeight);
+        for (std::size_t i = 0; current && i < rows_.size(); ++i)
+            if (rows_[i].choice >= 0 && all_[static_cast<std::size_t>(rows_[i].choice)].target == *current) list_.setCurrent(static_cast<int>(i));
     }
 
     void resized() override {
@@ -169,8 +171,8 @@ private:
 
 }  // namespace
 
-void showParamPicker(UiContext& ui, View& owner, RectF anchor, TrackId track, const std::optional<std::pair<TrackId, ParamRef>>& lastMoved, std::function<void(const ParamRef&)> choose) {
-    if (ui.overlay != nullptr) ui.overlay->showPopup(std::make_unique<Picker>(ui, track, lastMoved, std::move(choose)), owner, anchor);
+void showParamPicker(UiContext& ui, View& owner, RectF anchor, TrackId track, const std::optional<std::pair<TrackId, ParamRef>>& lastMoved, const std::optional<ParamRef>& current, std::function<void(const ParamRef&)> choose) {
+    if (ui.overlay != nullptr) ui.overlay->showPopup(std::make_unique<Picker>(ui, track, lastMoved, current, std::move(choose)), owner, anchor);
 }
 
 }  // namespace bitlody::ui::arrange

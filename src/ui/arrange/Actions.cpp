@@ -321,6 +321,28 @@ std::function<void()> ArrangementView::trackActionFor(const std::string& id) {
         const ClipId clip = stage_.index.find(e.clip) && (e.clips.empty() || stage_.index.isSelected(e.clip)) ? e.clip : ClipId();
         if (clip) return [this, clip] { openClip(clip, true); };
     }
+    return selectedTracksActionFor(id, *current);
+}
+
+// Without a target the commands take the track that was clicked last; here all selected ones are meant.
+std::function<void()> ArrangementView::selectedTracksActionFor(const std::string& id, const Track& current) {
+    const auto run = [&](const char* command, Json params, auto takes) -> std::function<void()> {
+        std::vector<TrackId> tracks;
+        for (const TrackId k : ui.editor().selectedTracks())
+            if (const Track* t = ui.project().findTrack(k); t != nullptr && t->type != TrackType::master && takes(*t)) tracks.push_back(k);
+        if (tracks.size() < 2) return {};
+        params["track"] = idsOf(tracks);
+        return [this, command = std::string(command), params] { ui.run(command, params); };
+    };
+    const auto all = [](const Track&) { return true; };
+    if (id == "track.mute") return run("track_mute", {{"on", !current.mute}}, all);
+    if (id == "track.solo") return run("track_solo", {{"on", !current.solo}}, all);
+    if (id == "track.arm") return run("track_arm", {{"on", !current.armed}}, [](const Track& t) { return t.type == TrackType::instrument || t.type == TrackType::audio; });
+    if (id == "track.remove") return run("track_remove", Json::object(), all);
+    if (id == "track.group") return run("track_group", Json::object(), [](const Track& t) { return t.type != TrackType::fxReturn; });
+    if (id == "track.ungroup") return run("track_ungroup", Json::object(), [](const Track& t) { return t.type == TrackType::group; });
+    if (id == "track.move_up") return run("track_move", {{"by", -1}}, all);
+    if (id == "track.move_down") return run("track_move", {{"by", 1}}, all);
     return {};
 }
 

@@ -48,7 +48,7 @@ struct Rig {
 
     explicit Rig(int width = 1160, int height = 466) {
         ui.chinese = false;
-        Project p;
+        Project p = session->document().project();       // the empty song of the session, with its master
         const auto track = [&](TrackType type, const char* name) {
             edit::NewTrack t;
             t.type = type;
@@ -90,7 +90,7 @@ struct Rig {
         return *c;
     }
     bool has(ClipId id) { return song().findClip(id) != nullptr; }
-    std::size_t steps() { return doc().history().size(); }
+    std::size_t steps() { return doc().historyPosition(); }
 
     ClipId notes(TrackId on, Tick start, Tick length) {
         ClipId made;
@@ -198,6 +198,7 @@ struct Rig {
         frames(20);
     }
     bool shortcut(const char* id) {
+        if (ui.focused == nullptr) panel->takeFocus();
         const bool done = runShortcut(ui, id);
         frames(20);
         return done;

@@ -229,6 +229,36 @@ TEST_CASE("an instrument dropped between two tracks makes a new one, on a header
     CHECK(r.song().tracks[1]->devices.size() == 1);
 }
 
+TEST_CASE("a new track goes where the line says, also into a group") {
+    Rig r;
+    r.click(70, r.name(r.lead));
+    r.click(70, r.name(r.bass), kMod);
+    CHECK(r.editor().selectedTracks().size() == 2);
+    REQUIRE(r.shortcut("track.mute"));
+    CHECK(r.track(r.lead).mute);
+    CHECK(r.track(r.bass).mute);
+    REQUIRE(r.shortcut("track.group"));                 // keys mean all selected tracks
+    r.frames(40);
+    CHECK(r.track(r.bass).parent == r.track(r.lead).parent);
+    const TrackId group = r.track(r.lead).parent;
+    REQUIRE(group);
+    auto* target = dynamic_cast<DropTarget*>(&r.view("arrange.headers"));
+    REQUIRE(target != nullptr);
+    const DragItem item = deviceDrag(r.ui, *findDeviceSpec("chip"));
+    const float top = r.placeOf("arrange.headers").y;
+    // Between two members it becomes a member, on the group itself it goes behind it.
+    target->drop(item, 40, r.y(r.bass, 0.05f) - top);
+    r.frames(40);
+    REQUIRE(r.song().tracks.size() == 5);
+    CHECK(r.song().tracks[2]->parent == group);
+    CHECK(r.song().tracks[3]->id == r.bass);
+    target->drop(item, 40, r.y(group, 0.5f) - top);
+    r.frames(40);
+    REQUIRE(r.song().tracks.size() == 6);
+    CHECK_FALSE(r.song().tracks[4]->parent);
+    CHECK(r.song().tracks[5]->id == r.voice);
+}
+
 TEST_CASE("a double click below the headers adds a track") {
     Rig r;
     const RectF last = r.placeOf("arrange." + r.voice.str());

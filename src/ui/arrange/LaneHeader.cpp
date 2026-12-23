@@ -104,7 +104,7 @@ void LaneHeader::tick(double dt) {
         value_.clear();
     }
     on_.setOn(l->enabled);
-    on_.setTint(Tint::track(t->color));
+    if (std::exchange(color_, t->color) != t->color) on_.setTint(Tint::track(t->color));      // asks for a frame every time
     updateValue(*t, *l, info);
     hover_.set(isHoveredWithin() ? 1.0f : 0.0f);
     if (ui.reducedMotion) hover_.snap(hover_.target());
