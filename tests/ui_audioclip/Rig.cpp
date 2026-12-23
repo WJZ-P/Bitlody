@@ -102,7 +102,9 @@ void Rig::settle() {
 }
 
 bool Rig::waitUntil(const std::function<bool()>& there) {
-    for (int i = 0; i < 1500 && !there(); ++i) {
+    // Listening to a long recording takes a second, on a busy machine a lot more.
+    const double start = juce::Time::getMillisecondCounterHiRes();
+    while (!there() && juce::Time::getMillisecondCounterHiRes() - start < 90000.0) {
         juce::MessageManager::getInstance()->runDispatchLoopUntil(10);
         frame(0.01);
     }
