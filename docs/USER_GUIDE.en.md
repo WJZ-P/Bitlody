@@ -1,6 +1,6 @@
 # Bitlody user guide
 
-[简体中文](USER_GUIDE.md) · English
+[简体中文](USER_GUIDE.md) · [繁體中文](USER_GUIDE.zh-TW.md) · English
 
 Shortcuts are written for Windows; on a Mac, read `Ctrl` as `⌘` and `Alt` as `⌥`. Rest the pointer on anything and the line below the menu, at the top left, tells you what you can do with it.
 

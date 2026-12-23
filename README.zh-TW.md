@@ -12,7 +12,7 @@
 [![nightly](https://img.shields.io/badge/nightly-Windows%20%7C%20macOS-ffb36b?labelColor=333f48)](https://github.com/WJZ-P/Bitlody/releases/tag/nightly)
 ![C++20](https://img.shields.io/badge/C%2B%2B20-JUCE%209-9da5eb?labelColor=333f48)
 
-[**網頁**](https://wjz-p.github.io/Bitlody/zh-tw/) · [**下載**](#下載) · [使用手冊（簡體）](docs/USER_GUIDE.md)
+[**網頁**](https://wjz-p.github.io/Bitlody/zh-tw/) · [**下載**](#下載) · [使用手冊](docs/USER_GUIDE.zh-TW.md)
 
 [简体中文](README.md) · 繁體中文 · [English](README.en.md) · [日本語](README.ja.md)
 
