@@ -34,7 +34,7 @@ The packages are not signed yet, so the system stops the first start:
 - **Windows**: in “Windows protected your PC”, choose “More info”, then “Run anyway”.
 - **macOS**: try to open it once, then choose “Open Anyway” in System Settings → Privacy & Security.
 
-The app speaks English and Simplified Chinese, and follows your system the first time it starts.
+The app speaks English, Simplified Chinese and Traditional Chinese, and follows your system the first time it starts.
 
 ## What it does
 

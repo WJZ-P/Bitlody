@@ -24,7 +24,7 @@ REPO = "https://github.com/WJZ-P/Bitlody"
 # language: folder, name in the menu, language of the screenshots, README
 LANGUAGES = {
     "zh-CN": ("", "简体中文", "zh", "README.md"),
-    "zh-TW": ("zh-tw/", "繁體中文", "zh", "README.zh-TW.md"),
+    "zh-TW": ("zh-tw/", "繁體中文", "hant", "README.zh-TW.md"),
     "en": ("en/", "English", "en", "README.en.md"),
     "ja": ("ja/", "日本語", "en", "README.ja.md"),
 }
