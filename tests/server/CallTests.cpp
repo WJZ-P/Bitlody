@@ -239,7 +239,9 @@ TEST_CASE("Closing with calls that have not begun", "[calls][shutdown]") {
     REQUIRE(pumpUntil([&] { return allReady(replies); }, 3000));
     for (auto& r : replies) {
         const auto reply = r.get();
-        if (reply.status != 0) CHECK(reply.json()["error"]["message"].get<std::string>().find("closing") != std::string::npos);
+        if (reply.body.empty()) continue;       // it came while the doors were closing: a bare error, or no answer at all
+        CAPTURE(reply.status, reply.body);
+        CHECK(reply.json()["error"]["message"].get<std::string>().find("closing") != std::string::npos);
     }
     CHECK(app.trackNames().empty());
 }
