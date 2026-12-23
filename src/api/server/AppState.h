@@ -42,7 +42,7 @@ struct RunningCall {
     double finishedAt = 0.0;
 };
 
-class AppState {
+class AppState : public std::enable_shared_from_this<AppState> {
 public:
     static AppState* of(Session& session);  // null when registerAppCommands() was not called
 

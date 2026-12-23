@@ -3,6 +3,8 @@
 #include "api/server/Commands.h"
 #include "api/server/Text.h"
 
+#include <juce_events/juce_events.h>
+
 #include <algorithm>
 #include <utility>
 
@@ -138,7 +140,20 @@ void unpackTexts(const Command& command, Json& params) {
 
 namespace bitlody {
 
-void runForAi(Session& session, const Actor& actor, const std::string& wanted, Json params, CommandDone done) {
+namespace {
+
+constexpr int kLookAgain = 20, kLongestDrag = 30'000;       // milliseconds
+
+// Everything between the beginning and the end of a drag belongs to one step of the user. What an AI changed in the
+// meantime would become part of it, and be lost when the user takes the drag back.
+bool waitsForHand(const Command& command) {
+    if (command.kind == CommandKind::edit || command.kind == CommandKind::file) return true;
+    for (const char* name : {"history", "edit_undo", "edit_redo", "proposal_accept"})
+        if (command.name == name) return true;
+    return false;
+}
+
+void runWhenFree(Session& session, const Actor& actor, const std::string& wanted, Json params, CommandDone done, int waited) {
     using namespace server;
     std::string name = wanted;
     const Command* command = session.commands().find(name);
@@ -162,6 +177,22 @@ void runForAi(Session& session, const Actor& actor, const std::string& wanted, J
     state->attach(session);
     AiState& ai = state->ai(actor.name);
     const Document& song = session.document();
+    if (command && song.inGroup() && ai.proposal.empty() && waitsForHand(*command)) {
+        if (waited >= kLongestDrag) {
+            done(makeError("busy", "The user is in the middle of a change. Nothing was changed.", "Try again in a moment."));
+            return;
+        }
+        juce::Timer::callAfterDelay(kLookAgain, [&session, alive = state->weak_from_this(), control = bitlody::detail::currentCallSlot, actor, name, params = std::move(params), done = std::move(done), waited] {
+            if (alive.expired()) return;                    // closed; whoever asked has been told
+            if (control && control->cancelled) {
+                done(makeError("cancelled", "Stopped on request. Nothing was changed."));
+                return;
+            }
+            const CurrentCallScope scope(control);
+            runWhenFree(session, actor, name, params, done, waited + kLookAgain);
+        });
+        return;
+    }
     const auto newestEntry = [&song] { return song.history().empty() ? 0 : song.history().back().id; };
     if (ai.known)
         if (const auto changes = changesByOthers(song, actor, ai.seenEntry); !changes.empty()) ai.notices.push_back({"The song has changed since your last call. " + changes + ".", false});
@@ -226,6 +257,10 @@ void runForAi(Session& session, const Actor& actor, const std::string& wanted, J
         if (const auto it = state->calls.find(id); it != state->calls.end() && !it->second.result) state->calls.erase(it);
     });
 }
+
+}  // namespace
+
+void runForAi(Session& session, const Actor& actor, const std::string& command, Json params, CommandDone done) { runWhenFree(session, actor, command, std::move(params), std::move(done), 0); }
 
 double activityProgress(Session& session, std::uint64_t activity) {
     server::AppState* state = server::AppState::of(session);

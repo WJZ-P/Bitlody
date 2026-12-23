@@ -315,3 +315,43 @@ TEST_CASE("Activity: take back what one call did", "[activity]") {
     CHECK(list->data["activities"].size() == 3);
     CHECK(app.user("activity_list", {{"client", "Nobody"}})->data["activities"].empty());
 }
+
+TEST_CASE("While the user drags something, the edits of an AI wait", "[history][hand]") {
+    App app;
+    REQUIRE(app.user("track_add", {{"name", "Bass"}}));
+    Document& song = app.song();
+    const auto drag = [&](double db) {
+        REQUIRE(song.edit({"Volume", Actor::user()}, [&](Project& p) -> Result<void> {
+            p.editTrack(p.tracks.front()->id)->volumeDb = db;
+            return {};
+        }));
+    };
+    std::vector<std::string> answers;
+    const auto ask = [&](const std::string& name, Json params) {
+        runForAi(app.session(), Actor::ai("Claude"), name, std::move(params), [&answers, name](CommandResult r) { answers.push_back(r ? name : r.error().code); });
+    };
+
+    song.beginGroup({"Volume", Actor::user()});
+    drag(-3.0);
+    ask("track_add", {{"name", "Lead"}});
+    ask("song_read", Json::object());                       // reading is always possible
+    pump(120);
+    CHECK(answers == std::vector<std::string>{"song_read"});
+    CHECK(app.trackNames() == std::vector<std::string>{"Bass"});
+
+    SECTION("the drag is taken back") {
+        song.cancelGroup();
+        CHECK(volumeOf(app, "Bass") == 0.0);
+    }
+    SECTION("the drag ends") {
+        drag(-6.0);
+        song.endGroup();
+        CHECK(volumeOf(app, "Bass") == -6.0);
+    }
+    const double volume = volumeOf(app, "Bass");
+    REQUIRE(pumpUntil([&] { return answers.size() == 2; }));
+    CHECK(answers.back() == "track_add");
+    CHECK(app.trackNames() == std::vector<std::string>{"Bass", "Lead"});
+    CHECK(volumeOf(app, "Bass") == volume);
+    CHECK(song.history().back().actor.isAi());              // a step of its own
+}
