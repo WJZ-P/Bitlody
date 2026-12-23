@@ -103,9 +103,13 @@ jobs:
           path: packages/*
           if-no-files-found: error
 
+  # A version needs the packages of all systems. The nightly takes what passed its tests: now and then there is no
+  # Mac to be had, and that is no reason to hold back the packages for Windows. The older ones stay.
   release:
     needs: build
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,7 +123,14 @@ jobs:
           merge-multiple: true
 
       - name: Checksums
-        run: cd packages && sha256sum Bitlody-* | tee SHA256SUMS.txt
+        run: |
+          cd packages
+          sha256sum Bitlody-* > new.txt
+          if [ "$GITHUB_REF" = refs/heads/main ] && gh release download nightly --pattern SHA256SUMS.txt --output old.txt; then
+            while read -r sum file; do [ -f "$file" ] || echo "$sum  $file" >> new.txt; done < old.txt
+          fi
+          sort -k 2 new.txt | tee SHA256SUMS.txt
+          rm -f new.txt old.txt
 
       - name: Release of a version
         if: startsWith(github.ref, 'refs/tags/v')
