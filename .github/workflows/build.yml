@@ -97,6 +97,15 @@ jobs:
           done
           ls -l "$GITHUB_WORKSPACE/packages"
 
+      # The tests do not start the application itself. This installs it, makes a few bars of music with it and leaves a
+      # picture of its window for the page of the release.
+      - name: Try the finished program
+        shell: bash
+        run: |
+          python3 scripts/ci/smoke.py packages/Bitlody-${{ matrix.name }}${{ runner.os == 'Windows' && '-setup.exe' || '.dmg' }} smoke
+          [ -f smoke/screen.png ] && picture=smoke/screen.png || picture=smoke/ui_screenshot.png
+          cp "$picture" packages/${{ matrix.name }}.png
+
       - uses: actions/upload-artifact@v7
         with:
           name: Bitlody-${{ matrix.name }}
@@ -151,6 +160,12 @@ jobs:
           |---|---|
           | Windows 10 / 11 (x64) | \`Bitlody-windows-x64-setup.exe\` 安装程序 installer · \`Bitlody-windows-x64.zip\` 免安装 portable |
           | macOS (Apple Silicon) | \`Bitlody-macos-arm64.dmg\` |
+
+          流水线在每个系统上安装并运行过它，这是当时的画面：
+          Every package was installed and tried on its system. This is what it looked like:
+
+          ![Windows](https://github.com/$GH_REPO/releases/download/nightly/windows-x64.png)
+          ![macOS](https://github.com/$GH_REPO/releases/download/nightly/macos-arm64.png)
 
           安装包还没有签名。Windows 提示“已保护你的电脑”时选“更多信息 → 仍要运行”；macOS 在“系统设置 → 隐私与安全性”里选“仍要打开”。
           The packages are not signed yet. Windows: "More info → Run anyway". macOS: System Settings → Privacy & Security → "Open Anyway".
