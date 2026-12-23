@@ -1,0 +1,22 @@
+{
+  "id": "milk", "order": 3, "name": "Milk", "nameZh": "牛奶", "dark": false,
+  "colors": {
+    "window": "#dad2c6", "panel": "#efe9df", "panelHeader": "#e6ded2", "inset": "#e3dbce",
+    "raised": "#faf6ef", "raisedHover": "#fffdf9", "raisedPressed": "#e4dccf", "popup": "#f8f4ec", "overlay": "#4a3f3459",
+    "line": "#b8ac9b", "lineSoft": "#d3c9ba", "highlight": "#ffffffa6", "shade": "#5a4a3a1a", "shadow": "#5a483640",
+    "text": "#352b24", "textDim": "#65584b", "textFaint": "#827464", "textOnAccent": "#fffaf3",
+    "accent": "#b0530e", "accentSoft": "#f3dabd", "play": "#33803f", "record": "#c33d37", "mute": "#956100", "solo": "#2a76a7",
+    "ai": "#7059c6", "aiSoft": "#e2daf4", "good": "#33803f", "warn": "#956100", "danger": "#c33f3c",
+    "lcd": "#352d26", "lcdText": "#ffdfba", "lcdDim": "#8c7d6d",
+    "meterLow": "#4f9f60", "meterMid": "#c08d1a", "meterHigh": "#cf5148", "meterOff": "#cfc5b6",
+    "gridBar": "#b3a795", "gridBeat": "#c9beae", "gridSub": "#d5cbbc", "laneA": "#eae3d8", "laneB": "#e2dacd",
+    "rowWhite": "#ede7dc", "rowBlack": "#e0d7c9", "rowRoot": "#f3dfc4", "rowOutside": "#d3c9ba",
+    "keyWhite": "#fcf9f3", "keyBlack": "#5a4f45", "keyText": "#857767", "keyDown": "#b0530e",
+    "playhead": "#2c7a3a", "loop": "#b0530e"
+  },
+  "tracks": [
+    "#d57f70", "#cb8e52", "#bba249", "#95ad57", "#6fb277", "#5cb49d", "#5aaec4", "#6f9fd7",
+    "#8991dd", "#a787d9", "#c27fc6", "#d27ba0", "#c98a8f", "#aa927b", "#879ca8", "#9ba8af"
+  ],
+  "shape": { "controlRadius": 4, "panelRadius": 6, "clipRadius": 4, "noteRadius": 2.5, "popupRadius": 8, "glow": 0.3 }
+}

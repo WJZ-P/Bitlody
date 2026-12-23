@@ -1,0 +1,28 @@
+{
+  "id": "night", "order": 2, "name": "Night", "nameZh": "夜色", "dark": true,
+  "colors": {
+    "window": "#111518", "panel": "#1a2025", "panelHeader": "#20272d", "inset": "#13181c",
+    "raised": "#2a333a", "raisedHover": "#343f47", "raisedPressed": "#222a30", "popup": "#232b31", "overlay": "#05080aa6",
+    "line": "#0c1012", "lineSoft": "#29323a", "highlight": "#ffffff0d", "shade": "#00000033", "shadow": "#0000008c",
+    "text": "#c6d1d8", "textDim": "#93a2ad", "textFaint": "#6f7f8a", "textOnAccent": "#12171a",
+    "accent": "#e0a06a", "accentSoft": "#3b342e", "play": "#86c792", "record": "#de736f", "mute": "#d3ab60", "solo": "#79b2d6",
+    "ai": "#a596dc", "aiSoft": "#322f48", "good": "#84c290", "warn": "#d3ab60", "danger": "#dc7574",
+    "lcd": "#0f1417", "lcdText": "#f0c9a0", "lcdDim": "#5c6b75",
+    "meterLow": "#77b888", "meterMid": "#cbb566", "meterHigh": "#d77a6d", "meterOff": "#171d21",
+    "gridBar": "#0b0e11", "gridBeat": "#12171b", "gridSub": "#161c20", "laneA": "#1b2126", "laneB": "#181e22",
+    "rowWhite": "#1d242a", "rowBlack": "#171d21", "rowRoot": "#253038", "rowOutside": "#12171a",
+    "keyWhite": "#b9c3c9", "keyBlack": "#232b31", "keyText": "#56636c", "keyDown": "#e0a06a",
+    "playhead": "#b9d99a", "loop": "#e0a06a"
+  },
+  "tracks": [
+    { "base": "#c68477", "clipTitle": "#0d1113" }, { "base": "#c7986c", "clipTitle": "#0d1113" },
+    { "base": "#c2af6f", "clipTitle": "#0d1113" }, { "base": "#a1b474", "clipTitle": "#0d1113" },
+    { "base": "#80b285", "clipTitle": "#0d1113" }, { "base": "#6eae9c", "clipTitle": "#0d1113" },
+    { "base": "#6ca8b9", "clipTitle": "#0d1113" }, { "base": "#7599c4", "clipTitle": "#0d1113" },
+    { "base": "#868dc7", "clipTitle": "#0d1113" }, { "base": "#9c85c4", "clipTitle": "#0d1113" },
+    { "base": "#b683b8", "clipTitle": "#0d1113" }, { "base": "#c4829d", "clipTitle": "#0d1113" },
+    { "base": "#b87982", "clipTitle": "#0d1113" }, { "base": "#9f8d7b", "clipTitle": "#0d1113" },
+    { "base": "#8898a2", "clipTitle": "#0d1113" }, { "base": "#aab4ba", "clipTitle": "#0d1113" }
+  ],
+  "shape": { "controlRadius": 4, "panelRadius": 6, "clipRadius": 4, "noteRadius": 2.5, "popupRadius": 8, "glow": 0.45 }
+}

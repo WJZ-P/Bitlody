@@ -1,0 +1,77 @@
+; The Bitlody cat as one plain picture, for places that only need "a cat". The start page of the server shows
+; this file as it is, so it holds exactly this sprite; the cat with its moods is in moods.sprites.
+@palette
+k #3b3349
+w #fbf4fa
+p #f4a6c0
+i #cdbbf8
+d #a78fdc
+e #332b45
+@sprite cat 16x16 frames=4 fps=2
+................
+..k.........k...
+.kik.......kik..
+.kpik.....kipk..
+.kpiikkkkkiipk..
+kiiiiiiiiiiiiik.
+kiiweiiiiiweiik.
+kiieeiiiiieeiik.
+kiieeiwpwieeiik.
+kppiiidwdiiippk.
+.kiiiiiiiiiiik..
+..kiiiiiiiiik.kk
+..kiiwwwwwiikkik
+..kiiwwwwwiikkik
+..kiwwkkkwwikikk
+...kkk...kkk.k..
+
+................
+..k.........k...
+.kik.......kik..
+.kpik.....kipk..
+.kpiikkkkkiipk..
+kiiiiiiiiiiiiik.
+kiiweiiiiiweiik.
+kiieeiiiiieeiik.
+kiieeiwpwieeiik.
+kppiiidwdiiippk.
+.kiiiiiiiiiiik..
+..kiiiiiiiiik.kk
+..kiiwwwwwiikkik
+..kiiwwwwwiikkik
+..kiwwkkkwwikikk
+...kkk...kkk.k..
+
+................
+..k.........k...
+.kik.......kik..
+.kpik.....kipk..
+.kpiikkkkkiipk..
+kiiiiiiiiiiiiik.
+kiiweiiiiiweiik.
+kiieeiiiiieeiik.
+kiieeiwpwieeiik.
+kppiiidwdiiippk.
+.kiiiiiiiiiiik..
+..kiiiiiiiiik...
+..kiiwwwwwiik.kk
+..kiiwwwwwiikkik
+..kiwwkkkwwikiik
+...kkk...kkk.kk.
+
+................
+..k.........k...
+.kik.......kik..
+.kpik.....kipk..
+.kpiikkkkkiipk..
+kiiiiiiiiiiiiik.
+kiiiiiiiiiiiiik.
+kiieeiiiiieeiik.
+kiiiiiwpwiiiiik.
+kppiiidwdiiippk.
+.kiiiiiiiiiiik..
+..kiiiiiiiiik.kk
+..kiiwwwwwiikkik
+..kiiwwwwwiikkik
+..kiwwkkkwwikikk
+...kkk...kkk.k..
