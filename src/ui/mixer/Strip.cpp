@@ -173,14 +173,14 @@ void StripHeader::rename() {
             if (self == nullptr) return;
             const auto first = text.find_first_not_of(" \t");
             const std::string name = first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(" \t") - first + 1);
-            if (!name.empty() && name != self->strip_.name()) self->ui.run("track_set", {{"track", self->strip_.track().str()}, {"name", name}});
+            if (!name.empty() && name != self->ui.shown(self->strip_.name())) self->ui.run("track_set", {{"track", self->strip_.track().str()}, {"name", name}});
             if (self != nullptr) self->editor_->setVisible(false);
         };
         editor_->onCancel = [self] { if (self != nullptr) self->editor_->setVisible(false); };
         addChildComponent(*editor_);
     }
     editor_->id = id + ".entry";
-    editor_->setText(strip_.name());
+    editor_->setText(ui.shown(strip_.name()));
     editor_->setVisible(true);
     resized();
     editor_->startTyping(true);

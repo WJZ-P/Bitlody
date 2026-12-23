@@ -528,7 +528,7 @@ void StepGrid::renameRow(int row) {
     UiContext* u = &ui;
     const int pad = model_.rows()[row].pad;
     const DeviceId drums = model_.rows().device;
-    ui.overlay->askText(ui.tr("Name of the pad", "鼓垫名称"), model_.rows()[row].name, [u, pad, drums](std::string name) {
+    ui.overlay->askText(ui.tr("Name of the pad", "鼓垫名称"), ui.shown(model_.rows()[row].name), [u, pad, drums](std::string name) {
         u->edit(u->tr("Rename pad", "鼓垫改名"), {}, [&](Project& p) { setPad(p, drums, pad, "name", name); });
     });
 }

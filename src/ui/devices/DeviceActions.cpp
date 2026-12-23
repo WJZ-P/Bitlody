@@ -389,7 +389,7 @@ void savePreset(UiContext& ui, DeviceId id) {
     const Device* device = ui.project().findDevice(id);
     if (device == nullptr || ui.overlay == nullptr) return;
     UiContext* context = &ui;
-    ui.overlay->askText(ui.tr("Name of the preset", "预设名称"), deviceName(ui, *device), [context, id](const std::string& name) {
+    ui.overlay->askText(ui.tr("Name of the preset", "预设名称"), ui.shown(deviceName(ui, *device)), [context, id](const std::string& name) {
         if (name.empty() || context->project().findDevice(id) == nullptr) return;
         const auto save = [context, id, name](bool replace) {
             if (!context->run("preset_save", {{"device", id.str()}, {"name", name}, {"replace", replace}})) return;

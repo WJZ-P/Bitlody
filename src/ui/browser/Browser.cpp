@@ -733,7 +733,7 @@ void Browser::savePreset() {
         ui.overlay->toast(ui.tr("Select a track with an instrument first", "先选中一条乐器轨"), Overlay::Tone::info);
         return;
     }
-    ui.overlay->askText(ui.tr("Name of the preset", "音色名称"), instrument->name, [self = juce::Component::SafePointer<Browser>(this), device = instrument->id.str()](std::string name) {
+    ui.overlay->askText(ui.tr("Name of the preset", "音色名称"), ui.shown(instrument->name), [self = juce::Component::SafePointer<Browser>(this), device = instrument->id.str()](std::string name) {
         if (self == nullptr || name.empty() || !self->ui.run("preset_save", {{"device", device}, {"name", name}})) return;
         self->shelves_.catalogue.refresh();
         self->ui.overlay->toast(self->ui.tr("Preset saved: ", "音色已保存：") + name, Overlay::Tone::success);

@@ -45,9 +45,10 @@ void addAskAi(UiContext& ui, std::vector<MenuItem>& items, const std::string& id
     items.push_back(item(ui.tr("Ask AI about this...", "问 AI…"), "sparkle", [u, id] { if (u->askAi) u->askAi({id}, {}); }));
 }
 
-void askName(UiContext& ui, const std::string& title, const std::string& old, const std::string& command, const char* key, const std::string& id) {
+void askName(UiContext& ui, const std::string& title, const std::string& name, const std::string& command, const char* key, const std::string& id) {
     if (ui.overlay == nullptr) return;
     UiContext* u = &ui;
+    const std::string old = ui.shown(name);         // the field starts with what is on the screen
     ui.overlay->askText(title, old, [u, command, key = std::string(key), id, old](std::string name) {
         if (!name.empty() && name != old) u->run(command, {{key, id}, {"name", name}});
     });

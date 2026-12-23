@@ -408,7 +408,7 @@ std::string Assistant::contextFor(const std::vector<Subject>& subjects) {
     for (const auto& p : session_.proposals().all())
         if (p->author == actor_ && p->state == Proposal::State::ready) text += "Your proposal " + p->id + " \"" + p->title + "\" still waits for the user. In proposal mode further edits go into it.\n";
     if (!conversation_.entries.empty() && conversation_.entries.back().code == "stopped") text += "The user has stopped your last answer.\n";
-    text += std::string("Interface language: ") + (session_.chinese() ? "Simplified Chinese" : "English") + "\n</context>\n\n";
+    text += std::string("Interface language: ") + (session_.language() == "zh-Hant" ? "Traditional Chinese (Taiwan)" : session_.chinese() ? "Simplified Chinese" : "English") + "\n</context>\n\n";
     return text;
 }
 

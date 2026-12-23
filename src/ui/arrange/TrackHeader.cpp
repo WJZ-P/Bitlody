@@ -196,7 +196,7 @@ bool TrackHeader::rename() {
     name_ = std::make_unique<TextField>(ui);
     name_->id = id + ".name";
     name_->font = gfx::fonts::strong;
-    name_->setText(t->name);
+    name_->setText(ui.shown(t->name));
     name_->onCommit = [this](const std::string& text) { finishNaming(text, 0); };
     name_->onCancel = [this] { finishNaming({}, 0); };
     name_->onKey = [this](const juce::KeyPress& key) {
@@ -215,7 +215,7 @@ void TrackHeader::finishNaming(const std::string& name, int step) {
     name_->setVisible(false);                       // this runs inside a callback of the field, so it is deleted later
     const Track* t = track();
     if (t == nullptr) return;
-    if (!name.empty() && name != t->name) ui.run("track_set", {{"track", t->id.str()}, {"name", name}});
+    if (!name.empty() && name != ui.shown(t->name)) ui.run("track_set", {{"track", t->id.str()}, {"name", name}});
     if (step == 0) return;
     const auto& rows = stage_.rows.all();
     const auto me = std::find_if(rows.begin(), rows.end(), [&](const Row& r) { return r.isTrack() && r.track == trackId(); });

@@ -206,7 +206,7 @@ protected:
         items.back().checked = model_.pad(i).reverse;
         items.push_back(MenuItem::line());
         items.push_back(item(ui.tr("Rename…", "重命名…"), "pencil-simple", [safe, m, context, i, name] {
-            if (context->overlay != nullptr) context->overlay->askText(context->tr("Name of the pad", "鼓垫名称"), name, [safe, m, context, i](std::string text) {
+            if (context->overlay != nullptr) context->overlay->askText(context->tr("Name of the pad", "鼓垫名称"), context->shown(name), [safe, m, context, i](std::string text) {
                 if (safe != nullptr) m->link.setState(context->tr("Rename pad", "重命名鼓垫"), [&](Json& state) { m->set(state, i, "name", text.empty() ? Json(nullptr) : Json(text)); });
             });
         }));

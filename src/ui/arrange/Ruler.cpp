@@ -117,7 +117,7 @@ void Ruler::rename(MarkerId marker) {
     name_ = std::make_unique<TextField>(ui);
     name_->id = "arrange.marker_name";
     name_->font = gfx::fonts::small;
-    name_->setText(it->name);
+    name_->setText(ui.shown(it->name));
     name_->onCommit = [this](const std::string& text) { finishNaming(text); };
     name_->onCancel = [this] { finishNaming({}); };
     const float x = std::clamp(stage_.axis.xOf(it->pos), 0.0f, std::max(0.0f, area().w - 130.0f));
@@ -132,7 +132,7 @@ void Ruler::finishNaming(const std::string& name) {
     if (!marker || name.empty()) return;
     const auto& markers = ui.project().markers;
     const auto it = std::find_if(markers.begin(), markers.end(), [&](const Marker& m) { return m.id == marker; });
-    if (it == markers.end() || it->name == name) return;
+    if (it == markers.end() || ui.shown(it->name) == name) return;
     (void) ui.doc().edit({ui.tr("Rename marker", "标记改名")}, [&](Project& p) {
         edit::MarkerChanges changes;
         changes.name = name;
