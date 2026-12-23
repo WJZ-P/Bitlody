@@ -27,32 +27,35 @@ constexpr std::chrono::seconds kLongest = std::chrono::minutes(4);
 
 #ifdef _WIN32
 
-void printStack(HANDLE process, HANDLE thread, DWORD id) {
-    CONTEXT context{};
+constexpr int kFrames = 40;
+
+// Where a thread is and who called it. It is stopped meanwhile and may hold any lock, even that of the memory, so this
+// takes nothing but the addresses.
+int addressesOf(HANDLE thread, DWORD64 (&addresses)[kFrames]) {
+    int count = 0;
+    alignas(16) CONTEXT context{};
     context.ContextFlags = CONTEXT_FULL;
-    if (!GetThreadContext(thread, &context)) return;
-    STACKFRAME64 frame{};
-    frame.AddrPC.Mode = frame.AddrFrame.Mode = frame.AddrStack.Mode = AddrModeFlat;
+    if (SuspendThread(thread) == static_cast<DWORD>(-1)) return 0;
 #ifdef _M_ARM64
-    const DWORD machine = IMAGE_FILE_MACHINE_ARM64;
-    frame.AddrPC.Offset = context.Pc;
-    frame.AddrFrame.Offset = context.Fp;
-    frame.AddrStack.Offset = context.Sp;
+    if (GetThreadContext(thread, &context)) addresses[count++] = context.Pc;
 #else
-    const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
-    frame.AddrPC.Offset = context.Rip;
-    frame.AddrFrame.Offset = context.Rbp;
-    frame.AddrStack.Offset = context.Rsp;
+    if (GetThreadContext(thread, &context))
+        while (count < kFrames && context.Rip != 0) {
+            addresses[count++] = context.Rip;
+            DWORD64 base = 0, frame = 0;
+            void* handler = nullptr;
+            if (const auto function = RtlLookupFunctionEntry(context.Rip, &base, nullptr)) RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, context.Rip, function, &context, &handler, &frame, nullptr);
+            else {                          // a function that calls nobody: the way back is on top of the stack
+                SIZE_T got = 0;
+                DWORD64 back = 0;
+                if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(context.Rsp), &back, sizeof(back), &got)) break;
+                context.Rip = back;
+                context.Rsp += 8;
+            }
+        }
 #endif
-    std::fprintf(stderr, "stuck: thread %lu\n", id);
-    for (int i = 0; i < 40 && StackWalk64(machine, process, thread, &frame, &context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr) && frame.AddrPC.Offset != 0; ++i) {
-        alignas(SYMBOL_INFO) char room[sizeof(SYMBOL_INFO) + 256] = {};
-        auto* symbol = reinterpret_cast<SYMBOL_INFO*>(room);
-        symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
-        symbol->MaxNameLen = 255;
-        DWORD64 offset = 0;
-        if (SymFromAddr(process, frame.AddrPC.Offset, &offset, symbol)) std::fprintf(stderr, "stuck:   %.110s\n", symbol->Name);
-    }
+    ResumeThread(thread);
+    return count;
 }
 
 void printStacks() {
@@ -67,10 +70,18 @@ void printStacks() {
         if (entry.th32OwnerProcessID != GetCurrentProcessId() || entry.th32ThreadID == GetCurrentThreadId()) continue;
         const HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, entry.th32ThreadID);
         if (thread == nullptr) continue;
-        SuspendThread(thread);
-        printStack(process, thread, entry.th32ThreadID);
-        ResumeThread(thread);           // or it might hold a lock that printing the next one needs
+        DWORD64 addresses[kFrames] = {};
+        const int count = addressesOf(thread, addresses);
         CloseHandle(thread);
+        std::fprintf(stderr, "stuck: thread %lu\n", entry.th32ThreadID);
+        for (int i = 0; i < count; ++i) {
+            alignas(SYMBOL_INFO) char room[sizeof(SYMBOL_INFO) + 256] = {};
+            auto* symbol = reinterpret_cast<SYMBOL_INFO*>(room);
+            symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+            symbol->MaxNameLen = 255;
+            DWORD64 offset = 0;
+            if (SymFromAddr(process, addresses[i], &offset, symbol)) std::fprintf(stderr, "stuck:   %.110s\n", symbol->Name);
+        }
     }
     CloseHandle(all);
 }

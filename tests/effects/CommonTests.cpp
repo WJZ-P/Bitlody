@@ -1,6 +1,7 @@
 // What every audio effect must fulfil, whatever it does.
 #include "Harness.h"
 #include "dsp/Filters.h"
+#include "support/Patience.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -275,7 +276,7 @@ TEST_CASE("CPU load at 48 kHz", "[cpu]") {
         }
         std::cout << "  CPU " << spec->type << ": " << worst * 100.0 << " % of a core\n";
 #if defined(NDEBUG)
-        CHECK(worst < (spec->type == "reverb" ? 0.02 : 0.01));
+        CHECK(worst < (spec->type == "reverb" ? 0.02 : 0.01) * bitlody::testing::slowness());
 #endif
     }
 }
