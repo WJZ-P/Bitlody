@@ -28,7 +28,7 @@ jobs:
           - { name: macos-arm64, os: macos-latest, preset: macos }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
 
@@ -50,7 +50,7 @@ jobs:
         with:
           key: ${{ matrix.name }}
           variant: ${{ runner.os == 'Windows' && 'sccache' || 'ccache' }}
-          max-size: 1G
+          max-size: 3G
 
       - name: Cache JUCE
         uses: actions/cache@v6
@@ -77,7 +77,7 @@ jobs:
       # limits are wider than on a real computer; see tests/support/Patience.h.
       - name: Test
         env: { BITLODY_TEST_SLOWNESS: 6 }
-        run: python3 scripts/ci/run.py ctest --preset ${{ matrix.preset }} --parallel 4
+        run: python3 scripts/ci/run.py ctest --preset ${{ matrix.preset }} --parallel 4 --timeout 420
 
       # A .zip and an installer on Windows, a .dmg on macOS; see cmake/BitlodyPackage.cmake.
       - name: Package
