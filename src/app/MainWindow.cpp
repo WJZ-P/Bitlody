@@ -197,10 +197,19 @@ private:
             lastDisplayScale_ = ds;
             layout();
         }
+        if (leavesOpenGL_) return;
         if (!software_ && isWithoutOpenGL(now)) {
-            software_ = true;
-            gl_.detach();               // its own surface would stay on top of what paint() draws, and black
-            context_.requestFrame();
+            // Its own surface would stay on top of what paint() draws, and black. On Windows that surface is a window which
+            // listens to the screen as well: it must not go while JUCE calls one listener after the other, as it does now.
+            leavesOpenGL_ = true;
+            juce::MessageManager::callAsync([self = juce::Component::SafePointer<Content>(this)] {
+                if (self == nullptr) return;
+                self->gl_.detach();
+                self->software_ = true;
+                self->leavesOpenGL_ = false;
+                self->context_.requestFrame();
+            });
+            return;
         }
         const int w = juce::roundToInt(getWidth() * ds), h = juce::roundToInt(getHeight() * ds);
         if (w <= 0 || h <= 0 || !frames_->make(now, w, h, scale_, list_)) return;
@@ -263,7 +272,7 @@ private:
     Connection settingsConnection_;
     gfx::DrawList list_;
     juce::Image fallback_;
-    bool software_ = false, frozen_ = false;
+    bool software_ = false, leavesOpenGL_ = false, frozen_ = false;
     float scale_ = 2.0f, zoom_ = 1.0f;
     double lastDisplayScale_ = 0.0, firstFrame_ = 0.0;
     juce::ComponentPeer* knownPeer_ = nullptr;      // only compared
