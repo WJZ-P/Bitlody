@@ -65,6 +65,14 @@ jobs:
       - name: Build
         run: python3 scripts/ci/run.py cmake --build --preset ${{ matrix.preset }} -- -k 0
 
+      # As an annotation, because logs can only be read by somebody who is signed in.
+      - name: How much came from the cache
+        if: always()
+        shell: bash
+        run: |
+          stats=$( (sccache --show-stats || ccache --show-stats) 2>/dev/null | head -n 24 | awk '{ printf "%s%%0A", $0 }')
+          echo "::notice title=compiler cache::$stats"
+
       # Everything here runs without a sound card, a window or a GPU. The machines are slow and shared, so time
       # limits are wider than on a real computer; see tests/support/Patience.h.
       - name: Test

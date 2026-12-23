@@ -24,7 +24,10 @@ endif()
 if(MSVC)
     # Static CRT keeps the release a single .exe without a redistributable.
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    add_compile_options(/utf-8 /permissive- /Zc:__cplusplus /bigobj /MP)
+    add_compile_options(/utf-8 /permissive- /Zc:__cplusplus /bigobj)
+    if(CMAKE_GENERATOR MATCHES "Visual Studio")
+        add_compile_options(/MP)            # Ninja starts one compiler for each file, there it would only confuse a compiler cache
+    endif()
 else()
     # Line tables are enough for backtraces and keep the build folders small.
     string(REPLACE "-g" "-gline-tables-only" CMAKE_CXX_FLAGS_RELWITHDEBINFO    "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
