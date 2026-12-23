@@ -106,6 +106,31 @@ TEST_CASE("tracks are added, changed, grouped and removed") {
     CHECK_FALSE(rig.fails("track_add", {{"name", "X"}, {"sound", "no such sound at all"}}).message.empty());
 }
 
+TEST_CASE("an AI asks before it deletes the work of the user, once for all of it") {
+    Rig rig;
+    for (const char* name : {"Bass", "Lead"}) {
+        rig.click("track_add", {{"name", name}});
+        rig.click("notes_write", {{"text", std::string("[") + name + "]\nbass/4: C2 C2 C2 C2"}});
+    }
+    const Json both = {{"track", Json::array({"Bass", "Lead"})}};
+    const Error refusal = rig.fails("track_remove", both);
+    CHECK(refusal.code == "needs_ok");
+    CHECK(contains(refusal.message, "Bass"));
+    CHECK(contains(refusal.message, "Lead"));
+    CHECK(rig.song().tracks.size() == 2);
+    const std::size_t at = refusal.hint.find("\"confirm\": \"");
+    REQUIRE(at != std::string::npos);
+    const std::size_t begin = at + 12;
+    Json agreed = both;
+    agreed["confirm"] = refusal.hint.substr(begin, refusal.hint.find('"', begin) - begin);
+    rig.ok("track_remove", agreed);
+    CHECK(rig.song().tracks.empty());
+
+    rig.ok("track_add", {{"name", "Pad"}});                    // its own work needs no question
+    rig.ok("notes_write", {{"text", "[Pad]\nbass/4: C2 C2 C2 C2"}});
+    rig.ok("track_remove", {{"track", "Pad"}});
+}
+
 TEST_CASE("an AI leaves locked tracks alone") {
     Rig rig;
     band(rig);

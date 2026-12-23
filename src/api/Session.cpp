@@ -198,9 +198,16 @@ void Session::runAs(const Actor& actor, const std::string& proposalId, const std
             const ProjectDiff diff = diffProjects(*before, *after);
             item.summary = diff.summary(*before, *after);
             if (d == document_.get() && !d->history().empty() && after != before) item.historyEntry = d->history()[d->historyPosition() > 0 ? d->historyPosition() - 1 : 0].id;
-            if (!item.clip && !diff.notes.empty()) item.clip = diff.notes.front().clip;
-            if (!item.clip && !diff.clipsAdded.empty()) item.clip = diff.clipsAdded.front();
+            // Where it happened, when the parameters did not say so: names, lists of operations, new things.
+            if (!item.clip && !item.device) {
+                if (!diff.notes.empty()) item.clip = diff.notes.front().clip;
+                else if (!diff.clipsAdded.empty()) item.clip = diff.clipsAdded.front();
+                else if (!diff.clipsChanged.empty()) item.clip = diff.clipsChanged.front();
+                else if (!diff.devicesAdded.empty()) item.device = diff.devicesAdded.front();
+                else if (!diff.devicesChanged.empty()) item.device = diff.devicesChanged.front();
+            }
             if (!item.track && !diff.tracksAdded.empty()) item.track = diff.tracksAdded.front();
+            if (!item.track && !diff.tracksChanged.empty()) item.track = diff.tracksChanged.front();
         });
         if (r && p && command && command->kind == CommandKind::edit) {
             p->commands.emplace_back(name, params);

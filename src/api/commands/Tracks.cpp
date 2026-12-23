@@ -262,7 +262,9 @@ Result<Outcome> removeSome(EditScope& s, const Args& a) {
     const auto ids = s.tracks(a);
     if (!ids) return ids.error();
     const bool keep = a.boolean("keep_members");
-    std::vector<std::string> lost;
+    const bool asks = s.context.actor.isAi() && !s.context.isProposal();
+    std::vector<TrackId> all;
+    std::vector<std::string> lost, theirs, codes;
     for (const TrackId id : *ids) {
         const Track* t = s.song.findTrack(id);
         if (t->type == TrackType::master) return makeError("wrong_type", "The master track cannot be removed.");
@@ -272,13 +274,18 @@ Result<Outcome> removeSome(EditScope& s, const Args& a) {
                 for (TrackId up = other->parent; up; up = s.song.findTrack(up)->parent)
                     if (up == id) affected.push_back(&*other);
         for (const Track* gone : affected) {
-            const bool worthAsking = !gone->clips.empty() && s.context.actor.isAi() && !s.context.isProposal() && madeByPeople(s.context.doc, gone->id);
-            if (const auto code = confirmCode(*gone); worthAsking && a.text("confirm") != code)
-                return makeError("needs_ok", "This deletes " + trackName(*gone) + " (" + contents(*gone) + "), which is the user's own work.",
-                                 "Ask the user first. To go ahead, repeat this operation with \"confirm\": \"" + code + "\".");
-            lost.push_back("removed " + trackName(*gone) + " (" + contents(*gone) + ")");
+            if (std::find(all.begin(), all.end(), gone->id) != all.end()) continue;       // a group and one of its members
+            all.push_back(gone->id);
+            const std::string what = trackName(*gone) + " (" + contents(*gone) + ")";
+            lost.push_back("removed " + what);
+            if (!asks || gone->clips.empty() || !madeByPeople(s.context.doc, gone->id)) continue;
+            theirs.push_back(what);
+            codes.push_back(confirmCode(*gone));
         }
     }
+    // One code for all of them: it stands for exactly what the user has been asked about.
+    if (const std::string code = joined(codes, "-"); !codes.empty() && a.text("confirm") != code)
+        return makeError("needs_ok", "This deletes " + joined(theirs) + ", which is the user's own work.", "Ask the user first. To go ahead, repeat this operation with \"confirm\": \"" + code + "\".");
     // Somebody who deletes one track after the other wants the next one selected.
     TrackId next;
     const int first = s.song.trackIndex(ids->front());
