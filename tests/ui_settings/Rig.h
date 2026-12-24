@@ -38,6 +38,7 @@ struct FakeComputer {
     std::string failsWith;                          // the next change of the sound card goes wrong
     struct Connect { std::string client; Hardware::Done done; };
     std::vector<Connect> connects;
+    std::vector<std::string> pages;                 // opened in the browser
 
     FakeComputer() : before_(hardware()) {
         audio.systems = {"Windows Audio", "Windows Audio (Exclusive Mode)", "ASIO"};
@@ -81,6 +82,7 @@ struct FakeComputer {
         h.level = [this](UiContext&, bool) { return level; };
         h.midiInputs = [this](UiContext&) { return inputs; };
         h.connectClient = [this](UiContext&, const std::string&, const std::string& client, Hardware::Done done) { connects.push_back({client, std::move(done)}); };
+        h.openPage = [this](const std::string& address) { pages.push_back(address); };
     }
     ~FakeComputer() { hardware() = before_; }
     FakeComputer(const FakeComputer&) = delete;

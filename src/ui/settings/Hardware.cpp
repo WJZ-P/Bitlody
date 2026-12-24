@@ -88,6 +88,7 @@ Hardware& hardware() {
         level,
         [](UiContext& ui) { return ui.engine().midi().inputs(); },
         connectClient,
+        [](const std::string& address) { juce::URL(toJuce(address)).launchInDefaultBrowser(); },
     };
     return h;
 }

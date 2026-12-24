@@ -11,6 +11,7 @@ Write the first half and let it answer with the second. You can see, hear and un
 [![build](https://github.com/WJZ-P/Bitlody/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/WJZ-P/Bitlody/actions/workflows/build.yml)
 [![nightly](https://img.shields.io/badge/nightly-Windows%20%7C%20macOS-ffb36b?labelColor=333f48)](https://github.com/WJZ-P/Bitlody/releases/tag/nightly)
 ![C++20](https://img.shields.io/badge/C%2B%2B20-JUCE%209-9da5eb?labelColor=333f48)
+[![AGPLv3](https://img.shields.io/badge/license-AGPLv3-8fcf9f?labelColor=333f48)](LICENSE)
 
 [**Web page**](https://wjz-p.github.io/Bitlody/en/) · [**Download**](#download) · [User guide](docs/USER_GUIDE.en.md)
 
@@ -125,3 +126,11 @@ open build/macos/Bitlody_artefacts/RelWithDebInfo/Bitlody.app
 [JUCE](https://juce.com) · [nlohmann/json](https://github.com/nlohmann/json) · [cpp-httplib](https://github.com/yhirose/cpp-httplib) · [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) · [TinySoundFont](https://github.com/schellingb/TinySoundFont) · [Catch2](https://github.com/catchorg/Catch2) · [Phosphor Icons](https://phosphoricons.com) · [Resource Han Rounded](https://github.com/CyanoHao/Resource-Han-Rounded)
 
 Their licences are listed in [third_party/README.md](third_party/README.md).
+
+## License
+
+Bitlody is free software under the [GNU AGPLv3](LICENSE). You may use, change and share it for free. If you share a changed version, or let people use one over a network, publish its source code under the same licence.
+
+**The music you make with Bitlody is entirely yours.** The licence does not apply to it, and you may sell it.
+
+© 2026 WJZ-P

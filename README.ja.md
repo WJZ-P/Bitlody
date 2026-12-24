@@ -11,6 +11,7 @@
 [![build](https://github.com/WJZ-P/Bitlody/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/WJZ-P/Bitlody/actions/workflows/build.yml)
 [![nightly](https://img.shields.io/badge/nightly-Windows%20%7C%20macOS-ffb36b?labelColor=333f48)](https://github.com/WJZ-P/Bitlody/releases/tag/nightly)
 ![C++20](https://img.shields.io/badge/C%2B%2B20-JUCE%209-9da5eb?labelColor=333f48)
+[![AGPLv3](https://img.shields.io/badge/license-AGPLv3-8fcf9f?labelColor=333f48)](LICENSE)
 
 [**ウェブページ**](https://wjz-p.github.io/Bitlody/ja/) · [**ダウンロード**](#ダウンロード) · [ユーザーガイド（英語）](docs/USER_GUIDE.en.md)
 
@@ -119,3 +120,11 @@ open build/macos/Bitlody_artefacts/RelWithDebInfo/Bitlody.app
 [JUCE](https://juce.com) · [nlohmann/json](https://github.com/nlohmann/json) · [cpp-httplib](https://github.com/yhirose/cpp-httplib) · [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) · [TinySoundFont](https://github.com/schellingb/TinySoundFont) · [Catch2](https://github.com/catchorg/Catch2) · [Phosphor Icons](https://phosphoricons.com) · [Resource Han Rounded](https://github.com/CyanoHao/Resource-Han-Rounded)
 
 ライセンスは[third_party/README.md](third_party/README.md)にまとめています。
+
+## ライセンス
+
+Bitlodyは[GNU AGPLv3](LICENSE)のフリーソフトウェアです。無料で使用、改変、配布できます。改変版を配布する場合や、ネットワーク越しに使ってもらう場合は、同じライセンスでソースコードを公開してください。
+
+**Bitlodyで作った音楽はすべてあなたのものです。** このライセンスは適用されず、商用利用もできます。
+
+© 2026 WJZ-P

@@ -42,6 +42,13 @@ TEST_CASE("every page opens, in both languages and in small windows") {
     }
 }
 
+TEST_CASE("the page about Bitlody leads to its source code") {
+    Rig rig;
+    rig.openSettings("about");
+    rig.click("settings.about.source");
+    CHECK(rig.computer.pages == std::vector<std::string>{"https://github.com/WJZ-P/Bitlody"});
+}
+
 TEST_CASE("the sound card") {
     Rig rig;
     rig.openSettings("audio");

@@ -1,3 +1,4 @@
+#include "ui/settings/Hardware.h"
 #include "ui/settings/Pages.h"
 
 namespace bitlody::ui {
@@ -25,6 +26,11 @@ class AboutPage final : public Page {
 public:
     explicit AboutPage(UiContext& context) : Page(context) {
         form.block(std::make_unique<Head>(ui), [](int) { return Head::kHeight; }, true);
+        auto& own = form.row({"Free software", "自由软件"}, {"Use, change and share it under the GNU AGPLv3. The music you make is entirely yours", "按 GNU AGPLv3 自由使用、修改和分享。你做的音乐完全属于你"});
+        own.setIcon("heart", &Theme::accent);
+        auto& source = own.put(std::make_unique<Button>(ui, Caption{"Source code", "源代码"}, "arrow-square-out"), 124, 28);
+        source.id = "settings.about.source";
+        source.onClick = [] { hardware().openPage("https://github.com/WJZ-P/Bitlody"); };
         form.group({"Made with", "使用的开源项目"}, {"Thank you to everybody who works on these.", "感谢这些项目的所有作者。"});
         // From third_party/README.md and the licence files next to the assets.
         struct Part { const char *name, *licence, *en, *zh; };

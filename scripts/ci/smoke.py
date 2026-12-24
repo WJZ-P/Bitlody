@@ -49,7 +49,7 @@ def install(package, work):
     kind = run(["reg", "query", r"HKCR\Bitlody.Song\shell\open\command", "/ve"]).stdout
     if "Bitlody.exe" not in kind:
         raise SystemExit("error: songs are not registered: " + kind)
-    unexpected = [f.name for f in folder.iterdir() if f.name not in {"Bitlody.exe", "bitlody-cli.exe", "song.ico", "THIRD-PARTY-LICENSES.md", "Uninstall.exe"}]
+    unexpected = [f.name for f in folder.iterdir() if f.name not in {"Bitlody.exe", "bitlody-cli.exe", "song.ico", "LICENSE.txt", "THIRD-PARTY-LICENSES.txt", "Uninstall.exe"}]
     if unexpected:
         raise SystemExit(f"error: the package brings along what nobody needs: {unexpected}")
     return folder / "Bitlody.exe", folder / "bitlody-cli.exe"

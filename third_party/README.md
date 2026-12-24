@@ -10,4 +10,8 @@
 | `tsf/` | [TinySoundFont](https://github.com/schellingb/TinySoundFont) `a3621a1` | | MIT |
 | `../assets/lang/zh-Hant.txt`（简繁词表） | [OpenCC](https://github.com/BYVoid/OpenCC) 的词典数据 | | Apache-2.0 |
 
-JUCE 自带的 VST3 SDK（MIT）与 ASIO SDK（GPLv3）随 JUCE 一起使用。因为 JUCE 采用 AGPLv3，公开分发 Bitlody 的二进制时需要遵守 AGPLv3，或者购买/申请 JUCE 的商业许可。
+Bitlody 本身采用 [AGPLv3](../LICENSE)，因此按 AGPLv3 使用 JUCE。JUCE 自带的 VST3 SDK（MIT）、ASIO SDK（仅 Windows，GPLv3）和编解码库随它一起使用。
+
+安装包里的 `THIRD-PARTY-LICENSES.txt` 由 `cmake/BitlodyLicences.cmake` 生成：先是上面的清单，再是各许可证的原文。新增第三方代码时，两处都要加。
+
+VST2 SDK 的条款与 AGPLv3 不兼容：用 `BITLODY_VST2_SDK_DIR` 编译出来的程序只能自己用，不能分发。

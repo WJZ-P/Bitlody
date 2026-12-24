@@ -36,6 +36,7 @@ struct Hardware {
     // keeps a copy of the file as it was. `done` gets what it had to say.
     using Done = std::function<void(bool ok, std::string text)>;
     std::function<void(UiContext&, const std::string& cli, const std::string& client, Done done)> connectClient;
+    std::function<void(const std::string& address)> openPage;       // in the browser of the system
 };
 Hardware& hardware();
 

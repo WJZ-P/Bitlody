@@ -11,6 +11,7 @@
 [![build](https://github.com/WJZ-P/Bitlody/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/WJZ-P/Bitlody/actions/workflows/build.yml)
 [![nightly](https://img.shields.io/badge/nightly-Windows%20%7C%20macOS-ffb36b?labelColor=333f48)](https://github.com/WJZ-P/Bitlody/releases/tag/nightly)
 ![C++20](https://img.shields.io/badge/C%2B%2B20-JUCE%209-9da5eb?labelColor=333f48)
+[![AGPLv3](https://img.shields.io/badge/license-AGPLv3-8fcf9f?labelColor=333f48)](LICENSE)
 
 [**网页**](https://wjz-p.github.io/Bitlody/) · [**下载**](#下载) · [使用手册](docs/USER_GUIDE.md)
 
@@ -125,3 +126,11 @@ open build/macos/Bitlody_artefacts/RelWithDebInfo/Bitlody.app
 [JUCE](https://juce.com) · [nlohmann/json](https://github.com/nlohmann/json) · [cpp-httplib](https://github.com/yhirose/cpp-httplib) · [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) · [TinySoundFont](https://github.com/schellingb/TinySoundFont) · [Catch2](https://github.com/catchorg/Catch2) · [Phosphor Icons](https://phosphoricons.com) · [Resource Han Rounded](https://github.com/CyanoHao/Resource-Han-Rounded)
 
 各自的许可证见[第三方组件说明](third_party/README.md)。
+
+## 许可证
+
+Bitlody 是自由软件，采用 [GNU AGPLv3](LICENSE)：可以免费使用、修改和分发；分发修改版，或把它放在网络上供人使用时，要以同样的许可证公开源代码。
+
+**你用 Bitlody 做的音乐完全属于你**，不受这个许可证约束，可以商用。
+
+© 2026 WJZ-P

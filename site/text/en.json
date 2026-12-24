@@ -74,5 +74,5 @@
     "macos_hint": "The package is not signed yet. After macOS blocks the first start, open System Settings → Privacy & Security and choose “Open Anyway”.",
     "language": "The app speaks English, Simplified Chinese and Traditional Chinese, and follows your system the first time it starts."
   },
-  "foot": { "readme": "Read me", "guide": "User guide", "releases": "All versions", "issues": "Report a problem", "parts": "Third-party components" }
+  "foot": { "readme": "Read me", "guide": "User guide", "releases": "All versions", "issues": "Report a problem", "parts": "Third-party components", "license": "License: AGPLv3" }
 }
