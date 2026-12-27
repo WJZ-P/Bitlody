@@ -22,6 +22,16 @@ enum Tab : int { instrumentsTab, effectsTab, presetsTab, samplesTab, pluginsTab,
 // The file behind a sample, a folder, a plug-in or audio in the song. File() for everything else.
 juce::File fileOf(UiContext& ui, const Entry& entry);
 
+struct InstrumentChoice {
+    enum class State { checking, missing, broken, needsLink, needsDevice, ready, verify, replace };
+    State state = State::checking;
+    std::string status, hint;
+    DeviceId target;
+    const UserPreset* preset = nullptr;           // only while the catalogue is unchanged
+    const PluginInfo* plugin = nullptr;           // from the local catalogue
+    bool loadable() const { return state == State::ready || state == State::verify || state == State::replace; }
+};
+
 class Shelves {
 public:
     explicit Shelves(UiContext& context) : catalogue(context), favourites(context), samples(context), song(context), ui_(context) {}
@@ -31,6 +41,8 @@ public:
     void decorate(const TreeItem& item, ListRow& row);                      // what can change from picture to picture: length, star
     std::string hintOf(const TreeItem& item, bool opensOnClick);
     PreviewStrip::Subject describe(const Entry& entry);
+    InstrumentChoice instrument(const Entry& entry);
+    std::string presetProblem(const Entry& entry);
 
     static bool canListen(Entry::Kind kind) noexcept;
 

@@ -43,6 +43,8 @@ private:
     void put(const Entry& entry, Where where);
     void putAll(const std::vector<Entry>& entries, Where where);
     void playWithSampler(const Entry& entry);
+    void useInstrument(const Entry& entry);
+    void linkRack(const Entry& entry, DeviceId device);
     void removeMedia(const std::vector<MediaId>& media);
     void showInSong(ClipId clip);
     Tick playhead() const;

@@ -2,6 +2,7 @@
 // Devices as commands see them: the parameters of a device in the song (built-in or plug-in) as text with
 // units, and where new devices come from: the built-in ones, their presets, presets saved by the user and
 // installed plug-ins, all found by name.
+#include "api/LibraryPreset.h"
 #include "api/Session.h"
 #include "api/commands/support/Find.h"
 #include "api/commands/support/Reading.h"
@@ -57,11 +58,7 @@ std::string deviceKindText(const Device& device);           // "chip", "Serum (V
 DeviceKind kindOf(const PluginInfo& plugin) noexcept;
 
 // ---------------------------------------------------------------------------------------- presets
-struct UserPreset {
-    std::string name, category;
-    Device device;                      // without an id
-    juce::File instrumentFile;          // optional explicit association, never part of Device
-};
+using UserPreset = LibraryPreset;
 
 // Presets saved by the user, one JSON file each in <settings>/Presets. Without a settings folder (tests)
 // they only live in memory.

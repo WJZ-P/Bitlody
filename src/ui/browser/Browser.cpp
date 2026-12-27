@@ -225,7 +225,11 @@ Browser::Browser(UiContext& context)
 
     connections_.push_back(shelves_.catalogue.changed.connect([this] {
         finder_.contentChanged();
+        if (current_.instrumentFile()) show(current_);
         changed({instrumentsTab, effectsTab, presetsTab, pluginsTab, favouritesTab});
+    }));
+    connections_.push_back(ui.editor().changed.connect([this] {
+        if (current_.instrumentFile()) show(current_);
     }));
     connections_.push_back(shelves_.favourites.changed.connect([this] { changed({favouritesTab}); }));
     connections_.push_back(shelves_.samples.changed.connect([this] {
@@ -236,11 +240,12 @@ Browser::Browser(UiContext& context)
         if (current_.kind == Entry::Kind::file) {
             if (const auto* facts = shelves_.samples.facts(current_.id); facts != nullptr && audition_.isBusyWith(current_.key())) audition_.setSeconds(facts->seconds);
             show(current_);
-        }
+        } else if (current_.kind == Entry::Kind::preset) show(current_);
         requestFrame();
     }));
     connections_.push_back(audition_.changed.connect([this] { requestFrame(); }));
     connections_.push_back(ui.watch->songChanged.connect([this](const DocumentChange& change, const ProjectDiff*) {
+        if (current_.instrumentFile()) show(current_);
         if (gone_ && (!gone_->audio || change.after->media.size() > change.before->media.size())) {
             for (const auto& e : gone_->entries) shelves_.favourites.used(e);
             gone_.reset();
@@ -606,6 +611,10 @@ void Browser::selectionChanged(BrowserTree& t) {
     const int row = t.current();
     const bool looksInside = row >= 0 && row < t.rowCount() && t.itemAt(row).folder && t.opensOnClick(t.itemAt(row));
     // Loading a plug-in takes too long to do it for every row somebody passes, and a recording must stay clean.
+    if ((current_.instrumentFile() && !fileOf(ui, current_).hasFileExtension("sf2")) || (current_.kind == Entry::Kind::preset && !strip_.subject().canPlay)) {
+        if (!audition_.isBusyWith(current_.key())) audition_.stop();
+        return;
+    }
     if (!auto_ || looksInside || t.pickedForMenu() || current_.kind == Entry::Kind::plugin || ui.engine().transport().recording) return;
     if (!audition_.isBusyWith(current_.key())) listen(current_);
 }

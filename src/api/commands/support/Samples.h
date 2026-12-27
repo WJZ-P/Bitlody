@@ -23,7 +23,7 @@ class SampleIndex {
 public:
     // The files in these folders. Reads the disk when the folders are others than last time or a minute has
     // passed. For background threads.
-    std::vector<SampleFile> files(const std::vector<juce::File>& folders);
+    std::vector<SampleFile> files(const std::vector<juce::File>& folders, bool refresh = false);
 
 private:
     std::mutex mutex_;

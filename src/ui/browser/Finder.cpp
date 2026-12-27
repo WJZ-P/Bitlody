@@ -24,6 +24,7 @@ const char* nameOf(const UiContext& ui, Finder::Group g) {
         case Finder::Group::effects: return ui.tr("Effects", "效果器");
         case Finder::Group::plugins: return ui.tr("Plug-ins", "插件");
         case Finder::Group::samples: return ui.tr("Samples", "采样");
+        case Finder::Group::instruments: return ui.tr("Instrument files", "乐器音色文件");
         case Finder::Group::song: return ui.tr("In this song", "工程里");
     }
     return "";
@@ -79,6 +80,7 @@ void Finder::collect() {
 
 void Finder::clear() {
     samples_.cancelSearch();
+    instrumentRequest_.reset();
     terms_.clear();
     typed_.clear();
     found_ = {};
@@ -136,6 +138,35 @@ void Finder::search(const std::string& typed, Group first) {
         f.total = static_cast<int>(f.hits.size());
     }
     askSamples();
+    askInstruments();
+}
+
+void Finder::askInstruments() {
+    instrumentRequest_.reset();
+    auto& group = of(Group::instruments);
+    group.hits.clear();
+    group.total = 0;
+    if (!samples_.set().hasInstruments || samples_.isReading()) return;
+    instrumentRequest_ = std::make_shared<int>(0);
+    CommandContext context{ui_.session, ui_.doc(), Actor::user()};
+    ui_.session.commands().execute(context, "library_search", {{"kind", "instrument_file"}, {"query", typed_}, {"limit", 100}, {"refresh", std::exchange(rescan_, false)}},
+        [this, request = std::weak_ptr<int>(instrumentRequest_)](CommandResult result) {
+            if (request.expired()) return;
+            instrumentRequest_.reset();
+            if (result) {
+                auto& found = of(Group::instruments);
+                found.total = result->data.at("total").get<int>();
+                for (const auto& file : result->data.at("results")) {
+                    const juce::File path(toJuce(file.at("use").get<std::string>()));
+                    Hit hit{Entry{Entry::Kind::file, fromJuce(path.getFullPathName()), {}}.key(), {}, {}, 0.0f};
+                    hit.row.text = fromJuce(path.getFileName());
+                    hit.row.icon = "piano-keys";
+                    hit.row.iconTint = Tint::track(Catalogue::kPluginColor);
+                    found.hits.push_back(std::move(hit));
+                }
+            }
+            if (onSamples) onSamples();
+        });
 }
 
 void Finder::askSamples() {
@@ -166,7 +197,7 @@ void Finder::showAll(const std::string& key) {
 }
 
 std::array<Finder::Group, Finder::kGroups> Finder::order() const {
-    std::array<Group, kGroups> out{Group::sounds, Group::effects, Group::plugins, Group::samples, Group::song};
+    std::array<Group, kGroups> out{Group::sounds, Group::instruments, Group::effects, Group::plugins, Group::samples, Group::song};
     std::stable_partition(out.begin(), out.end(), [this](Group g) { return g == first_; });
     return out;
 }

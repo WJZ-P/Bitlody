@@ -17,6 +17,7 @@ struct SoundHit {
     std::string kind;                   // "instrument" "note_effect" "audio_effect" "preset" "plugin" "sample" "instrument_file"
     std::string detail;
     bool instrument = false;
+    std::string availability;           // instrument files: what still has to be checked or associated
 };
 
 // A word of the request with what it is called here: {"8-bit", "chip"}, {"warm"}.

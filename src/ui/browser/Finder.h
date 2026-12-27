@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -17,8 +18,8 @@ namespace bitlody::ui::browser {
 
 class Finder {
 public:
-    enum class Group { sounds, effects, plugins, samples, song };
-    static constexpr std::size_t kGroups = 5;
+    enum class Group { sounds, effects, plugins, samples, song, instruments };
+    static constexpr std::size_t kGroups = 6;
 
     Finder(UiContext& context, Catalogue& catalogue, SampleIndex& samples, const Favourites& favourites);
 
@@ -26,10 +27,10 @@ public:
     void search(const std::string& typed, Group first);
     void clear();
     bool isActive() const noexcept { return !terms_.empty(); }
-    bool isWaiting() const noexcept { return waiting_; }            // for the sample files
+    bool isWaiting() const noexcept { return waiting_ || instrumentRequest_ != nullptr; }
     void showAll(const std::string& key);                           // the row "120 more" of a group was clicked
     void contentChanged() { stale_ = true; }                        // presets, plug-ins, the song or the language
-    void samplesChanged() { if (isActive()) askSamples(); }         // files have been found or have gone
+    void samplesChanged() { rescan_ = true; if (isActive()) { askSamples(); askInstruments(); } }
 
     std::vector<TreeItem> rows() const;                             // headings and hits
     std::unordered_map<std::string, std::vector<bool>> matches() const;     // characters that were typed, by key
@@ -55,6 +56,7 @@ private:
     void collect();
     void add(std::string key, ListRow row, const std::string& other, const std::string& words, Group group, float bonus);
     void askSamples();
+    void askInstruments();
     std::array<Group, kGroups> order() const;
     Found& of(Group g) { return found_[static_cast<std::size_t>(g)]; }
     const Found& of(Group g) const { return found_[static_cast<std::size_t>(g)]; }
@@ -68,7 +70,8 @@ private:
     std::vector<std::u32string> terms_;
     std::string typed_;
     Group first_ = Group::sounds;
-    bool stale_ = true, waiting_ = false;
+    bool stale_ = true, waiting_ = false, rescan_ = false;
+    std::shared_ptr<int> instrumentRequest_;                        // discard replies for older search terms
 };
 
 }  // namespace bitlody::ui::browser

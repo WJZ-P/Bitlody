@@ -2,15 +2,18 @@
 
 #include "core/MidiFile.h"
 #include "core/TempoMap.h"
+#include "devices/analog/SoundFont.h"
 #include "engine/Engine.h"
 #include "engine/media/AudioFiles.h"
 #include "host/Folders.h"
 #include "ui/View.h"
+#include "ui/browser/Entry.h"
 #include "ui/browser/Letters.h"
 #include "ui/overlay/Search.h"
 
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
 #include <utility>
 
 namespace bitlody::ui::browser {
@@ -53,7 +56,7 @@ public:
     FolderReader(const std::atomic<bool>& stop, std::atomic<int>& found, std::function<void(SampleSetPtr)> publish) : stop_(stop), found_(found), publish_(std::move(publish)) {
         extensions_ = juce::StringArray::fromTokens(MediaPool::supportedPatterns().replace("*", ""), ";", {});
         extensions_.trim();
-        extensions_.addArray({".mid", ".midi"});
+        extensions_.addArray({".mid", ".midi", ".nki", ".vstpreset", ".sf2"});
     }
 
     void read(const juce::File& root) {
@@ -117,6 +120,8 @@ private:
             f.name = fromJuce(name);
             f.folder = index;
             f.letters = lettersOf(f.name);
+            f.instrument = isInstrumentFile(f.name);
+            set_.hasInstruments |= f.instrument;
             set_.files.push_back(std::move(f));
             ++folder(index).fileCount;
         }
@@ -150,6 +155,23 @@ private:
 SampleFacts lookInto(const std::string& path) {
     SampleFacts facts;
     const juce::File file(toJuce(path));
+    if (isInstrumentFile(path)) {
+        facts.missing = !file.existsAsFile();
+        if (facts.missing) return facts;
+        if (file.hasFileExtension("sf2")) {
+            const auto programs = listSoundFontPresets(path);
+            if (!programs || programs->empty()) facts.broken = true;
+            else {
+                facts.bank = programs->front().bank;
+                facts.program = programs->front().program;
+            }
+        } else if (file.hasFileExtension("vstpreset")) {
+            juce::FileInputStream in(file);
+            char header[4]{};
+            facts.broken = file.getSize() < 48 || file.getSize() > (32 << 20) || in.read(header, 4) != 4 || std::memcmp(header, "VST3", 4) != 0;
+        }
+        return facts;
+    }
     if (isMidiFile(path)) {
         facts.midi = true;
         juce::MemoryBlock bytes;
@@ -354,6 +376,7 @@ void SampleIndex::search(const std::string& typed, int most, std::function<void(
         for (std::size_t i = 0; i < set->files.size(); ++i) {
             if ((i & 1023) == 0 && *searches != number) return;
             const auto& file = set->files[i];
+            if (file.instrument) continue;      // Finder searches these with library_search
             if (const float score = rate(file, set->folders[static_cast<std::size_t>(file.folder)], terms, guesses); score > 0.0f) found.emplace_back(score, static_cast<int>(i));
         }
         answer->total = static_cast<int>(found.size());

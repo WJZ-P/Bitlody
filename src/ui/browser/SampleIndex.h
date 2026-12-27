@@ -1,5 +1,5 @@
 #pragma once
-// The audio and MIDI files in the sample folders of the user (setting "library.folders"). Everything that touches the
+// The audio, MIDI and instrument files in the sample folders (setting "library.folders"). Everything that touches the
 // disk happens in the background, so a slow drive or a hundred thousand files never hold up the window. Folders are
 // read again when something in them has changed.
 #include "core/Signal.h"
@@ -24,6 +24,7 @@ struct SampleFile {
     std::string name;
     int folder = 0;
     std::uint64_t letters = 0;              // which ones the name has, to pass over most files in a search
+    bool instrument = false;
 };
 
 struct SampleFolder {
@@ -42,6 +43,7 @@ struct SampleSet {
     std::vector<SampleFolder> folders;
     std::vector<SampleFile> files;
     std::vector<int> roots;                 // the folders the user has chosen
+    bool hasInstruments = false;
     std::unordered_map<std::string, int> places;    // path -> folder
 
     const SampleFolder* find(const std::string& path) const;
@@ -55,6 +57,8 @@ struct SampleFacts {
     double bpm = 0.0;                       // of a loop, 0 = unknown
     int channels = 0;
     bool midi = false, broken = false;
+    bool missing = false;
+    int bank = 0, program = 0;              // first program in a SoundFont
 };
 
 struct SampleHit {

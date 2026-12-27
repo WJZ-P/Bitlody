@@ -101,15 +101,7 @@ void Catalogue::readPresets() {
     mine_.clear();
     if (folder_ == juce::File()) return;
     read_ = folder_.getLastModificationTime().toMilliseconds();
-    for (const auto& file : folder_.findChildFiles(juce::File::findFiles, false, "*.json")) {
-        const Json j = Json::parse(fromJuce(file.loadFileAsString()), nullptr, false);
-        if (!j.is_object() || !j.contains("device") || !j.contains("name") || !j["name"].is_string()) continue;
-        auto device = deviceFromJson(j["device"]);
-        if (!device) continue;
-        device->id = {};
-        const auto category = j.find("category");
-        mine_.push_back({j["name"].get<std::string>(), category != j.end() && category->is_string() ? category->get<std::string>() : std::string(), std::move(*device)});
-    }
+    mine_ = readLibraryPresets(folder_);
     std::stable_sort(mine_.begin(), mine_.end(), [](const UserPreset& a, const UserPreset& b) { return toJuce(a.name).compareNatural(toJuce(b.name)) < 0; });
 }
 

@@ -186,6 +186,8 @@ Result<std::vector<SoundFontPreset>> listSoundFontPresets(const std::string& pat
     if (!in.openedOk()) return makeError("not_found", "The SoundFont \"" + path + "\" cannot be opened.", "Give the absolute path of an existing .sf2 file.");
     const auto chunks = findChunks(file, in);
     if (!chunks) return chunks.error();
+    // A readable program list alone is not enough for switching away from a working instrument.
+    if (const std::string defect = findDefect(in, *chunks); !defect.empty()) return invalid(file, defect);
     const auto table = chunks->find("phdr");
     if (table == chunks->end() || table->second.records(kPhdr) < 2) return invalid(file, "it lists no presets.");
     const auto bytes = readChunk(in, table->second);

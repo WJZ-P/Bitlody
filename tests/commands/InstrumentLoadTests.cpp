@@ -189,6 +189,7 @@ TEST_CASE("library_search separates instrument_file from decodable samples in th
     const auto keys = rig.ok("library_search", {{"kind", "instrument_file"}, {"query", "Kontakt"}});
     REQUIRE(keys.at("total") == 1);
     CHECK(keys.at("results").front().at("use") == cmd::pathText(nki));
+    CHECK(keys.at("results").front().at("availability") == "needs_link");
     const auto audio = rig.ok("library_search", {{"kind", "sample"}, {"query", "TestGrand"}});
     REQUIRE(audio.at("total") == 1);
     CHECK(audio.at("results").front().at("use") == cmd::pathText(sample));
@@ -196,6 +197,11 @@ TEST_CASE("library_search separates instrument_file from decodable samples in th
     const auto mixed = rig.ok("library_search", {{"query", "TestGrand"}, {"limit", 1}});
     CHECK(mixed.at("total") == 4);
     CHECK(mixed.at("results").size() == 1);
+    REQUIRE(nki.deleteFile());
+    const auto missing = rig.ok("library_search", {{"kind", "instrument_file"}, {"query", "Kontakt"}});
+    REQUIRE(missing.at("results").size() == 1);
+    CHECK(missing.at("results").front().at("availability") == "missing");
+    CHECK(rig.ok("library_search", {{"kind", "instrument_file"}, {"refresh", true}}).at("total") == 2);
     rig.ok("library_folder_remove", {{"folder", cmd::pathText(root)}});
     CHECK(rig.ok("library_search", {{"kind", "instrument_file"}}).at("total") == 0);
 }

@@ -178,21 +178,7 @@ const std::vector<UserPreset>& PresetStore::all() {
     if (folder_ == juce::File() || !folder_.isDirectory()) return items_;
     const auto changed = folder_.getLastModificationTime();
     if (loaded_ && changed == read_) return items_;
-    items_.clear();
-    for (const auto& file : folder_.findChildFiles(juce::File::findFiles, false, "*.json")) {
-        const Json j = Json::parse(fromJuce(file.loadFileAsString()), nullptr, false);
-        if (!j.is_object() || !j.contains("device") || !j.contains("name") || !j["name"].is_string()) continue;
-        auto device = deviceFromJson(j["device"]);
-        if (!device) continue;
-        device->id = {};
-        const auto category = j.find("category");
-        juce::File instrument;
-        if (const auto it = j.find("instrument_file"); it != j.end() && it->is_string()) {
-            const auto path = toJuce(it->get<std::string>());
-            if (juce::File::isAbsolutePath(path)) instrument = juce::File(path);
-        }
-        items_.push_back({j["name"].get<std::string>(), category != j.end() && category->is_string() ? category->get<std::string>() : std::string(), std::move(*device), instrument});
-    }
+    items_ = readLibraryPresets(folder_);
     std::stable_sort(items_.begin(), items_.end(), [](const UserPreset& a, const UserPreset& b) { return lowerCase(a.name) < lowerCase(b.name); });
     read_ = changed;
     loaded_ = true;
@@ -200,15 +186,7 @@ const std::vector<UserPreset>& PresetStore::all() {
 }
 
 Result<const UserPreset*> PresetStore::linkedInstrument(const PluginRef& plugin, const juce::File& file) {
-    if (!file.hasFileExtension("nki") || plugin.identifier.empty() || !host::isKontakt(plugin)) return nullptr;
-    const UserPreset* linked = nullptr;
-    for (const auto& p : all()) {
-        if (p.instrumentFile != file || !p.device.isPlugin() || p.device.plugin.identifier != plugin.identifier || !host::isKontakt(p.device.plugin)) continue;
-        if (linked) return makeError("ambiguous", "More than one Kontakt preset is linked to " + pathText(file) + ".", "Use preset_apply by name or keep only one association.");
-        if (p.device.pluginState->empty()) return makeError("invalid_file", "The linked preset has no Kontakt state.", "Save the loaded rack again with preset_save.");
-        linked = &p;
-    }
-    return linked;
+    return linkedInstrumentPreset(all(), plugin, file);
 }
 
 Result<void> PresetStore::save(UserPreset preset, bool replace) {

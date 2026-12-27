@@ -452,14 +452,26 @@ void loadInstrument(CommandContext& context, const Args& args, const MemoryPtr& 
     const auto file = localInstrumentFile(args, "file");
     if (!file) return done(nothingChanged(file.error()));
     const auto fullPath = pathText(*file);
+    if (args.boolean("replace_instrument") && !file->hasFileExtension("sf2"))
+        return done(nothingChanged(makeError("invalid_params", "replace_instrument only applies to a SoundFont (.sf2).")));
     if (file->hasFileExtension("sf2")) {
-        if (device.type != "soundfont") return done(nothingChanged(makeError("wrong_type", "An .sf2 file needs the built-in soundfont instrument.")));
+        if (device.type != "soundfont" && (!args.boolean("replace_instrument") || owner->type != TrackType::instrument || instrumentOf(context.session, *owner) != &device))
+            return done(nothingChanged(makeError("wrong_type", "An .sf2 file needs the built-in soundfont instrument.")));
         const auto presets = listSoundFontPresets(fullPath);
         if (!presets) return done(nothingChanged(presets.error()));
         const int bank = args.integer("bank"), program = args.integer("program");
         if (std::none_of(presets->begin(), presets->end(), [&](const auto& p) { return p.bank == bank && p.program == program; }))
             return done(nothingChanged(makeError("not_found", "This SoundFont has no program " + std::to_string(program) + " in bank " + std::to_string(bank) + ".", "Choose a bank and program present in the file.")));
-        return done(commitInstrument(context, *id, *file, {{"file", fullPath}, {"bank", bank}, {"program", program}}));
+        const Json patch{{"file", fullPath}, {"bank", bank}, {"program", program}};
+        if (device.type == "soundfont") return done(commitInstrument(context, *id, *file, patch));
+        // The old instrument, including any associated automation, stays intact until the file
+        // and program have both passed validation and its replacement is ready to commit.
+        const Args replacement({{"track", owner->id.str()}, {"device", "soundfont"}, {"name", fromJuce(file->getFileNameWithoutExtension())}, {"state", patch}});
+        return done(runEdit(context, context.session.chinese() ? "切换到 SoundFont" : "Switch to SoundFont", [&](EditScope& s) -> Result<Outcome> {
+            auto out = addOne(s, replacement, *memory);
+            if (out) out->data.update(patch);
+            return out;
+        }));
     }
     if (args.has("bank") || args.has("program")) return done(nothingChanged(makeError("invalid_params", "bank and program are only for SoundFont (.sf2) files.")));
     if (file->hasFileExtension("vstpreset")) return loadVstPreset(context, *id, *file, memory, done);
@@ -646,6 +658,7 @@ void addDeviceCommands(CommandRegistry& registry, const MemoryPtr& memory) {
     load.kind = CommandKind::edit;
     load.params = {optional("track", schema::text("Track id or name. Defaults to its instrument when device is omitted")), target(),
                    required("file", schema::text("Absolute local path to an .nki, .vstpreset, .sf2 or audio file")),
+                   optional("replace_instrument", schema::boolean("For .sf2 only, replace a different instrument including its automation. Default false.")),
                    optional("bank", schema::integer("SoundFont bank, default 0", 0, 16383)), optional("program", schema::integer("SoundFont program, default 0", 0, 127))};
     load.runAsync = [memory](CommandContext& context, const Args& args, CommandDone done) { loadInstrument(context, args, memory, done); };
     registry.add(std::move(load));

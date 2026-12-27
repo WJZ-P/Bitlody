@@ -22,10 +22,12 @@ struct Entry {
     static Entry parse(std::string_view key);
     static Kind kindOf(std::string_view key) noexcept;      // the same without the rest, for every row of every picture
     std::string key() const;
+    bool instrumentFile() const noexcept;
 
     friend bool operator==(const Entry& a, const Entry& b) { return a.kind == b.kind && a.id == b.id && a.preset == b.preset; }
 };
 
+bool isInstrumentFile(std::string_view path) noexcept;
 std::string placed(std::string_view place, std::string_view key);
 std::string_view bareKey(std::string_view key) noexcept;            // without the place
 

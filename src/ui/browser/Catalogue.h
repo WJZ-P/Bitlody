@@ -3,6 +3,7 @@
 // names, icons and colours, and the folders they are sorted into.
 //
 // The functions named after a tab answer TreeView::childrenOf(): the rows of a folder, "" for the top level.
+#include "api/LibraryPreset.h"
 #include "core/Signal.h"
 #include "devices/Device.h"
 #include "host/PluginHost.h"
@@ -19,10 +20,7 @@
 
 namespace bitlody::ui::browser {
 
-struct UserPreset {
-    std::string name, category;
-    Device device;                      // without an id
-};
+using UserPreset = LibraryPreset;
 
 class Catalogue {
 public:
@@ -41,6 +39,8 @@ public:
     Failure failureOf(const Entry& entry) const;            // of Entry::Kind::failed, in the language of the interface
     std::optional<DragItem> dragOf(const Entry& entry);
     bool isUserPreset(const Entry& entry);
+    const UserPreset* userPreset(const Entry& entry) const;
+    const std::vector<UserPreset>& userPresets() const noexcept { return mine_; }
     const PluginInfo* pluginOf(const Entry& entry) const;   // valid until the catalog changes
 
     // A sound ready to be tried.
@@ -72,8 +72,6 @@ public:
     static constexpr int kPluginColor = 9;
 
 private:
-    const std::vector<UserPreset>& userPresets() const noexcept { return mine_; }
-    const UserPreset* userPreset(const Entry& entry) const;
     TreeItem presetItem(const DeviceSpec& spec, const DevicePreset& preset) const;
     TreeItem userItem(const UserPreset& preset) const;
     TreeItem pluginItem(const PluginInfo& plugin) const;

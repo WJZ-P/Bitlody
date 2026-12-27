@@ -15,12 +15,12 @@ std::vector<juce::File> sampleFolders(Session& session) {
     return out;
 }
 
-std::vector<SampleFile> SampleIndex::files(const std::vector<juce::File>& folders) {
+std::vector<SampleFile> SampleIndex::files(const std::vector<juce::File>& folders, bool refresh) {
     static constexpr double kFreshSeconds = 60.0;
     static constexpr std::size_t kMostFiles = 200'000;
     const std::lock_guard lock(mutex_);
     const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
-    if (folders == folders_ && !files_.empty() && now - read_ < kFreshSeconds) return files_;
+    if (!refresh && folders == folders_ && !files_.empty() && now - read_ < kFreshSeconds) return files_;
     files_.clear();
     for (const auto& folder : folders)
         host::forEachFile(folder, MediaPool::supportedPatterns() + ";*.nki;*.sf2;*.vstpreset", [&](const juce::File& file) {

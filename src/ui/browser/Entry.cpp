@@ -1,5 +1,6 @@
 #include "ui/browser/Entry.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace bitlody::ui::browser {
@@ -12,6 +13,20 @@ constexpr std::pair<std::string_view, Entry::Kind> kKinds[] = {
     {"file", Entry::Kind::file},   {"folder", Entry::Kind::folder}, {"media", Entry::Kind::media},   {"clip", Entry::Kind::clip}};
 
 }  // namespace
+
+bool isInstrumentFile(std::string_view path) noexcept {
+    const auto dot = path.rfind('.');
+    if (dot == std::string_view::npos) return false;
+    const auto ext = path.substr(dot);
+    const auto matches = [ext](std::string_view expected) {
+        return std::equal(ext.begin(), ext.end(), expected.begin(), expected.end(), [](char a, char b) {
+            return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b;
+        });
+    };
+    return matches(".nki") || matches(".vstpreset") || matches(".sf2");
+}
+
+bool Entry::instrumentFile() const noexcept { return kind == Kind::file && isInstrumentFile(id); }
 
 std::string_view bareKey(std::string_view key) noexcept {
     const auto end = key.rfind(kPlaceEnd);

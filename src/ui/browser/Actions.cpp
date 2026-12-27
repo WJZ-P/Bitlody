@@ -41,12 +41,15 @@ Tick Actions::playhead() const {
 }
 
 std::optional<DragItem> Actions::drag(const std::vector<Entry>& entries) {
+    // Instrument files must be validated for the target. They never become audio clips.
+    if (std::any_of(entries.begin(), entries.end(), [](const Entry& entry) { return entry.instrumentFile(); })) return std::nullopt;
     std::vector<juce::File> files;
     for (const auto& e : entries)
         if (e.kind == Entry::Kind::file) files.push_back(fileOf(ui_, e));
     if (!files.empty()) return fileDrag(ui_, files);
     if (entries.empty()) return std::nullopt;
     const Entry& e = entries.front();
+    if (!shelves_.presetProblem(e).empty()) return std::nullopt;
     if (isSound(e.kind)) return shelves_.catalogue.dragOf(e);
     if (e.kind == Entry::Kind::media)
         if (const auto id = MediaId::parse(e.id); id && ui_.project().findMedia(*id) != nullptr) return mediaDrag(ui_, *id);
@@ -89,11 +92,70 @@ void Actions::putAll(const std::vector<Entry>& entries, Where where) {
 }
 
 void Actions::load(const Entry& e) {
+    if (e.instrumentFile()) return useInstrument(e);
+    if (const auto problem = shelves_.presetProblem(e); !problem.empty()) {
+        if (ui_.overlay) ui_.overlay->toast(problem, Overlay::Tone::warning);
+        return;
+    }
     if (e.kind != Entry::Kind::clip) {
         put(e, Where::best);
         return;
     }
     if (const auto id = ClipId::parse(e.id)) showInSong(*id);
+}
+
+void Actions::useInstrument(const Entry& e) {
+    const auto choice = shelves_.instrument(e);
+    if (!choice.loadable()) {
+        if (ui_.overlay) ui_.overlay->toast(choice.hint, Overlay::Tone::info);
+        return;
+    }
+    const auto* facts = shelves_.samples.facts(e.id);
+    if (!facts) return;
+    const bool replace = choice.state == InstrumentChoice::State::replace;
+    Json args{{"file", e.id}, {"device", choice.target.str()}};
+    if (fileOf(ui_, e).hasFileExtension("sf2")) {
+        args.update({{"bank", facts->bank}, {"program", facts->program}});
+        if (replace) args["replace_instrument"] = true;
+    }
+    auto load = safely([this, e, args, revision = ui_.doc().revision(), track = ui_.editor().track] {
+        if (ui_.doc().revision() != revision || ui_.editor().track != track) {
+            if (ui_.overlay) ui_.overlay->toast(ui_.tr("The target changed. Select the sound again.", "目标已变化，请重新选择音色。"));
+            return;
+        }
+        CommandContext context{ui_.session, ui_.doc(), Actor::user()};
+        ui_.session.commands().execute(context, "instrument_load", args, [this, e, alive = std::weak_ptr<int>(alive_)](CommandResult result) {
+            if (alive.expired()) return;
+            if (result) {
+                shelves_.favourites.used(e);
+                if (isPlaying && isPlaying(e) && listen) listen(e);
+            } else {
+                if (result.error().code == "not_found") shelves_.samples.refresh();
+                if (ui_.overlay) ui_.overlay->toast(errorText(result.error(), ui_.chinese), Overlay::Tone::error);
+            }
+        });
+    });
+    if (!replace) return load();
+    if (!ui_.overlay) return;
+    ui_.overlay->showDialog(ui_.tr("Switch to SoundFont?", "切换到 SoundFont？"),
+        ui_.tr("This replaces the track’s instrument and its automation. Undo restores both.", "将替换此轨道的乐器及其自动化。可通过撤销一起恢复。"),
+        {{ui_.tr("Cancel", "取消"), DialogButton::Role::cancel, {}}, {ui_.tr("Switch", "切换"), DialogButton::Role::primary, std::move(load)}});
+}
+
+void Actions::linkRack(const Entry& e, DeviceId device) {
+    if (!ui_.overlay || !device) return;
+    const auto file = fileOf(ui_, e);
+    ui_.overlay->askText(ui_.tr("Load the NKI in Kontakt first, then name this rack", "请先在 Kontakt 中载入此 NKI，再为当前机架命名"),
+        fromJuce(file.getFileNameWithoutExtension()), [this, e, device, revision = ui_.doc().revision(), alive = std::weak_ptr<int>(alive_)](std::string name) {
+            if (alive.expired() || name.empty()) return;
+            if (ui_.doc().revision() != revision || shelves_.instrument(e).target != device) {
+                if (ui_.overlay) ui_.overlay->toast(ui_.tr("Kontakt changed. Try linking again.", "Kontakt 已变化，请重新关联。"));
+                return;
+            }
+            if (!ui_.run("preset_save", {{"device", device.str()}, {"name", name}, {"instrument_file", e.id}})) return;
+            shelves_.catalogue.refresh();
+            if (ui_.overlay) ui_.overlay->toast(ui_.tr("Rack linked", "机架已关联"), Overlay::Tone::success);
+        });
 }
 
 void Actions::showInSong(ClipId id) {
@@ -234,7 +296,7 @@ std::vector<MenuItem> Actions::menu(const std::vector<Entry>& entries) {
     }
     const Entry e = entries.front();
     const bool several = entries.size() > 1;
-    if (!several && Shelves::canListen(e.kind) && listen) {
+    if (!several && Shelves::canListen(e.kind) && listen && shelves_.presetProblem(e).empty() && (!e.instrumentFile() || shelves_.describe(e).canPlay)) {
         const bool playing = isPlaying && isPlaying(e);
         items.push_back(item(playing ? ui_.tr("Stop", "停止试听") : ui_.tr("Listen", "试听"), playing ? "stop.fill" : "play.fill", safely([this, e] { listen(e); })));
         items.push_back(MenuItem::line());
@@ -261,6 +323,21 @@ void Actions::addClip(const Entry& e, std::vector<MenuItem>& items) {
 }
 
 void Actions::addPlacing(const Entry& e, const std::vector<Entry>& entries, std::vector<MenuItem>& items) {
+    if (e.instrumentFile() && entries.size() == 1) {
+        const auto choice = shelves_.instrument(e);
+        if (choice.state == InstrumentChoice::State::needsLink) {
+            if (choice.target) items.push_back(item(ui_.tr("Open Kontakt", "打开 Kontakt"), "arrow-square-out",
+                safely([this, id = choice.target] { if (ui_.window.onPluginWindow) ui_.window.onPluginWindow(id); })));
+            items.push_back(item(ui_.tr("Link current Kontakt rack…", "关联当前 Kontakt 机架…"), "link-simple", safely([this, e, id = choice.target] { linkRack(e, id); })));
+            items.back().enabled = static_cast<bool>(choice.target);
+        } else {
+            items.push_back(item(choice.loadable() ? ui_.tr("Load on the selected track", "载入选中轨道") : choice.status,
+                                 "piano-keys", safely([this, e] { useInstrument(e); })));
+            items.back().enabled = choice.loadable();
+        }
+        items.push_back(item(ui_.tr("Read folders again", "重新读取文件夹"), "arrow-clockwise", safely([this] { shelves_.samples.refresh(); })));
+        return;
+    }
     const auto dragged = drag(entries);
     if (!dragged) return;
     const DragContent content = contentOf(*dragged);

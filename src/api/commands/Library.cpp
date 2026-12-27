@@ -39,6 +39,7 @@ CommandOutput searchAnswer(Session& session, std::vector<SoundHit> hits, const A
         lines.push_back("\"" + query + "\" is not installed. The built-in \"" + similar->type + "\" (" + similar->name + ") comes closest.");
     for (const auto& h : hits) {
         list.push_back({{"use", h.use}, {"kind", h.kind}, {"detail", h.detail}, {"instrument", h.instrument}});
+        if (!h.availability.empty()) list.back()["availability"] = h.availability;
         std::string line = h.use + " | " + h.kind;
         const auto sentence = h.detail.size() > 160 ? h.detail.find(". ") : std::string::npos;      // the first one of a long text will do
         if (!h.detail.empty()) line += " | " + h.detail.substr(0, sentence == std::string::npos ? sentence : sentence + 1);
@@ -61,10 +62,18 @@ void search(CommandContext& context, const Args& args, const MemoryPtr& memory, 
     if ((words.empty() && kind != "instrument_file") || folders.empty() || (!kind.empty() && !filesOnly)) return done(searchAnswer(session, std::move(hits), args));
     const auto found = std::make_shared<std::vector<SoundHit>>();
     memory->worker().run(
-        [found, words, kind, folders, limit = static_cast<std::size_t>(args.integer("limit", 20)), index = &memory->samples()] {
-            *found = searchLibraryFiles(index->files(folders), words, kind);
+        [found, words, kind, folders, limit = static_cast<std::size_t>(args.integer("limit", 20)), refresh = args.boolean("refresh"), index = &memory->samples()] {
+            *found = searchLibraryFiles(index->files(folders, refresh), words, kind);
             for (std::size_t i = 0; i < found->size() && i < limit; ++i) {
                 auto& hit = (*found)[i];
+                if (hit.kind == "instrument_file") {
+                    const juce::File file(toJuce(hit.use));
+                    if (!file.existsAsFile()) {
+                        hit.availability = "missing";
+                        hit.detail = "File missing. Reconnect the drive or search again with refresh.";
+                    } else if (file.hasFileExtension("nki")) hit.availability = "needs_link";
+                    else hit.availability = file.hasFileExtension("sf2") ? "requires_soundfont" : "requires_matching_vst3";
+                }
                 if (hit.kind != "sample") continue;
                 if (const auto reader = engine::openAudioFile(juce::File(toJuce(hit.use))); reader && reader->sampleRate > 0.0)
                     hit.detail = numberText(static_cast<double>(reader->lengthInSamples) / reader->sampleRate, 2) + " s";
@@ -76,14 +85,20 @@ void search(CommandContext& context, const Args& args, const MemoryPtr& memory, 
             const auto plugins = session.engine().plugins().plugins();
             for (std::size_t i = 0; i < limit; ++i) {
                 auto& hit = (*found)[i];
-                if (hit.kind != "instrument_file" || !toJuce(hit.use).endsWithIgnoreCase(".nki")) continue;
+                if (hit.availability != "needs_link") continue;
                 std::vector<std::string> links;
                 for (const auto& plugin : plugins) {
                     if (!host::isKontakt(plugin.ref)) continue;
                     const auto preset = store->linkedInstrument(plugin.ref, juce::File(toJuce(hit.use)));
-                    if (preset && *preset) links.push_back(plugin.ref.name + ": " + (*preset)->name);
+                    if (!preset) {
+                        hit.availability = "invalid_link";
+                        hit.detail = preset.error().message;
+                    } else if (*preset) links.push_back(plugin.ref.name + ": " + (*preset)->name);
                 }
-                if (!links.empty()) hit.detail = "instrument_load via linked preset: " + joined(links);
+                if (!links.empty()) {
+                    hit.availability = "linked";
+                    hit.detail = "instrument_load via linked preset: " + joined(links);
+                }
             }
             hits.insert(hits.end(), found->begin(), found->end());
             done(searchAnswer(session, std::move(hits), args));
@@ -267,7 +282,8 @@ void addLibraryCommands(CommandRegistry& registry, const MemoryPtr& memory) {
     c.description = "Finds instruments, effects, presets, installed plug-ins and files in library folders. Examples: {\"query\":\"warm bass\"}, {\"query\":\"kick\",\"kind\":\"sample\"}. "
                     "Without query it lists devices; kind instrument_file lists .nki (needs a linked preset), .vstpreset and .sf2 files for instrument_load. Use the first column as sound or device for track_edit or device_edit, or file for instrument_load or clip_edit.";
     c.kind = CommandKind::query;
-    c.params = {optional("query", schema::text("One to three plain words, English or Chinese")), optional("kind", schema::oneOf({"instrument", "effect", "note_effect", "preset", "plugin", "sample", "instrument_file"}, {})), optional("limit", schema::integer("Default 20", 1, 100))};
+    c.params = {optional("query", schema::text("One to three plain words, English or Chinese")), optional("kind", schema::oneOf({"instrument", "effect", "note_effect", "preset", "plugin", "sample", "instrument_file"}, {})), optional("limit", schema::integer("Default 20", 1, 100)),
+                optional("refresh", schema::boolean("Refresh the file index after a folder changes"))};
     c.runAsync = [memory](CommandContext& context, const Args& args, CommandDone done) { search(context, args, memory, std::move(done)); };
     registry.add(std::move(c));
 
@@ -294,7 +310,7 @@ void addLibraryCommands(CommandRegistry& registry, const MemoryPtr& memory) {
         f.run = [add](CommandContext& context, const Args& args) { return changeFolders(context, args, add); };
         registry.add(std::move(f));
     };
-    folderCommand("library_folder_add", "Add sample folder", "添加采样文件夹", "Adds a folder for library_search (.nki, .vstpreset, .sf2 and audio files) and the sample browser (audio files).", true);
+    folderCommand("library_folder_add", "Add sample folder", "添加采样文件夹", "Adds a folder of instruments (.nki, .vstpreset and .sf2) and audio to library_search and the browser.", true);
     folderCommand("library_folder_remove", "Remove sample folder", "移除采样文件夹", "Takes a folder out of the library. The files stay where they are.", false);
 }
 
