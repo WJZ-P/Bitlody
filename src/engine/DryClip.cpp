@@ -5,6 +5,11 @@
 
 namespace bitlody {
 
+bool sameDryClip(const Clip& a, const Clip& b) noexcept {
+    return a.type == b.type && a.start == b.start && a.length == b.length && a.offset == b.offset &&
+           a.loop == b.loop && a.loopLength == b.loopLength && a.audio == b.audio;
+}
+
 // A song with nothing but this clip in it.
 ProjectPtr dryClipSong(const Project& song, Clip clip) {
     auto alone = std::make_shared<Project>(Project::createEmpty());

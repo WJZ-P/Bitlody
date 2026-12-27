@@ -5,6 +5,7 @@
 
 namespace bitlody {
 
+bool sameDryClip(const Clip& a, const Clip& b) noexcept;
 ProjectPtr dryClipSong(const Project& song, Clip clip);
 
 }  // namespace bitlody

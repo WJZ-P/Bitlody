@@ -67,6 +67,7 @@ function(bitlody_add_assets)
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/*.json"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/lang/*.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/demos/*.bitlody"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/transcription/kong.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/docs/*.md")
     # Only the UI sizes go in the texture atlas. JUCE packages the 1024px artwork separately.
     foreach(size 16 24 32 48 64 96 192)

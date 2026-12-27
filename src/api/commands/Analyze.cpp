@@ -2,6 +2,7 @@
 // part of it, measures the mix and every track, and says what has changed since the last time.
 #include "api/ApiServer.h"
 #include "api/commands/Commands.h"
+#include "api/commands/transcription/Transcription.h"
 #include "api/commands/support/Describe.h"
 #include "api/commands/support/Operations.h"
 #include "api/commands/support/Paths.h"
@@ -338,6 +339,7 @@ void analyze(CommandContext& context, const Args& args, const MemoryPtr& memory,
 }  // namespace
 
 void addAnalyzeCommands(CommandRegistry& registry, const MemoryPtr& memory) {
+    addTranscriptionCommands(registry, memory);
     Command c;
     c.name = "analyze";
     c.title = "Analyze sound";

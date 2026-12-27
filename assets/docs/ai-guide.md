@@ -64,6 +64,13 @@ lead/8@3: C5:3 B4 A4:4 | [G4 A4 B4]:2 D5:6
 - Two tracks that fight for the same range: choose who leads, cut the other there by 2 to 4 dB, or let one step back in rhythm or octave. Change the level before you reach for an effect.
 - Bass and kick stay in the middle; width belongs above about 150 Hz.
 
+## Transcribe a recording
+
+- Inspect one dry clip with `command_run {"command":"transcribe","params":{"op":"inspect","clip":"c42","start_s":0,"end_s":2}}`. The seconds are relative to the clip. To use song time, pass absolute quarter-note beats in `from` and `to` instead. Ask for raw samples only when needed.
+- Use `op=run` for a single-melody preview. Use `op=read` with its `result_id` and `cursor` to page through events. Use `op=revise` with `changes` to adjust or remove events by id. The original preview remains available. Scores are uncalibrated.
+- Only write reviewed events with `transcription_apply` and the revised `result_id`. This makes one new MIDI track. The source is unchanged. Recheck the source when it changes.
+- The default needs no model. For piano, check `transcription_model` first. Use `transcription_import` only with explicit user approval for that local file. Never download weights automatically. Request `models=piano.kong.fp32` to require that model.
+
 ## Undo and history
 
 - `history {"action":"list"}` shows who changed what: `h12` is one edit, `u3` a turn. `undo` takes back your last edit, `revert` an earlier one and keeps what came later, also the user's work on the same track.

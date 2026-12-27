@@ -6,23 +6,13 @@
 #include "ui/Overlay.h"
 
 #include <algorithm>
-#include <tuple>
 #include <utility>
 
 namespace bitlody::ui::audioclip {
 
-namespace {
-
-auto soundOf(const Clip& c) {
-    const AudioContent& a = c.audio;
-    return std::make_tuple(c.start, c.length, a.media, a.offsetSeconds, a.gainDb, a.fadeIn, a.fadeOut, a.stretch, a.bpm, a.semitones, a.reversed);
-}
-
-}  // namespace
-
 bool ClipAudition::Recipe::operator==(const Recipe& o) const {
     const auto sameTempo = [](const TempoPoint& a, const TempoPoint& b) { return a.pos == b.pos && a.bpm == b.bpm && a.ramp == b.ramp; };
-    return start == o.start && end == o.end && file == o.file && soundOf(clip) == soundOf(o.clip) && std::equal(tempo.begin(), tempo.end(), o.tempo.begin(), o.tempo.end(), sameTempo);
+    return start == o.start && end == o.end && file == o.file && sameDryClip(clip, o.clip) && std::equal(tempo.begin(), tempo.end(), o.tempo.begin(), o.tempo.end(), sameTempo);
 }
 
 ClipAudition::~ClipAudition() {
