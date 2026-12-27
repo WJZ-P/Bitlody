@@ -55,6 +55,7 @@ lead/8@3: C5:3 B4 A4:4 | [G4 A4 B4]:2 D5:6
 - Vary velocity by the role of a note: accents on the beats that carry the groove, ghost notes low, a slow rise into a new section. Random jitter does not sound human.
 - generate gives drums, chords and bass lines to start from; notes_transform changes notes that are there: another key, swing, humanized velocities. Then edit the result, it is raw material.
 - library_search finds sounds and presets by character ("soft pad", "8-bit lead"). Choose a preset first and change little; device_info shows the parameters with their units.
+- For local instruments, use library_search with kind "instrument_file", then instrument_load with the target track and the absolute file path. Use soundfont for .sf2 (bank/program), sampler for audio, and the matching VST3 instrument for .vstpreset. Kontakt .nki paths recall a linked Bitlody preset, not raw files. Only after the user has loaded the right rack in Kontakt, use preset_save with instrument_file to link it. Check with analyze.
 
 ## Checking a mix
 

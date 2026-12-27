@@ -1,6 +1,6 @@
 #pragma once
 // The user's sample folders. They are listed in the settings under "library.folders" and searched for audio
-// files by name. Reading large folders takes seconds, so the list of files is kept for a while.
+// and instrument files by name. Reading large folders takes seconds, so the list is kept for a while.
 #include "api/Session.h"
 
 #include <juce_core/juce_core.h>

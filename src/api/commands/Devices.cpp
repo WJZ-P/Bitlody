@@ -1,10 +1,19 @@
-// device_edit, the single commands for devices, and presets.
+// device_edit, the single commands for devices, instrument files and presets.
+#include "api/ApiServer.h"
 #include "api/commands/Commands.h"
 #include "api/commands/support/Describe.h"
 #include "api/commands/support/MediaFiles.h"
 #include "api/commands/support/Operations.h"
+#include "api/commands/support/Paths.h"
+#include "devices/analog/SoundFont.h"
+#include "engine/MediaPool.h"
+#include "host/InstrumentFile.h"
 
 #include <algorithm>
+#include <exception>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace bitlody::cmd {
 
@@ -319,6 +328,149 @@ Result<Outcome> setOneState(EditScope& s, const Args& a) {
     return deviceOutcome(s, {*id, {}});
 }
 
+// -------------------------------------------------------------------------------- instrument files
+Result<DeviceId> instrumentTarget(CommandContext& context, const Args& args) {
+    TrackId within;
+    if (args.has("track")) {
+        const auto track = findTrack(context.project(), args.text("track"));
+        if (!track) return track.error();
+        within = *track;
+    }
+    if (args.has("device")) return findDevice(context.project(), args.text("device"), within);
+    if (!within) return makeError("missing_target", "Which instrument?", "Give a device id or a track; song_read lists them.");
+    const auto& track = *context.project().findTrack(within);
+    if (const auto* d = instrumentOf(context.session, track)) return d->id;
+    return makeError("missing_target", trackName(track) + " has no instrument.", "Add one with device_edit first.");
+}
+
+CommandResult commitInstrument(CommandContext& context, DeviceId id, const juce::File& file, Json patch, std::string pluginState = {}) {
+    return runEdit(context, context.session.chinese() ? "加载乐器音色" : "Load instrument", [&](EditScope& s) -> Result<Outcome> {
+        if (!pluginState.empty()) {
+            Device& d = *s.song.editDevice(id);
+            d.pluginState = std::move(pluginState);
+            d.params.clear();     // overrides belong to the old instrument, not the new rack
+        } else if (auto r = putState(s, id, patch); !r) {
+            return r.error();
+        }
+        auto out = deviceOutcome(s, {id, {}});
+        out.data["file"] = pathText(file);
+        std::string description = fromJuce(file.getFileName());
+        if (patch.contains("bank")) {
+            out.data.update(patch);
+            description += " (bank " + patch["bank"].dump() + ", program " + patch["program"].dump() + ")";
+        } else if (patch.contains("sample")) {
+            out.data["sample"] = s.song.findDevice(id)->state->at("sample");
+        }
+        out.text = [describe = std::move(out.text), description](const Project& p) { return describe(p) + ": loaded " + description; };
+        return out;
+    });
+}
+
+void loadKontakt(CommandContext& context, DeviceId id, const juce::File& file, const MemoryPtr& memory, const CommandDone& done) {
+    if (context.isProposal()) return done(nothingChanged(makeError("not_allowed", "Kontakt files cannot be loaded in a proposal.", "Run instrument_load on the open song.")));
+    const auto before = context.doc.snapshot();
+    const auto* target = before->findDevice(id);
+    const auto* info = target->isPlugin() ? context.session.engine().plugins().resolve(target->plugin) : nullptr;
+    if (target->isPlugin() && !info) return done(nothingChanged(makeError("not_found", "The target plug-in is not installed or scanned.", "Run plugin_scan and check plugin_list for Kontakt.")));
+    if (!info || !info->isInstrument || !host::isKontakt(info->ref))
+        return done(nothingChanged(makeError("wrong_type", "An .nki file needs a Kontakt instrument.", "Add the scanned Kontakt plug-in to an instrument track first.")));
+
+    auto& store = memory->presets(context.session);
+    const auto linked = store.linkedInstrument(info->ref, file);
+    if (!linked) return done(nothingChanged(linked.error()));
+    if (!*linked) return done(nothingChanged(makeError("preset_required", "This .nki has no linked Kontakt preset.",
+        "Load the instrument in Kontakt once and use preset_save with instrument_file set to this exact path. Alternatively, load a matching .vstpreset.")));
+
+    // Use the exact match. Looking up its name again would allow a different plug-in of the same name.
+    const Sound preset{(*linked)->device, DeviceKind::instrument, (*linked)->name};
+    done(runEdit(context, context.session.chinese() ? "加载乐器音色" : "Load instrument", [&](EditScope& s) -> Result<Outcome> {
+        applyPreset(store, *s.song.editDevice(id), preset);
+        auto out = deviceOutcome(s, {id, {}});
+        out.data.update({{"file", pathText(file)}, {"source", "preset"}, {"preset", preset.preset}});
+        out.text = [describe = std::move(out.text), name = preset.preset](const Project& p) { return describe(p) + ": source=preset \"" + name + "\""; };
+        return out;
+    }));
+}
+
+void loadVstPreset(CommandContext& context, DeviceId id, const juce::File& file, const MemoryPtr& memory, const CommandDone& done) {
+    if (context.isProposal()) return done(nothingChanged(makeError("not_allowed", "Load VST3 presets on the open song, not in a proposal.")));
+    const auto before = context.doc.snapshot();
+    const auto* target = before->findDevice(id);
+    const auto* info = target->isPlugin() ? context.session.engine().plugins().resolve(target->plugin) : nullptr;
+    if (!info || !info->isInstrument || info->ref.format != "VST3")
+        return done(nothingChanged(makeError("wrong_type", "A .vstpreset needs the matching installed VST3 instrument.", "Run plugin_scan and select the right instrument.")));
+
+    // Only pass the local catalogue entry to the helper, never a binary path from a song.
+    const auto plugin = info->ref;
+    const auto program = context.session.options().scannerProgram;
+    const auto settings = context.session.options().settingsDir;
+    const auto call = currentCall();
+    const auto result = std::make_shared<Result<std::string>>(makeError("cancelled", "VST3 preset loading was cancelled."));
+    call->report(0.1, "loading VST3 preset");
+    memory->worker().run(
+        [plugin, file, program, settings, call, result] {
+            if (call->cancelled) return;
+            try {
+                *result = host::loadVst3Preset(plugin, file, program, settings);
+            } catch (const std::exception& e) {
+                *result = makeError("load_failed", std::string("VST3 preset loading failed: ") + e.what());
+            }
+        },
+        [context, before, id, file, call, result, done]() mutable {
+            if (call->cancelled) return done(nothingChanged(makeError("cancelled", "VST3 preset loading was cancelled.")));
+            if (!*result) return done(nothingChanged(result->error()));
+            if ((*result)->empty()) return done(nothingChanged(makeError("load_failed", "VST3 preset did not return an instrument state.")));
+            // Holding the snapshot keeps the old Cow node alive. Edits to other tracks are fine.
+            const Track* oldTrack = nullptr;
+            const Track* newTrack = nullptr;
+            const auto* oldDevice = before->findDevice(id, &oldTrack);
+            const auto* newDevice = context.project().findDevice(id, &newTrack);
+            if (oldDevice != newDevice || oldTrack->id != newTrack->id || context.doc.inGroup())
+                return done(nothingChanged(makeError("conflict", "The target changed or is being edited while the VST3 preset was loading.", "Check song_read and try again.")));
+            done(commitInstrument(context, id, file, Json::object(), std::move(**result)));
+        });
+}
+
+Result<juce::File> localInstrumentFile(const Args& args, const char* key) {
+    const auto path = toJuce(args.text(key)).trim().unquoted();
+#if JUCE_WINDOWS
+    const bool local = juce::File::isAbsolutePath(path) && path.length() > 2 && path[1] == ':';
+#else
+    const bool local = path.startsWithChar('/') && !path.startsWith("//");
+#endif
+    if (!local) return makeError("invalid_params", std::string(key) + ": give an absolute local path, not a URL or relative path.");
+    return readExistingFile(fromJuce(path), key);
+}
+
+void loadInstrument(CommandContext& context, const Args& args, const MemoryPtr& memory, const CommandDone& done) {
+    const auto id = instrumentTarget(context, args);
+    if (!id) return done(nothingChanged(id.error()));
+    const Track* owner = nullptr;
+    const Device& device = *context.project().findDevice(*id, &owner);
+    if (owner->locked && context.actor.isAi()) return done(nothingChanged(makeError("locked", trackName(*owner) + " is locked by the user.", "Ask the user to unlock it.")));
+
+    const auto file = localInstrumentFile(args, "file");
+    if (!file) return done(nothingChanged(file.error()));
+    const auto fullPath = pathText(*file);
+    if (file->hasFileExtension("sf2")) {
+        if (device.type != "soundfont") return done(nothingChanged(makeError("wrong_type", "An .sf2 file needs the built-in soundfont instrument.")));
+        const auto presets = listSoundFontPresets(fullPath);
+        if (!presets) return done(nothingChanged(presets.error()));
+        const int bank = args.integer("bank"), program = args.integer("program");
+        if (std::none_of(presets->begin(), presets->end(), [&](const auto& p) { return p.bank == bank && p.program == program; }))
+            return done(nothingChanged(makeError("not_found", "This SoundFont has no program " + std::to_string(program) + " in bank " + std::to_string(bank) + ".", "Choose a bank and program present in the file.")));
+        return done(commitInstrument(context, *id, *file, {{"file", fullPath}, {"bank", bank}, {"program", program}}));
+    }
+    if (args.has("bank") || args.has("program")) return done(nothingChanged(makeError("invalid_params", "bank and program are only for SoundFont (.sf2) files.")));
+    if (file->hasFileExtension("vstpreset")) return loadVstPreset(context, *id, *file, memory, done);
+    if (file->hasFileExtension("nki")) return loadKontakt(context, *id, *file, memory, done);
+    if (!juce::WildcardFileFilter(MediaPool::supportedPatterns(), {}, {}).isFileSuitable(*file))
+        return done(nothingChanged(makeError("unsupported_format", "Expected .nki, .vstpreset, .sf2 or a sampler recording.", "Audio: " + fromJuce(MediaPool::supportedPatterns()) + ".")));
+    if (device.type != "sampler") return done(nothingChanged(makeError("wrong_type", "An audio file needs the built-in sampler instrument.", "To put audio on the timeline instead, use media_import.")));
+    // As in the sampler's file chooser, only the marks belonging to the old recording are reset.
+    done(commitInstrument(context, *id, *file, {{"sample", fullPath}, {"start", nullptr}, {"end", nullptr}, {"loopStart", nullptr}, {"loopEnd", nullptr}, {"slices", nullptr}}));
+}
+
 // ---------------------------------------------------------------------------------------- presets
 struct PresetEntry {
     std::string name, category, owner;      // owner: type of the device, or name of the plug-in
@@ -364,13 +516,29 @@ Result<DeviceId> selectedDevice(CommandContext& context, const Args& args) {
 }
 
 CommandResult savePreset(CommandContext& context, const Args& args, Memory& memory) {
-    const auto id = selectedDevice(context, args);
+    const bool link = args.has("instrument_file");
+    const auto id = link ? instrumentTarget(context, args) : selectedDevice(context, args);
     if (!id) return id.error();
     const std::string name(trimmed(args.text("name")));
     if (name.empty()) return makeError("invalid_params", "name: a preset needs a name.");
+    juce::File instrument;
+    PluginRef plugin;
+    if (link) {
+        if (context.isProposal()) return makeError("not_allowed", "Link Kontakt presets on the open song, not in a proposal.");
+        const auto file = localInstrumentFile(args, "instrument_file");
+        if (!file) return file.error();
+        if (!file->hasFileExtension("nki")) return makeError("invalid_params", "instrument_file must be a Kontakt .nki file.");
+        const auto* d = context.project().findDevice(*id);
+        const auto* info = d->isPlugin() ? context.session.engine().plugins().resolve(d->plugin) : nullptr;
+        if (!info || !info->isInstrument || !host::isKontakt(info->ref)) return makeError("wrong_type", "instrument_file needs a scanned Kontakt VST3 instrument.");
+        if (!context.session.engine().plugin(*id)) return makeError("not_ready", "Kontakt is not ready.", "Wait until the instrument is loaded, then save the preset.");
+        plugin = info->ref;
+        instrument = *file;
+    }
     // What the user turned in the window of a plug-in is only in the plug-in until now.
     if (context.project().findDevice(*id)->isPlugin() && !context.isProposal()) context.session.engine().capturePluginStates();
-    UserPreset preset{name, std::string(trimmed(args.text("category"))), *context.project().findDevice(*id)};
+    UserPreset preset{name, std::string(trimmed(args.text("category"))), *context.project().findDevice(*id), instrument};
+    if (link) preset.device.plugin = plugin;
     PresetStore& store = memory.presets(context.session);
     if (preset.device.state->is_object()) {
         Json& state = preset.device.state.edit();
@@ -380,7 +548,9 @@ CommandResult savePreset(CommandContext& context, const Args& args, Memory& memo
     }
     const std::string kind = deviceKindText(preset.device);
     if (auto r = store.save(std::move(preset), args.boolean("replace")); !r) return r.error();
-    return answer({{"preset", name}, {"device", kind}}, "saved preset \"" + name + "\" for " + kind);
+    Json data = {{"preset", name}, {"device", kind}};
+    if (link) data["instrument_file"] = pathText(instrument);
+    return answer(std::move(data), "saved preset \"" + name + "\" for " + kind + (link ? " linked to " + pathText(instrument) : ""));
 }
 
 CommandResult removePreset(CommandContext& context, const Args& args, Memory& memory) {
@@ -466,14 +636,29 @@ void addDeviceCommands(CommandRegistry& registry, const MemoryPtr& memory) {
     };
     addTool(registry, std::move(tool));
 
+    Command load;
+    load.name = "instrument_load";
+    load.title = "Load instrument";
+    load.titleZh = "加载乐器音色";
+    load.description = "Loads a local file into an existing instrument by device or track. Use a .vstpreset for the matching VST3 plug-in. Find files with library_search, kind instrument_file or sample. "
+                       "Kontakt VST3: .nki recalls a rack explicitly linked by preset_save instrument_file (not in proposals); soundfont: .sf2; sampler: an audio file copied into the song. "
+                       "Undo restores the previous sound. Example: {\"track\":\"Piano\",\"file\":\"D:/Keys/Grand.nki\"}.";
+    load.kind = CommandKind::edit;
+    load.params = {optional("track", schema::text("Track id or name. Defaults to its instrument when device is omitted")), target(),
+                   required("file", schema::text("Absolute local path to an .nki, .vstpreset, .sf2 or audio file")),
+                   optional("bank", schema::integer("SoundFont bank, default 0", 0, 16383)), optional("program", schema::integer("SoundFont program, default 0", 0, 127))};
+    load.runAsync = [memory](CommandContext& context, const Args& args, CommandDone done) { loadInstrument(context, args, memory, done); };
+    registry.add(std::move(load));
+
     Command save;
     save.name = "preset_save";
     save.title = "Save preset";
     save.titleZh = "保存预设";
-    save.description = "Stores the sound of a device as a preset of the user, for all songs. Samples are stored with it.";
+    save.description = "Stores the sound of a device as a user preset for all songs. After manually loading a Kontakt rack, optionally link its .nki path for instrument_load. This records the current rack; it does not open or verify the .nki.";
     save.kind = CommandKind::file;
     save.advanced = true;
-    save.params = {track, selected, required("name", schema::text("Name of the preset")), optional("category", schema::text("E.g. \"Bass\"")), optional("replace", schema::boolean("Overwrite a preset of the same name"))};
+    save.params = {track, selected, required("name", schema::text("Name of the preset")), optional("category", schema::text("E.g. \"Bass\"")), optional("replace", schema::boolean("Overwrite a preset of the same name")),
+                   optional("instrument_file", schema::text("Absolute local .nki path for this loaded Kontakt VST3 rack. Give track or device. Omit to save without a link."))};
     save.run = [memory](CommandContext& context, const Args& args) { return savePreset(context, args, *memory); };
     registry.add(std::move(save));
 

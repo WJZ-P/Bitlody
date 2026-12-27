@@ -3,6 +3,7 @@
 #include "api/commands/support/Paths.h"
 #include "api/commands/support/SoundSearch.h"
 #include "core/ProjectJson.h"
+#include "host/InstrumentFile.h"
 
 #include <algorithm>
 #include <cmath>
@@ -185,7 +186,12 @@ const std::vector<UserPreset>& PresetStore::all() {
         if (!device) continue;
         device->id = {};
         const auto category = j.find("category");
-        items_.push_back({j["name"].get<std::string>(), category != j.end() && category->is_string() ? category->get<std::string>() : std::string(), std::move(*device)});
+        juce::File instrument;
+        if (const auto it = j.find("instrument_file"); it != j.end() && it->is_string()) {
+            const auto path = toJuce(it->get<std::string>());
+            if (juce::File::isAbsolutePath(path)) instrument = juce::File(path);
+        }
+        items_.push_back({j["name"].get<std::string>(), category != j.end() && category->is_string() ? category->get<std::string>() : std::string(), std::move(*device), instrument});
     }
     std::stable_sort(items_.begin(), items_.end(), [](const UserPreset& a, const UserPreset& b) { return lowerCase(a.name) < lowerCase(b.name); });
     read_ = changed;
@@ -193,14 +199,35 @@ const std::vector<UserPreset>& PresetStore::all() {
     return items_;
 }
 
+Result<const UserPreset*> PresetStore::linkedInstrument(const PluginRef& plugin, const juce::File& file) {
+    if (!file.hasFileExtension("nki") || plugin.identifier.empty() || !host::isKontakt(plugin)) return nullptr;
+    const UserPreset* linked = nullptr;
+    for (const auto& p : all()) {
+        if (p.instrumentFile != file || !p.device.isPlugin() || p.device.plugin.identifier != plugin.identifier || !host::isKontakt(p.device.plugin)) continue;
+        if (linked) return makeError("ambiguous", "More than one Kontakt preset is linked to " + pathText(file) + ".", "Use preset_apply by name or keep only one association.");
+        if (p.device.pluginState->empty()) return makeError("invalid_file", "The linked preset has no Kontakt state.", "Save the loaded rack again with preset_save.");
+        linked = &p;
+    }
+    return linked;
+}
+
 Result<void> PresetStore::save(UserPreset preset, bool replace) {
     all();
     preset.device.id = {};
+    if (preset.instrumentFile != juce::File()) {
+        if (!preset.instrumentFile.hasFileExtension("nki") || !preset.device.isPlugin() || !host::isKontakt(preset.device.plugin) || preset.device.plugin.identifier.empty())
+            return makeError("wrong_type", "Only a Kontakt VST3 preset can be associated with an .nki file.");
+        if (preset.device.pluginState->empty()) return makeError("not_ready", "Kontakt returned no rack state.", "Load the instrument in Kontakt first.");
+        const auto linked = linkedInstrument(preset.device.plugin, preset.instrumentFile);
+        if (!linked) return linked.error();
+        if (*linked && !sameName((*linked)->name, preset.name)) return makeError("exists", "This file is already linked to preset \"" + (*linked)->name + "\".", "Update that preset by name with replace, or remove its link first.");
+    }
     const auto same = std::find_if(items_.begin(), items_.end(), [&](const UserPreset& p) { return sameKind(p.device, preset.device) && sameName(p.name, preset.name); });
     if (same != items_.end() && !replace) return makeError("exists", "There is already a preset \"" + same->name + "\" for this device.", "Choose another name, or set \"replace\" to true.");
     if (folder_ != juce::File()) {
         folder_.createDirectory();
-        const Json j = {{"format", "bitlody-preset"}, {"version", 1}, {"name", preset.name}, {"category", preset.category}, {"device", deviceToJson(preset.device)}};
+        Json j = {{"format", "bitlody-preset"}, {"version", 1}, {"name", preset.name}, {"category", preset.category}, {"device", deviceToJson(preset.device)}};
+        if (preset.instrumentFile != juce::File()) j["instrument_file"] = pathText(preset.instrumentFile);
         const auto file = fileFor(same != items_.end() ? *same : preset);
         if (!file.replaceWithText(toJuce(prettyJson(j)), false, false, "\n")) return makeError("write_failed", "Could not write " + pathText(file) + ".", "Check that the settings folder is writable.");
         loaded_ = false;

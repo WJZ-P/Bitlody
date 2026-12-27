@@ -23,7 +23,7 @@ std::vector<SampleFile> SampleIndex::files(const std::vector<juce::File>& folder
     if (folders == folders_ && !files_.empty() && now - read_ < kFreshSeconds) return files_;
     files_.clear();
     for (const auto& folder : folders)
-        host::forEachFile(folder, MediaPool::supportedPatterns(), [&](const juce::File& file) {
+        host::forEachFile(folder, MediaPool::supportedPatterns() + ";*.nki;*.sf2;*.vstpreset", [&](const juce::File& file) {
             files_.push_back({file, fromJuce(file.getRelativePathFrom(folder).replaceCharacter('\\', '/'))});
             return files_.size() < kMostFiles;
         });

@@ -65,6 +65,12 @@
 
 「設定 → 外掛」裡點「尋找新外掛」，之後在瀏覽器的「外掛」裡能找到它們。掃描在單獨的處理程序裡進行，出問題的外掛會被跳過並列出原因，修好之後可以重試。按兩下裝置標題開啟外掛自己的視窗。
 
+### 讓 AI 選音色
+
+新增音色資料夾後，用 `library_search` 的 `instrument_file` 類別找檔案，再把目標軌道和完整路徑交給 `instrument_load`。SoundFont 支援 .sf2 的 bank 和 program（預設都是 0）；取樣器接受音訊檔；VST3 樂器可載入相符的 .vstpreset。
+
+Kontakt 的 .nki 並不是 VST3 預設。第一次請先在 Kontakt 裡載入音色，再用 `preset_save` 的 `instrument_file` 參數將**整個機架**的預設連結到該路徑。之後 AI 就能用 `instrument_load` 依路徑切換，也可復原。
+
 ## AI
 
 有兩種用法，可以同時用：

@@ -60,6 +60,7 @@ DeviceKind kindOf(const PluginInfo& plugin) noexcept;
 struct UserPreset {
     std::string name, category;
     Device device;                      // without an id
+    juce::File instrumentFile;          // optional explicit association, never part of Device
 };
 
 // Presets saved by the user, one JSON file each in <settings>/Presets. Without a settings folder (tests)
@@ -69,6 +70,8 @@ public:
     explicit PresetStore(juce::File folder) : folder_(std::move(folder)) {}
     const juce::File& folder() const noexcept { return folder_; }
     const std::vector<UserPreset>& all();                   // reads the folder again when it has changed
+    // No association returns nullptr. Ambiguous or unusable links are an error, never a guessed match.
+    Result<const UserPreset*> linkedInstrument(const PluginRef& plugin, const juce::File& file);
     // Fails when there is already a preset of this name for the same device, unless `replace` is set.
     Result<void> save(UserPreset preset, bool replace);
     Result<void> remove(const Device& device, const std::string& name);

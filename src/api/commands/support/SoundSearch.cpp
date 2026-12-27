@@ -106,11 +106,20 @@ std::vector<SoundHit> searchSounds(Session& session, PresetStore& presets, const
     return hits;
 }
 
-std::vector<SoundHit> searchSamples(const std::vector<SampleFile>& files, const SearchWords& words) {
+std::vector<SoundHit> searchLibraryFiles(const std::vector<SampleFile>& files, const SearchWords& words, const std::string& kind) {
     std::vector<SoundHit> hits;
-    if (words.empty()) return hits;
-    for (const auto& f : files)
-        if (const int score = rate(words, {{f.path, 3}, {fromJuce(f.file.getFileNameWithoutExtension()), 6}}); score > 0) hits.push_back({score, pathText(f.file), "sample", {}, false});
+    if (words.empty() && kind != "instrument_file") return hits;
+    for (const auto& f : files) {
+        const bool kontakt = f.file.hasFileExtension("nki");
+        const bool vst = f.file.hasFileExtension("vstpreset");
+        const bool instrument = kontakt || vst || f.file.hasFileExtension("sf2");
+        if (!kind.empty() && (kind == "instrument_file") != instrument) continue;
+        const auto device = kontakt ? "Kontakt VST3 (requires a preset_save association)" : vst ? "the matching VST3 instrument" : "soundfont";
+        const int score = rate(words, {{f.path, 3}, {fromJuce(f.file.getFileNameWithoutExtension()), 6}, {instrument ? device : "", 2}});
+        if (score <= 0) continue;
+        if (instrument) hits.push_back({score, pathText(f.file), "instrument_file", std::string("instrument_load on ") + device, true});
+        else hits.push_back({score, pathText(f.file), "sample", {}, false});
+    }
     std::stable_sort(hits.begin(), hits.end(), [](const SoundHit& a, const SoundHit& b) { return a.score > b.score; });
     return hits;
 }

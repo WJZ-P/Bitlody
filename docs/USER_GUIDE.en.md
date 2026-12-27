@@ -65,6 +65,12 @@ Every step can be undone (`Ctrl+Z`). The history button at the top lists them al
 
 In Settings → Plug-ins, choose “Look for new ones”. They then appear under “Plug-ins” in the browser. Scanning runs in its own process; plug-ins with problems are skipped and listed with the reason, and you can try them again once they are repaired. Double-click the title of a device to open the plug-in's own window.
 
+### Choosing sounds with AI
+
+After adding a library folder, use `library_search` with kind `instrument_file` to find files. Give `instrument_load` the target track and the absolute file path. Use SoundFont for .sf2 (bank and program default to 0), Sampler for audio, and the matching VST3 instrument for .vstpreset.
+
+Kontakt .nki files are not VST3 presets. Load the instrument in Kontakt once, then use `preset_save` with `instrument_file` to link the **whole rack** to that path. Later `instrument_load` recalls that preset by path; undo restores the previous sound.
+
 ## AI
 
 There are two ways, and you can use both at once:

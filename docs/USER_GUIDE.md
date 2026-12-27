@@ -65,6 +65,17 @@
 
 “设置 → 插件”里点“查找新插件”，之后在浏览器的“插件”里能找到它们。扫描在单独的进程里进行，出问题的插件会被跳过并列出原因，修好之后可以重试。双击设备标题打开插件自己的窗口。
 
+### 让 AI 选音色
+
+先在目标轨放好乐器。用 `library_folder_add` 添加音色目录后，`library_search --kind instrument_file` 会列出可选文件。已知绝对路径时可直接用 `instrument_load`。SoundFont 支持选择 `.sf2` 的 `bank` 和 `program`（默认均为 0）；采样器接受音频文件；VST3 乐器可加载与其匹配的 `.vstpreset`。
+
+Kontakt 的 `.nki` 不是 VST3 预设。第一次先在 Kontakt 中加载所需音色，再把**整个机架**存为与该路径关联的 Bitlody 预设。之后 AI 可以按相同路径切换，操作可撤销。下面的例子假设轨道名为 Piano：
+
+```powershell
+bitlody-cli call preset_save --track Piano --device instrument --name "Grand" --instrument-file "D:\Keys\Grand.nki"
+bitlody-cli call instrument_load --track Piano --file "D:\Keys\Grand.nki"
+```
+
 ## AI
 
 有两种用法，可以同时用：

@@ -9,11 +9,13 @@
 //     --gl-check <folder>         compare the OpenGL and the software renderer, write a report and quit
 //     --splash                    always show the small window while starting
 //     --scan-plugin ...           internal: scan one plug-in in this process
+//     --prepare-instrument ...    internal: validate a VST3 preset in this process
 #include "app/Autosave.h"
 #include "api/ErrorText.h"
 #include "app/Log.h"
 #include "app/MainWindow.h"
 #include "app/Splash.h"
+#include "host/InstrumentFile.h"
 #include "ui/View.h"
 
 #include <algorithm>
@@ -43,6 +45,11 @@ public:
     void initialise(const juce::String&) override {
         started_ = juce::Time::getMillisecondCounterHiRes();
         const auto args = getCommandLineParameterArray();
+        if (args[0] == "--prepare-instrument") {
+            host::runInstrumentImport(args);
+            quit();
+            return;
+        }
         if (PluginHost::runScannerCommand(args)) {
             quit();
             return;

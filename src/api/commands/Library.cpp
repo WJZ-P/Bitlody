@@ -5,6 +5,7 @@
 #include "api/commands/support/Paths.h"
 #include "api/commands/support/SoundSearch.h"
 #include "engine/media/AudioFiles.h"
+#include "host/InstrumentFile.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -19,8 +20,9 @@ namespace {
 // ----------------------------------------------------------------------------------------- search
 bool matches(const SoundHit& h, const std::string& kind) {
     if (kind.empty()) return true;
-    if (kind == "instrument") return h.instrument && h.kind != "sample";
-    if (kind == "effect") return !h.instrument && h.kind != "sample";
+    if (h.kind == "instrument_file" || h.kind == "sample") return h.kind == kind;
+    if (kind == "instrument") return h.instrument;
+    if (kind == "effect") return !h.instrument;
     return h.kind == kind;
 }
 
@@ -33,7 +35,7 @@ CommandOutput searchAnswer(Session& session, std::vector<SoundHit> hits, const A
     if (hits.size() > limit) hits.resize(limit);
     Json list = Json::array();
     std::vector<std::string> lines;
-    if (const auto* similar = similarBuiltin(query); similar && kind != "sample" && std::none_of(hits.begin(), hits.end(), [](const SoundHit& h) { return h.kind == "plugin"; }))
+    if (const auto* similar = similarBuiltin(query); similar && kind != "sample" && kind != "instrument_file" && std::none_of(hits.begin(), hits.end(), [](const SoundHit& h) { return h.kind == "plugin"; }))
         lines.push_back("\"" + query + "\" is not installed. The built-in \"" + similar->type + "\" (" + similar->name + ") comes closest.");
     for (const auto& h : hits) {
         list.push_back({{"use", h.use}, {"kind", h.kind}, {"detail", h.detail}, {"instrument", h.instrument}});
@@ -42,7 +44,8 @@ CommandOutput searchAnswer(Session& session, std::vector<SoundHit> hits, const A
         if (!h.detail.empty()) line += " | " + h.detail.substr(0, sentence == std::string::npos ? sentence : sentence + 1);
         lines.push_back(std::move(line));
     }
-    if (kind == "sample" && hits.empty() && sampleFolders(session).empty()) lines.emplace_back("The user has not chosen any sample folders yet. library_folder_add adds one; audio files can also be imported by path with clip_edit.");
+    if (kind == "instrument_file" && hits.empty()) lines.emplace_back("No matching .nki, .vstpreset or .sf2 files in the library. Add a folder with library_folder_add or give instrument_load an absolute file path.");
+    else if (kind == "sample" && hits.empty() && sampleFolders(session).empty()) lines.emplace_back("The user has not chosen any sample folders yet. library_folder_add adds one; audio files can also be imported by path with clip_edit.");
     else if (lines.empty()) lines.push_back("Nothing found for \"" + query + "\". Try one plain word such as \"bass\", \"pad\", \"lead\", \"kick\", \"warm\", or leave \"query\" out to see all devices.");
     else if (total > hits.size()) lines.push_back("(" + std::to_string(total - hits.size()) + " more; use more specific words or a higher \"limit\")");
     return answer({{"results", std::move(list)}, {"total", total}}, joined(lines, "\n"));
@@ -52,18 +55,36 @@ void search(CommandContext& context, const Args& args, const MemoryPtr& memory, 
     Session& session = context.session;
     const auto words = searchWords(args.text("query"));
     const auto kind = args.text("kind");
-    auto hits = searchSounds(session, memory->presets(session), words);
+    const bool filesOnly = kind == "sample" || kind == "instrument_file";
+    auto hits = filesOnly ? std::vector<SoundHit>() : searchSounds(session, memory->presets(session), words);
     const auto folders = sampleFolders(session);
-    if (words.empty() || folders.empty() || (!kind.empty() && kind != "sample")) return done(searchAnswer(session, std::move(hits), args));
+    if ((words.empty() && kind != "instrument_file") || folders.empty() || (!kind.empty() && !filesOnly)) return done(searchAnswer(session, std::move(hits), args));
     const auto found = std::make_shared<std::vector<SoundHit>>();
     memory->worker().run(
-        [found, words, folders, limit = static_cast<std::size_t>(args.integer("limit", 20)), index = &memory->samples()] {
-            *found = searchSamples(index->files(folders), words);
-            for (std::size_t i = 0; i < found->size() && i < limit; ++i)
-                if (const auto reader = engine::openAudioFile(juce::File(toJuce((*found)[i].use))); reader && reader->sampleRate > 0.0)
-                    (*found)[i].detail = numberText(static_cast<double>(reader->lengthInSamples) / reader->sampleRate, 2) + " s";
+        [found, words, kind, folders, limit = static_cast<std::size_t>(args.integer("limit", 20)), index = &memory->samples()] {
+            *found = searchLibraryFiles(index->files(folders), words, kind);
+            for (std::size_t i = 0; i < found->size() && i < limit; ++i) {
+                auto& hit = (*found)[i];
+                if (hit.kind != "sample") continue;
+                if (const auto reader = engine::openAudioFile(juce::File(toJuce(hit.use))); reader && reader->sampleRate > 0.0)
+                    hit.detail = numberText(static_cast<double>(reader->lengthInSamples) / reader->sampleRate, 2) + " s";
+            }
         },
-        [&session, found, hits = std::move(hits), args, done]() mutable {
+        [&session, store = &memory->presets(session), found, hits = std::move(hits), args, done]() mutable {
+            // Distinguish files the AI can actually recall from racks still needing a first link.
+            const auto limit = std::min(found->size(), static_cast<std::size_t>(args.integer("limit", 20)));
+            const auto plugins = session.engine().plugins().plugins();
+            for (std::size_t i = 0; i < limit; ++i) {
+                auto& hit = (*found)[i];
+                if (hit.kind != "instrument_file" || !toJuce(hit.use).endsWithIgnoreCase(".nki")) continue;
+                std::vector<std::string> links;
+                for (const auto& plugin : plugins) {
+                    if (!host::isKontakt(plugin.ref)) continue;
+                    const auto preset = store->linkedInstrument(plugin.ref, juce::File(toJuce(hit.use)));
+                    if (preset && *preset) links.push_back(plugin.ref.name + ": " + (*preset)->name);
+                }
+                if (!links.empty()) hit.detail = "instrument_load via linked preset: " + joined(links);
+            }
             hits.insert(hits.end(), found->begin(), found->end());
             done(searchAnswer(session, std::move(hits), args));
         });
@@ -243,10 +264,10 @@ void addLibraryCommands(CommandRegistry& registry, const MemoryPtr& memory) {
     c.name = "library_search";
     c.title = "Search library";
     c.titleZh = "搜索音色库";
-    c.description = "Finds sounds by what they are for: instruments, effects, presets, plug-ins the user has installed (Serum, Vital...) and audio files in the sample folders. Examples: {\"query\":\"warm bass\"}, {\"query\":\"kick\",\"kind\":\"sample\"}. "
-                    "Without \"query\" it lists all built-in devices. The first column is what track_edit takes as \"sound\", device_edit as \"device\" and clip_edit as \"file\".";
+    c.description = "Finds instruments, effects, presets, installed plug-ins and files in library folders. Examples: {\"query\":\"warm bass\"}, {\"query\":\"kick\",\"kind\":\"sample\"}. "
+                    "Without query it lists devices; kind instrument_file lists .nki (needs a linked preset), .vstpreset and .sf2 files for instrument_load. Use the first column as sound or device for track_edit or device_edit, or file for instrument_load or clip_edit.";
     c.kind = CommandKind::query;
-    c.params = {optional("query", schema::text("One to three plain words, English or Chinese")), optional("kind", schema::oneOf({"instrument", "effect", "note_effect", "preset", "plugin", "sample"}, {})), optional("limit", schema::integer("Default 20", 1, 100))};
+    c.params = {optional("query", schema::text("One to three plain words, English or Chinese")), optional("kind", schema::oneOf({"instrument", "effect", "note_effect", "preset", "plugin", "sample", "instrument_file"}, {})), optional("limit", schema::integer("Default 20", 1, 100))};
     c.runAsync = [memory](CommandContext& context, const Args& args, CommandDone done) { search(context, args, memory, std::move(done)); };
     registry.add(std::move(c));
 
@@ -273,7 +294,7 @@ void addLibraryCommands(CommandRegistry& registry, const MemoryPtr& memory) {
         f.run = [add](CommandContext& context, const Args& args) { return changeFolders(context, args, add); };
         registry.add(std::move(f));
     };
-    folderCommand("library_folder_add", "Add sample folder", "添加采样文件夹", "Adds a folder with audio files to the library, so that library_search and the browser find them.", true);
+    folderCommand("library_folder_add", "Add sample folder", "添加采样文件夹", "Adds a folder for library_search (.nki, .vstpreset, .sf2 and audio files) and the sample browser (audio files).", true);
     folderCommand("library_folder_remove", "Remove sample folder", "移除采样文件夹", "Takes a folder out of the library. The files stay where they are.", false);
 }
 
