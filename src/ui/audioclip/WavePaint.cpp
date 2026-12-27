@@ -75,6 +75,7 @@ void WaveView::draw(Canvas& c) {
         drawFades(c, s, shape);
         drawSelection(c);
         drawCuts(c);
+        drawAnchors(c);
         drawWindow(c, shape);
         drawHandles(c, s, shape);
         drawProposal(c);
@@ -146,6 +147,32 @@ void WaveView::drawLines(Canvas& c) {
         const float half = lane.h * 0.25f * model_.zoomY();
         if (lane.h < 56.0f || half > lane.h * 0.5f) continue;
         for (const float side : {-1.0f, 1.0f}) c.rect({0.0f, lane.cy() + side * half - 0.5f, w.w, 1.0f}, t.text.withAlpha(0.035f));
+    }
+}
+
+void WaveView::drawAnchors(Canvas& c) {
+    const Clip& clip = *model_.clip();
+    const Tick period = clip.loop ? clip.loopLength : 0;
+    if (clip.audio.warp.empty() && period <= 0) return;
+    const auto& time = model_.time();
+    const Tick from = std::max(clip.start, static_cast<Tick>(std::floor(time.tickAt(model_.axis.start()))));
+    const Tick to = std::min(clip.end(), static_cast<Tick>(std::ceil(time.tickAt(model_.axis.end()))));
+    const Tick origin = clip.start - clip.offset;
+    Tick base = period > 0 ? from - floorMod(from - origin, period) : origin;
+    const RectF w = waves();
+    if (period > 0 && time.passSeconds() < model_.axis.perUnit() * 3.0) return;
+    for (; base < to; base += period) {
+        if (base > clip.start && base >= from) c.rect({xOf(base), w.y, 1.0f, w.h}, theme().loop.withAlpha(0.8f));
+        const auto& points = clip.audio.warp;
+        for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+            const Tick tick = base + points[i].at;
+            if (tick >= to || (period > 0 && tick >= base + period)) break;
+            if (tick < from) continue;
+            const float x = xOf(tick);
+            c.rect({x - 0.5f, w.y, 1.0f, w.h}, theme().accent.withAlpha(0.7f));
+            c.circle(x, w.y + 5.0f, 3.0f, theme().accent);
+        }
+        if (period <= 0) break;
     }
 }
 

@@ -13,6 +13,7 @@ public:
     // unitsPerTick: at the zoom the view is at or going to.
     void update(const EditorState& editor, double unitsPerTick) noexcept;
     Tick step() const noexcept { return step_; }                // 0: whole bars
+    Tick nearest(const TempoMap& tempo, Tick tick) const noexcept;
 
     // The nearest line, if it is close enough.
     std::optional<Tick> lineAt(const TempoMap& tempo, double tick) const noexcept;

@@ -1,5 +1,6 @@
 // Editing operations on clips. The overlap rule is clearBelow(), behind makeRoom().
 #include "core/Edit.h"
+#include "core/AudioTime.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +19,7 @@ bool clipOrder(const Cow<Clip>& a, const Cow<Clip>& b) noexcept {
 
 std::string quoted(const Clip& c) { return c.name.empty() ? c.id.str() : c.id.str() + " \"" + c.name + "\""; }
 
-bool loops(const Clip& c) noexcept { return c.type == ClipType::midi && c.loop && c.loopLength > 0; }
+bool loops(const Clip& c) noexcept { return c.loop && c.loopLength > 0; }
 
 // ------------------------------------------------------------------------------------------ checks
 Result<void> checkHolds(const Track& t, ClipType type) {
@@ -68,9 +69,10 @@ void limitFades(Clip& c) noexcept {
 // Makes the clip a window onto [start, end) without moving its content in the song. The caller makes sure
 // that the content reaches back to `start`.
 void reframe(Clip& c, const TempoMap& tempo, Tick start, Tick end) noexcept {
-    if (c.type == ClipType::midi) {
+    if (c.type == ClipType::midi || mappedAudio(c)) {
         const Tick offset = c.offset + (start - c.start);
-        c.offset = loops(c) ? floorMod(offset, c.loopLength) : std::max<Tick>(0, offset);
+        // Keep the original tempo reference when a recording is split in a later pass.
+        c.offset = loops(c) && (c.type == ClipType::midi || offset < 0) ? floorMod(offset, c.loopLength) : std::max<Tick>(0, offset);
     } else if (start != c.start) {
         const double played = sourceBetween(tempo, c.audio, c.start, start);
         c.audio.offsetSeconds = std::max(0.0, c.audio.offsetSeconds + (c.audio.reversed ? -played : played));
@@ -83,7 +85,7 @@ void reframe(Clip& c, const TempoMap& tempo, Tick start, Tick end) noexcept {
 // The earliest song position to which the start of a clip can be pulled out.
 Tick earliestStart(const Project& p, const TempoMap& tempo, const Clip& c) {
     if (loops(c)) return 0;
-    if (c.type == ClipType::midi) return std::max<Tick>(0, c.start - c.offset);
+    if (c.type == ClipType::midi || mappedAudio(c)) return std::max<Tick>(0, c.start - c.offset);
     const Media* media = p.findMedia(c.audio.media);
     const double available = !c.audio.reversed ? c.audio.offsetSeconds : media ? media->seconds() - c.audio.offsetSeconds : 0.0;
     if (available <= 0.0) return c.start;
@@ -96,7 +98,7 @@ Tick earliestStart(const Project& p, const TempoMap& tempo, const Clip& c) {
 Clip movedTo(const TempoMap& tempo, const Clip& clip, Tick start) {
     Clip c = clip;
     c.start = std::max<Tick>(0, start);
-    if (c.type == ClipType::audio && !followsTempo(c.audio)) {
+    if (c.type == ClipType::audio && !mappedAudio(c) && !followsTempo(c.audio)) {
         c.length = lengthFor(tempo, c.audio, c.start, sourceBetween(tempo, c.audio, clip.start, clip.end()));
         limitFades(c);
     }
@@ -452,8 +454,17 @@ std::vector<ControlPoint> playedControls(const std::vector<const Clip*>& clips) 
 Result<void> setClipLoop(Project& p, ClipId id, bool loop, Tick length) {
     const auto clip = requireClip(p, id);
     if (!clip) return clip.error();
-    if ((*clip)->type != ClipType::midi) return makeError("wrong_type", "Clip " + quoted(**clip) + " is an audio clip; only MIDI clips can loop.", "Repeat it with copies instead.");
     if (length < 0 || length > kMaxPosition) return makeError("out_of_range", "The loop length must be between 0 and " + beatsText(kMaxPosition) + " beats.");
+    if ((*clip)->type == ClipType::audio) {
+        Clip& c = *p.editClip(id);
+        if (!loop && loops(c)) c.offset = floorMod(c.offset, c.loopLength);
+        c.loop = loop;
+        if (loop) {
+            if (length > 0) c.loopLength = std::max(length, kShortest);
+            else if (c.loopLength <= 0) c.loopLength = c.length + c.offset;
+        }
+        return {};
+    }
 
     Clip& c = *p.editClip(id);
     c.loop = loop;
@@ -472,6 +483,21 @@ Result<void> setClipLoop(Project& p, ClipId id, bool loop, Tick length) {
         c.loopLength = c.offset + c.length;
     }
     c.offset = floorMod(c.offset, c.loopLength);
+    return {};
+}
+
+Result<void> setAudioWarp(Project& p, ClipId id, std::vector<AudioAnchor> points) {
+    const auto clip = requireClip(p, id);
+    if (!clip) return clip.error();
+    const Clip& c = **clip;
+    if (c.type != ClipType::audio) return makeError("wrong_type", "Time anchors require an audio clip.");
+    if (!points.empty()) {
+        const Tick end = loops(c) ? c.loopLength : std::max(c.offset + c.length, c.audio.warp.empty() ? Tick{} : c.audio.warp.back().at);
+        points.push_back({end, end});
+        if (!validAudioWarp(points))
+            return makeError("out_of_range", "Keep time anchors strictly increasing in both directions, inside the clip or loop, at 1/8 to 8 times the original speed.", "Use up to 1024 points, without the fixed start and end.");
+    }
+    p.editClip(id)->audio.warp = std::move(points);
     return {};
 }
 
@@ -553,7 +579,8 @@ Result<void> changeAudio(const Project& p, const TempoMap& tempo, const Track& t
     }
     if (changes.reversed && *changes.reversed != a.reversed) {
         // The same part of the file is heard, so its other end comes first now.
-        const double heard = sourceBetween(tempo, a, c.start, c.end());
+        const Tick end = loops(c) ? c.start - c.offset + c.loopLength : c.end();
+        const double heard = sourceBetween(tempo, a, c.start - c.offset, end);
         const double first = a.reversed ? a.offsetSeconds - heard : a.offsetSeconds + heard;
         a.offsetSeconds = std::max(0.0, media ? std::min(first, media->seconds()) : first);
         a.reversed = *changes.reversed;
@@ -601,7 +628,7 @@ void keepAudioDurations(Project& p, const TempoMap& before) {
     for (auto& track : p.tracks)
         for (std::size_t i = 0; i < track->clips.size(); ++i) {
             const Clip& c = *track->clips[i];
-            if (c.type != ClipType::audio || followsTempo(c.audio)) continue;
+            if (c.type != ClipType::audio || followsTempo(c.audio) || mappedAudio(c)) continue;
             const Tick wanted = lengthFor(now, c.audio, c.start, sourceBetween(before, c.audio, c.start, c.end()));
             const Tick length = std::max<Tick>(1, std::min(wanted, nextStart(*track, c) - c.start));
             if (length == c.length) continue;

@@ -26,6 +26,7 @@ class WavePicture {
 public:
     // Any of them may be null. reversed: drawn from the end of the file to its start.
     void setSource(WaveformPeaksPtr peaks, AudioDataPtr audio, bool reversed);
+    void setLoop(double origin, double period, double end);
     bool isEmpty() const noexcept { return !peaks_ && !audio_; }
     int channels() const noexcept { return peaks_ ? peaks_->channels : audio_ ? std::min(2, audio_->numChannels()) : 0; }
     double sampleRate() const noexcept { return audio_ ? audio_->sampleRate : peaks_ ? peaks_->sampleRate : 48000.0; }
@@ -55,6 +56,7 @@ private:
     WaveformPeaksPtr peaks_;
     AudioDataPtr audio_;
     bool reversed_ = false;
+    double origin_ = 0.0, period_ = 0.0, end_ = 0.0;
     std::uint64_t source_ = 1;                  // another number for every source
     std::array<Lane, 3> lanes_;                 // left, right, both
     std::vector<gfx::Point> line_;

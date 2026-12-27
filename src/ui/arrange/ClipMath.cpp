@@ -67,30 +67,9 @@ Result<void> repeatClip(Project& p, ClipId id, Tick end) {
     const auto found = edit::requireClip(p, id);
     if (!found) return found.error();
     const Clip clip = **found;
-    if (clip.type == ClipType::midi) {
-        if (!clip.loop && end > clip.end())
-            if (auto r = edit::setClipLoop(p, id, true); !r) return r;
-        if (const auto r = edit::resizeClip(p, id, Edge::end, end); !r) return r.error();
-        return {};
-    }
-    if (end <= clip.end()) {
-        if (const auto r = edit::resizeClip(p, id, Edge::end, end); !r) return r.error();
-        return {};
-    }
-    constexpr int kMost = 500;                      // a tiny clip and a far away pointer
-    std::vector<edit::ClipTarget> targets;
-    for (Tick at = clip.end(); at < end && static_cast<int>(targets.size()) < kMost; at += clip.length) targets.push_back({id, {}, at});
-    // The copies must not cut what is behind the end, so the last one gets its length first.
-    const Tick last = targets.back().start;
-    targets.pop_back();
-    if (!targets.empty())
-        if (const auto r = edit::copyClips(p, targets); !r) return r.error();
-    const Track* owner = nullptr;
-    p.findClip(id, &owner);
-    Clip rest = edit::clipWindow(TempoMap(p), clip, clip.start, clip.start + std::min(clip.length, end - last));
-    rest.start = last;
-    rest.audio.fadeOut = std::min(rest.audio.fadeOut, rest.length);
-    if (const auto r = edit::placeClip(p, owner->id, std::move(rest)); !r) return r.error();
+    if (!clip.loop && end > clip.end())
+        if (auto r = edit::setClipLoop(p, id, true); !r) return r;
+    if (const auto r = edit::resizeClip(p, id, Edge::end, end); !r) return r.error();
     return {};
 }
 

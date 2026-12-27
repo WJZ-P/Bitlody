@@ -31,6 +31,12 @@ struct PlayClip {
     float gain = 1.0f;
     std::int64_t fadeIn = 0, fadeOut = 0;   // frames
     bool softIn = false, softOut = false;   // straight and very short, only against clicks
+    // Optional non-linear read head. One immutable map covers even a very long run of repeats.
+    std::shared_ptr<const SongTime> timing;
+    std::vector<AudioAnchor> warp;
+    std::vector<const SincKernel*> warpKernels;
+    Tick period = 0;
+    double origin = 0.0, originSeconds = 0.0;
 };
 
 struct ClipTimeline {

@@ -795,7 +795,10 @@ TEST_CASE("edit: loops survive cutting and can be written out") {
     must(setClipLoop(s.p, other, false));
     must(setClipLoop(s.p, other, true));
     CHECK(s.clip(other).loopLength == beats(2));
-    CHECK(setClipLoop(s.p, s.audio(0, 4), true).error().code == "wrong_type");
+    const ClipId audio = s.audio(0, 4);
+    must(setClipLoop(s.p, audio, true));
+    CHECK(s.clip(audio).loopLength == beats(4));
+    CHECK(s.clip(audio).loop);
 }
 
 TEST_CASE("edit: looping a trimmed clip repeats what is visible") {

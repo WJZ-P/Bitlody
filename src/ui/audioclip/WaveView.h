@@ -41,6 +41,7 @@ public:
     RectF windowArea() const;                                   // the clip
     RectF selectionArea() const;
     float xOf(Tick tick) const { return model_.axis.xOf(model_.time().placeAt(static_cast<double>(tick))); }
+    Tick nearestGrid(Tick tick) const noexcept { return grid_.nearest(model_.tempo(), tick); }
 
     void draw(Canvas& c) override;
     void tick(double dt) override;
@@ -100,6 +101,7 @@ private:
     void drawFades(Canvas& c, const Shown& s, const Shape& shape);
     void drawSelection(Canvas& c);
     void drawCuts(Canvas& c);
+    void drawAnchors(Canvas& c);
     void drawWindow(Canvas& c, const Shape& shape);
     void drawHandles(Canvas& c, const Shown& s, const Shape& shape);
     void drawProposal(Canvas& c);

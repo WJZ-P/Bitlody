@@ -31,6 +31,14 @@ void WavePicture::setSource(WaveformPeaksPtr peaks, AudioDataPtr audio, bool rev
     ++source_;
 }
 
+void WavePicture::setLoop(double origin, double period, double end) {
+    if (period == period_ && (period <= 0 || (origin == origin_ && end == end_))) return;
+    origin_ = origin;
+    period_ = period;
+    end_ = end;
+    ++source_;
+}
+
 float WavePicture::loudest() const noexcept {
     if (!peaks_ || peaks_->levels.empty()) return 0.0f;
     int most = 0;                               // the coarsest level has only a few entries
@@ -42,7 +50,7 @@ void WavePicture::draw(Canvas& c, const WaveAxis& axis, RectF area, int channel,
     if (isEmpty() || area.h < 2.0f || area.w < 1.0f) return;
     const int lane = channel < 0 ? 2 : channel;
     // From two units per sample on single samples can be told apart: then they are joined by a line.
-    if (audio_ && axis.perUnit() * audio_->sampleRate < 0.5) drawSamples(c, axis, area, std::max(0, channel), look);
+    if (audio_ && period_ <= 0 && axis.perUnit() * audio_->sampleRate < 0.5) drawSamples(c, axis, area, std::max(0, channel), look);
     else drawColumns(c, axis, area, lane, channel, look);
 }
 
@@ -105,7 +113,12 @@ void WavePicture::measure(Lane& lane, int channel, std::int64_t first, int count
     lane.source = source_;
     const bool close = isClose(perColumn) || !peaks_;
     for (int i = 0; i < count; ++i) {
-        const double from = static_cast<double>(first + i) * perColumn, to = from + perColumn;
+        double from = static_cast<double>(first + i) * perColumn, to = from + perColumn;
+        if (period_ > 0 && from >= origin_ * sampleRate() && from < end_ * sampleRate()) {
+            const double length = period_ * sampleRate(), zero = origin_ * sampleRate();
+            from = zero + std::fmod(from - zero, length);
+            to = std::min(zero + length, from + perColumn);
+        }
         lane.columns[static_cast<std::size_t>(i)] = close ? fromSamples(channel, from, to) : fromPeaks(channel, from, to);
     }
 }

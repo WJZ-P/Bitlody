@@ -1,7 +1,9 @@
 #include "engine/graph/Clips.h"
+#include "core/AudioTime.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <numbers>
 
 namespace bitlody::engine {
@@ -11,7 +13,23 @@ namespace {
 constexpr double kSoftIn = 0.0007, kSoftOut = 0.0027;       // seconds
 
 // Song frames in, frames of the source out.
-double sourcePosition(const PlayClip& c, std::int64_t frame, double tick) noexcept {
+double sourcePosition(const PlayClip& c, std::int64_t frame, double tick, float* seam = nullptr, double ticksPerFrame = 0.0, const SincKernel** kernel = nullptr) noexcept {
+    if (c.timing) {
+        const double local = std::max(0.0, tick - c.origin);
+        const double phase = loopPhase(local, c.period);
+        if (c.period > 0 && seam && ticksPerFrame > 0) {
+            // Smooth discontinuities at internal repeats only. Keep the initial attack.
+            const double width = std::min(0.05 * static_cast<double>(c.period), 0.001 * c.timing->sampleRate * ticksPerFrame);
+            const double edge = std::min(local >= c.period ? phase : width, static_cast<double>(c.period) - phase);
+            *seam = static_cast<float>(std::clamp(edge / width, 0.0, 1.0));
+        }
+        std::size_t interval;
+        const double mapped = warpTick(c.warp, phase, false, &interval);
+        if (kernel && interval < c.warpKernels.size()) *kernel = c.warpKernels[interval];
+        const double frames = c.source.followsTempo ? mapped * c.source.perTick
+            : (c.timing->map.ticksToSeconds(c.origin + mapped) - c.originSeconds) * c.timing->sampleRate * c.source.step;
+        return c.source.position + frames;
+    }
     return c.source.followsTempo ? c.source.position + (tick - c.startTick) * c.source.perTick : c.source.position + static_cast<double>(frame - c.start) * c.source.step;
 }
 
@@ -27,7 +45,7 @@ void readClip(const PlayClip& c, std::int64_t from, int frames, double tick, dou
     const std::int64_t size = audio.frames();
     const float* left = audio.channel(0);
     const float* right = audio.channel(1);
-    if (c.kernel == nullptr) {
+    if (c.kernel == nullptr && !c.timing) {
         const std::int64_t direction = c.source.step < 0.0 ? -1 : 1;
         std::int64_t at = std::llround(c.source.position) + (from - c.start) * direction;
         for (int i = 0; i < frames; ++i, at += direction) {
@@ -41,15 +59,25 @@ void readClip(const PlayClip& c, std::int64_t from, int frames, double tick, dou
     const double step = c.source.followsTempo ? ticksPerFrame * c.source.perTick : c.source.step;
     std::array<float, SincKernel::kMaxTaps> weights;
     for (int i = 0; i < frames; ++i) {
-        const double at = first + step * i, whole = std::floor(at);
+        float seam = 1.0f;
+        const auto* kernel = c.kernel;
+        const double at = c.timing ? sourcePosition(c, from + i, tick + ticksPerFrame * i, &seam, ticksPerFrame, &kernel) : first + step * i;
+        if (!kernel) {
+            const auto index = std::llround(at);
+            const bool inside = index >= 0 && index < size;
+            l[i] = inside ? seam * left[index] : 0.0f;
+            r[i] = inside ? seam * right[index] : 0.0f;
+            continue;
+        }
+        const double whole = std::floor(at);
         const auto index = static_cast<std::int64_t>(whole);
-        if (index < -c.kernel->taps() || index > size + c.kernel->taps()) {
+        if (index < -kernel->taps() || index > size + kernel->taps()) {
             l[i] = r[i] = 0.0f;
             continue;
         }
-        c.kernel->weights(at - whole, weights.data());
-        l[i] = c.kernel->apply(weights.data(), left, size, index);
-        r[i] = right == left ? l[i] : c.kernel->apply(weights.data(), right, size, index);
+        kernel->weights(at - whole, weights.data());
+        l[i] = seam * kernel->apply(weights.data(), left, size, index);
+        r[i] = right == left ? l[i] : seam * kernel->apply(weights.data(), right, size, index);
     }
 }
 
@@ -87,7 +115,7 @@ void mixClips(const ClipTimeline& t, std::int64_t song, int frames, double tick,
 bool continues(const PlayClip& a, const PlayClip& b) noexcept {
     if (a.end != b.start || a.fadeOut > 0 || b.fadeIn > 0 || a.source.audio != b.source.audio || a.gain != b.gain || a.source.followsTempo != b.source.followsTempo) return false;
     if (a.source.followsTempo ? a.source.perTick != b.source.perTick : std::abs(a.source.step - b.source.step) > 1.0e-9) return false;
-    return std::abs(sourcePosition(a, a.end, a.endTick) - b.source.position) < 1.5;
+    return std::abs(sourcePosition(a, a.end, a.endTick) - sourcePosition(b, b.start, b.startTick)) < 1.5;
 }
 
 }  // namespace
@@ -98,8 +126,20 @@ void ClipTimeline::finish(double sampleRate) {
     reach.clear();
     for (auto& c : clips) {
         reach.push_back(reach.empty() ? c.end : std::max(reach.back(), c.end));
-        const bool direct = !c.source.followsTempo && std::abs(std::abs(c.source.step) - 1.0) < 1.0e-9;
-        c.kernel = direct ? nullptr : &SincKernel::forSpeed(std::abs(c.source.step));
+        // A short fast interval needs a lower cutoff, but applying that filter to the whole
+        // recording would darken the unchanged parts. Resolve every kernel before playback.
+        const auto kernel = [&](double speed) -> const SincKernel* {
+            const double step = std::abs(c.source.step) * speed;
+            if (!c.source.followsTempo && std::abs(step - 1.0) < 1.0e-9 && !c.period) return nullptr;
+            return &SincKernel::forSpeed(step);
+        };
+        c.kernel = kernel(1.0);
+        c.warpKernels.clear();
+        AudioAnchor last;
+        for (const auto& point : c.warp) {
+            c.warpKernels.push_back(kernel(static_cast<double>(point.source - last.source) / static_cast<double>(point.at - last.at)));
+            last = point;
+        }
     }
 
     // An edge in the middle of a recording gets a very short fade against clicks. Not where the recording
@@ -116,7 +156,7 @@ void ClipTimeline::finish(double sampleRate) {
         PlayClip& c = clips[i];
         if (!c.source.audio) continue;
         const bool backwards = (c.source.followsTempo ? c.source.perTick : c.source.step) < 0.0;
-        const double size = static_cast<double>(c.source.audio->frames()), begin = c.source.position, end = sourcePosition(c, c.end, c.endTick);
+        const double size = static_cast<double>(c.source.audio->frames()), begin = sourcePosition(c, c.start, c.startTick), end = sourcePosition(c, c.end, c.endTick);
         const bool startsInside = backwards ? begin < size - 1.5 : begin > 0.5, endsInside = backwards ? end > 0.5 : end < size - 1.5;
         if (c.fadeIn <= 0 && startsInside && !smoothStart[i]) {
             c.fadeIn = std::max<std::int64_t>(1, std::llround(kSoftIn * sampleRate));

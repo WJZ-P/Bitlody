@@ -117,7 +117,7 @@ constexpr Row kRows[] = {
     {G::edit, "edit.select_none", scope::everywhere, "ctrl+shift+a esc", nullptr, "Select nothing", "全不选"},
     {G::edit, "edit.rename", scope::everywhere, "f2", nullptr, "Rename", "改名"},
     {G::edit, "edit.split", kTimelines, "ctrl+e alt+x", nullptr, "Split at the playhead", "在播放头切开"},
-    {G::edit, "edit.join", kEditors, "ctrl+j", nullptr, "Join", "合并"},
+    {G::edit, "edit.join", kTimelines, "ctrl+j", nullptr, "Join", "合并"},
     {G::edit, "edit.mute", kEditors, "alt+m", nullptr, "Mute the selection", "静音所选"},
     {G::edit, "edit.quantize", kPatterns, "q", nullptr, "Quantize", "量化"},
     {G::edit, "edit.quantize_options", kPatterns, "alt+q", nullptr, "Quantize options", "量化面板"},

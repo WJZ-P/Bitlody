@@ -100,6 +100,8 @@ std::function<void()> ArrangementView::editActionFor(const std::string& what) {
         const auto ids = stage_.selectedClips();
         if (ids.empty()) return {};
         const auto first = stage_.index.find(ids.front());
+        if (first.clip->type == ClipType::audio && ids.size() >= 2)
+            return run("audio_join", {{"clip", idsOf(ids)}});
         if (first.clip->type != ClipType::midi || (ids.size() == 1 && !first.clip->loop)) return {};
         return run("clip_join", {{"clip", idsOf(ids)}});
     }

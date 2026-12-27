@@ -321,3 +321,47 @@ TEST_CASE("the panel can be closed in the middle of everything") {
     r.waitUntil([n = 0]() mutable { return ++n > 60; });
     CHECK_FALSE(r.doc().inGroup());
 }
+
+TEST_CASE("the waveform menu can align a transient to the playhead and loop without copies") {
+    Rig r;
+    r.open();
+    const auto before = r.undoSteps();
+    r.session->engine().setPosition(2 * kBar + kTicksPerBeat);
+    r.session->engine().pump(128);
+    const auto where = r.at(2 * kBar);
+    r.click(where, kRight);
+    r.choose("Move this point to playhead");
+    REQUIRE(r.audio().warp.size() == 2);
+    CHECK(r.audio().warp.front().at == kBar + kTicksPerBeat);
+    CHECK(r.audio().warp.front().source == kBar);
+    CHECK(r.at(2 * kBar + kTicksPerBeat).x == Approx(where.x).margin(0.1));
+    CHECK(r.undoSteps() == before + 1);
+    r.click(where, kRight);
+    r.choose("Reset timing");
+    CHECK(r.audio().warp.empty());
+    r.click(where, kRight);
+    r.choose("Loop audio");
+    CHECK(r.clip().loop);
+    CHECK(r.clip().loopLength == 4 * kBar);
+    CHECK(r.song().tracks.front()->clips.size() == 1);
+    CHECK(r.undoSteps() == before + 3);
+}
+
+TEST_CASE("audio join from the editor keyboard keeps original sources for undo") {
+    Rig r;
+    const ClipId id = r.open();
+    const MediaId original = r.audio().media;
+    r.command("clip_split", {{"clip", id.str()}, {"at", "4:1"}});
+    r.settle();
+    REQUIRE(r.editor().clips.size() == 2);
+    r.panel->takeFocus();
+    const auto before = r.undoSteps();
+    REQUIRE(r.key("ctrl+j"));
+    REQUIRE(r.waitUntil([&] { return r.song().tracks.front()->clips.size() == 1; }));
+    CHECK(r.clip().id == id);
+    CHECK(r.audio().media != original);
+    CHECK(r.undoSteps() == before + 1);
+    REQUIRE(r.doc().undo());
+    CHECK(r.song().tracks.front()->clips.size() == 2);
+    CHECK(r.audio().media == original);
+}

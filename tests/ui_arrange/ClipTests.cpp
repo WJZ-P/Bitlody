@@ -482,3 +482,18 @@ TEST_CASE("another song during a drag") {
     CHECK(r.song().tracks.empty());
     CHECK_FALSE(r.doc().inGroup());
 }
+
+TEST_CASE("repeating a recording from the lower corner makes a single audio loop") {
+    Rig r;
+    const ClipId a = r.sound(0, kBar);
+    const auto steps = r.steps();
+    r.drag(r.x(kBar) - 2.0f, r.y(r.voice, 0.88f), r.x(3 * kBar), r.y(r.voice, 0.88f));
+    REQUIRE(r.track(r.voice).clips.size() == 1);
+    CHECK(r.clip(a).loop);
+    CHECK(r.clip(a).loopLength == kBar);
+    CHECK(r.clip(a).length == 3 * kBar);
+    CHECK(r.steps() == steps + 1);
+    REQUIRE(r.doc().undo());
+    CHECK_FALSE(r.clip(a).loop);
+    CHECK(r.clip(a).length == kBar);
+}

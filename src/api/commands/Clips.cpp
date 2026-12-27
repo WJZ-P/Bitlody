@@ -3,11 +3,14 @@
 #include "api/commands/support/ClipEdits.h"
 #include "api/commands/support/Describe.h"
 #include "api/commands/support/Operations.h"
+#include "core/AudioTime.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace bitlody::cmd {
+
+void addAudioJoinCommand(CommandRegistry& registry, const MemoryPtr& memory);
 
 namespace {
 
@@ -209,6 +212,8 @@ Result<Outcome> splitSome(EditScope& s, const Args& a) {
 Result<Outcome> joinSome(EditScope& s, const Args& a) {
     const auto ids = s.clips(a);
     if (!ids) return ids.error();
+    if (s.song.findClip(ids->front())->type == ClipType::audio)
+        return makeError("wrong_type", "Use audio_join to render audio clips together, with optional crossfades.");
     const auto id = edit::joinClips(s.song, *ids);
     if (!id) return id.error();
     return clipsOutcome({*id});
@@ -252,7 +257,7 @@ Result<Outcome> loopSome(EditScope& s, const Args& a) {
     const bool on = a.boolean("on", a.has("length") || a.has("end") || !s.song.findClip(ids->front())->loop);
     for (const ClipId id : *ids) {
         const Clip* c = s.song.findClip(id);
-        if (c->type == ClipType::audio) return makeError("wrong_type", clipName(*c) + " holds audio, which cannot loop.", "Repeat it with the operation \"copy\" and \"times\".");
+        if (!c) return makeError("not_possible", "Extending one loop would erase another selected clip.");
         Tick length = 0;
         if (a.has("length")) {
             const auto l = time.length(a["length"], c->start, "length");
@@ -269,6 +274,20 @@ Result<Outcome> loopSome(EditScope& s, const Args& a) {
     }
     reportLosses(before, s.song, *ids, s.warnings);
     Outcome out = clipsOutcome(*ids);
+    out.select = nullptr;
+    return out;
+}
+
+Result<Outcome> warpOne(EditScope& s, const Args& a) {
+    const auto id = s.clip(a);
+    if (!id) return id.error();
+    if (a["anchors"].size() > kMaxAudioAnchors) return makeError("out_of_range", "An audio clip supports up to 1024 anchors.");
+    std::vector<AudioAnchor> points;
+    for (const auto& point : a["anchors"])
+        points.push_back({beatsToTicks(point.at("at").get<double>()), beatsToTicks(point.at("source").get<double>())});
+    if (const auto result = edit::setAudioWarp(s.song, *id, std::move(points)); !result) return result.error();
+    Outcome out = clipsOutcome({*id});
+    out.data["anchors"] = a["anchors"];
     out.select = nullptr;
     return out;
 }
@@ -345,7 +364,7 @@ Result<Outcome> slipSome(EditScope& s, const Args& a) {
 
 }  // namespace
 
-void addClipCommands(CommandRegistry& registry, const MemoryPtr&) {
+void addClipCommands(CommandRegistry& registry, const MemoryPtr& memory) {
     const auto target = [](const char* text = "Clip id or name, or a list") { return untyped("clip", text, true); };
     const auto selected = [](const char* text = "Clip id or name, or a list. Default: the selected clips") { return untyped("clip", text); };
     const auto name = optional("name", schema::text({}));
@@ -362,7 +381,7 @@ void addClipCommands(CommandRegistry& registry, const MemoryPtr&) {
     tool.name = "clip_edit";
     tool.title = "Edit clips";
     tool.titleZh = "编辑片段";
-    tool.description = "Arranges clips: adds, moves, copies, loops, cuts and removes them, and imports audio files. Clips on a track never overlap: what is placed last replaces what was there. "
+    tool.description = "Arranges clips: adds, moves, copies, loops, warps, cuts and removes them, and imports audio files. For audio joins and boundary crossfades use audio_join. Clips on a track never overlap: what is placed last replaces what was there. "
                        "Examples: {\"op\":\"copy\",\"clip\":\"c3\",\"to\":\"9\",\"times\":2,\"linked\":true}, {\"op\":\"copy\",\"track\":\"Bass\",\"bars\":\"1-8\",\"to\":\"17\"}, {\"op\":\"loop\",\"clip\":\"c3\",\"length\":\"4 bars\",\"end\":\"17\"}, "
                        "{\"op\":\"clear\",\"track\":[\"Kick\",\"Bass\"],\"bars\":\"9-12\"}, {\"op\":\"add\",\"track\":\"Vox\",\"file\":\"C:/audio/take 2.wav\",\"at\":\"9\",\"stretch\":\"off\"}.";
     tool.operations = {
@@ -380,7 +399,9 @@ void addClipCommands(CommandRegistry& registry, const MemoryPtr&) {
         {"split", "clip_split", "Split clip", "切开片段", "Cuts clips in two at a position. Default: the selected clips at the playhead.", {selected(), untyped("at", "bar:beat")}, true, splitSome},
         {"join", "clip_join", "Join clips", "合并片段", "Turns several note clips of one track into one. With a single looped clip it writes the loop out as notes.", {selected()}, true, joinSome},
         {"resize", "clip_resize", "Resize clip", "调整片段长度", "Moves the start or the end of a clip. The notes stay where they are in the song.", {untyped("clip", "Clip id or name. Default: the selected clip"), untyped("start", "bar:beat"), untyped("end", "bar:beat"), untyped("length", "\"4 bars\", or beats")}, false, resizeOne},
-        {"loop", "clip_loop", "Loop clip", "循环片段", "Repeats the first \"length\" of a note clip until its end; \"end\" pulls the clip longer in the same step. Example: {\"clip\":\"c3\",\"length\":\"2 bars\",\"end\":\"17\"}.",
+        {"warp", "clip_warp", "Audio time anchors", "音频时间锚点", "Replace tape-style time anchors. Each {source, at} maps a source beat to a playback beat, both local to the content (one pass for loops). Both columns must increase. The endpoints are fixed. [] clears anchors.",
+         {target(), required("anchors", schema::list(schema::object({required("source", schema::number("Original beat", 0, 1000000)), required("at", schema::number("Playback beat", 0, 1000000))}, {}), "Local beat positions"))}, false, warpOne},
+        {"loop", "clip_loop", "Loop clip", "循环片段", "Repeats the first \"length\" of a MIDI or audio clip until its end; \"end\" pulls the clip longer in the same step. Example: {\"clip\":\"c3\",\"length\":\"2 bars\",\"end\":\"17\"}.",
          {selected(), optional("on", schema::boolean("Default: switches between on and off")), untyped("length", "\"4 bars\", or beats"), untyped("end", "bar:beat")}, true, loopSome},
         {"unlink", "clip_make_unique", "Make clip unique", "取消片段链接", "Ends the link to other clips, so that editing the notes changes only this one.", {selected()}, true, unlinkSome},
         {"clear", "clip_clear_range", "Clear bars", "清空小节", "Removes what tracks play between two positions; clips are cut where needed. Example: {\"track\":[\"Kick\",\"Bass\"],\"bars\":\"9-12\"}.", {untyped("track", "Track ids or names"), untyped("bars", "\"9-12\"", true)}, false, clearRange},
@@ -388,6 +409,7 @@ void addClipCommands(CommandRegistry& registry, const MemoryPtr&) {
         {"", "clip_slip", "Slip clip content", "滑移片段内容", "Moves the content of clips while their edges stay. Example: {\"clip\":\"c4\",\"by\":\"1/16\"}.", {selected(), untyped("by", "\"-1 beat\", \"1/16\"", true)}, false, slipSome},
     };
     addTool(registry, std::move(tool));
+    addAudioJoinCommand(registry, memory);
 }
 
 }  // namespace bitlody::cmd

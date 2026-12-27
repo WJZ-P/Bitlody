@@ -101,6 +101,7 @@ void AudioModel::readClip(bool otherClip, bool turned) {
     const bool whole = axis.isWhole(), sameFile = media_ && loaded_ == media_->id && loadedFile_ == media_->file;
     const double from = axis.targetStart(), to = axis.targetEnd();
     time_ = ClipTime(tempo_, *clip_, std::max(seconds, 1.0e-3));
+    for (auto* wave : {&picture, &overview}) wave->setLoop(time_.origin(), time_.passSeconds(), time_.end());
     axis.setRange(std::min(0.0, time_.begin()), std::max({seconds, time_.end(), 1.0e-3}), rate);
     if (otherClip) {
         audition.stop();

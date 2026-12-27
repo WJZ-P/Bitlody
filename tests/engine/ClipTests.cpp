@@ -1,5 +1,7 @@
 // Audio clips: alignment, fades, speed and pitch.
 #include "EngineRig.h"
+#include "core/Edit.h"
+#include "support/NoAlloc.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -386,4 +388,42 @@ TEST_CASE("Editing a clip while it plays crossfades to the new sound") {
     CHECK(std::is_sorted(out.begin(), out.end()));
     CHECK(out.front() < 0.22f);
     CHECK(out[100] == 0.6f);
+}
+
+TEST_CASE("Audio anchors and loop phase follow the same source on every pass and after a split") {
+    Project p = emptySong();
+    Shelf shelf;
+    const auto track = audioTrack(p);
+    const auto source = shelf.add(p, made(96000, [](double t) { return 0.5 * t; }));
+    Clip& clip = addAudio(p, track, source, 0, 4);
+    clip.audio.offsetSeconds = 0.1;
+    const auto id = clip.id;
+    REQUIRE(edit::setClipLoop(p, id, true, beatsToTicks(2)));
+    REQUIRE(edit::setAudioWarp(p, id, {{beatsToTicks(0.5), beatsToTicks(1)}}));
+    GraphRig rig(p, 48000.0, shelf.loader());
+    const auto out = rig.play(0.0, kBeat * 4);
+    CHECK_THAT(out.l[kBeat / 2], WithinAbs(0.30, 0.0001));
+    CHECK_THAT(out.l[2 * kBeat + kBeat / 2], WithinAbs(0.30, 0.0001));
+    CHECK_THAT(out.l[2 * kBeat], WithinAbs(0.0, 0.0001));          // smoothed seam
+    const auto next = edit::splitClip(p, id, beatsToTicks(1.25));
+    REQUIRE(next);
+    REQUIRE(p.findClip(*next)->offset == beatsToTicks(1.25));
+    GraphRig split(p, 48000.0, shelf.loader());
+    const auto after = split.play(0.0, kBeat * 4);
+    CHECK(after.l == out.l);
+    const auto seek = split.play(2.25, kBeat / 2);
+    CHECK_THAT(seek.l[kBeat / 4], WithinAbs(0.30, 0.0001));
+
+    Block block;
+    block.sampleRate = 48000.0;
+    int allocations = 0;
+    {
+        const NoAllocScope guard;
+        for (int i = 0; i < 10; ++i) {
+            split.transport.advance(128, block);
+            split.graph.run(*split.plan, block, split.io, split.workers, split.threads);
+        }
+        allocations = guard.count();
+    }
+    CHECK(allocations == 0);
 }

@@ -11,6 +11,7 @@
 #include "core/TempoMap.h"
 
 #include <memory>
+#include <vector>
 
 namespace bitlody::ui::audioclip {
 
@@ -22,6 +23,8 @@ public:
     double seconds() const noexcept { return total_; }
     double begin() const noexcept { return begin_; }                // the part that the clip plays
     double end() const noexcept { return end_; }                    // may lie behind the end of the recording: silence
+    double origin() const noexcept { return origin_; }
+    double passSeconds() const noexcept { return passSeconds_; }
     bool followsTempo() const noexcept { return perTick_ > 0.0; }   // the speed of the recording depends on the song
 
     double placeAt(double tick) const noexcept;                     // song position -> place
@@ -35,6 +38,9 @@ public:
 private:
     std::shared_ptr<const TempoMap> tempo_;
     double total_ = 0.0, begin_ = 0.0, end_ = 0.0;
+    double origin_ = 0.0, passSeconds_ = 0.0;
+    Tick period_ = 0;
+    std::vector<AudioAnchor> warp_;
     double start_ = 0.0, startSeconds_ = 0.0;                       // of the clip in the song: ticks, seconds
     double perTick_ = 0.0;                                          // seconds of the recording, when it follows the tempo
     bool reversed_ = false;
