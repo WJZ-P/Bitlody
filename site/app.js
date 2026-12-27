@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const words = JSON.parse($('words').textContent);
   const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const logo = $('demo-logo');
   const say = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
   // ---- language
@@ -139,7 +140,13 @@
     show();
     if (offer && !playing) start();
   });
-  $('accept').addEventListener('click', () => { undo = song; song = offer; offer = null; tell(words.demo.accepted); show(); $('undo').focus({ preventScroll: true }); mood('happy', 1200); });
+  $('accept').addEventListener('click', () => {
+    undo = song; song = offer; offer = null;
+    tell(words.demo.accepted);
+    show();
+    $('undo').focus({ preventScroll: true });
+    if (!calmMotion.matches) logo.animate([{ transform: 'none' }, { transform: 'translateY(-9px) rotate(6deg)' }, { transform: 'none' }], 350);
+  });
   $('reject').addEventListener('click', () => { offer = null; tell(words.demo.rejected); show(); $('play').focus({ preventScroll: true }); });
   $('undo').addEventListener('click', () => { song = undo; undo = null; tell(words.demo.undone); show(); $('play').focus({ preventScroll: true }); });
 
@@ -220,13 +227,14 @@
       if (now >= 0) cells[name][now].classList.add('now', ...((offer || song)[name][now] ? ['hit'] : []));
     }
     shown = now;
+    logo.classList.toggle('on-beat', now % 4 === 0);
     if (now >= 0) $('step').textContent = `${(now >> 2) + 1}.${(now & 3) + 1}`;
   };
   const follow = () => {
     if (!playing) return;
     let now = shown;
     while (queue.length && queue[0].time <= context.currentTime) now = queue.shift().step;
-    if (now !== shown) { mark(now); if (now % 2 === 0) dance(now); }
+    if (now !== shown) mark(now);
     requestAnimationFrame(follow);
   };
   function start() {
@@ -245,24 +253,8 @@
     $('step').textContent = '1.1';
     $('play').setAttribute('aria-label', words.demo.play);
     $('play').setAttribute('aria-pressed', false);
-    rest();
   }
   $('play').addEventListener('click', () => playing ? stop() : start());
-
-  // ---- the cat: frames in img/cat.png are idle 0-2, listening 3-5, working 6-8, happy 9-10, sleeping 11-13
-  const frame = index => { $('cat').style.backgroundPositionX = `${-72 * index}px`; };
-  let happyUntil = 0;
-  const mood = (name, time) => { happyUntil = performance.now() + time; if (!playing) { frame(9); setTimeout(rest, time); } };
-  const dance = now => {
-    if (calmMotion.matches) return;
-    frame(performance.now() < happyUntil || offer ? 9 + (now / 2) % 2 : [3, 4][(now / 2) % 2]);
-  };
-  function rest() { if (!playing) frame(0); }
-  setInterval(() => {
-    if (playing || document.hidden || calmMotion.matches || performance.now() < happyUntil) return;
-    frame(1);
-    setTimeout(rest, 140);
-  }, 3800);
 
   // ---- pictures
   const tabs = [...document.querySelectorAll('[role=tab]')];

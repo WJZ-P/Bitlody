@@ -650,7 +650,7 @@ void MainView::offerPalette(PaletteOffer& offer) {
         offer.items.push_back(std::move(item));
     };
     add("window:import", {"Import audio or MIDI", "导入音频或 MIDI"}, {"Song", "歌曲"}, "download-simple", "wav mp3 mid 采样", [this] { files_.importFiles(); });
-    add("window:welcome", {"Welcome page", "欢迎页"}, {"Program", "程序"}, "cat", "demo tips start 演示 入门 教程", [this] { showWelcome(); });
+    add("window:welcome", {"Welcome page", "欢迎页"}, {"Program", "程序"}, "bitlody-note", "demo tips start 演示 入门 教程", [this] { showWelcome(); });
     struct Page { const char *id, *en, *zh, *icon, *words; };
     for (const Page& p : {Page{"audio", "Audio settings", "音频设置", "speaker-high", "device asio wasapi output buffer 声卡 设备 延迟"}, Page{"midi", "MIDI settings", "MIDI 设置", "piano-keys", "keyboard controller input 键盘 控制器"},
                           Page{"plugins", "Plug-in settings", "插件设置", "plugs", "vst3 au scan folder 扫描 文件夹"}, Page{"appearance", "Appearance", "外观设置", "palette", "theme language zoom 主题 语言 缩放"},

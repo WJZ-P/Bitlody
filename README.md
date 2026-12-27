@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/cat.gif" width="112" alt="">
+<img src="assets/icon/icon-1024.png" width="112" height="112" alt="">
 
 # Bitlody
 

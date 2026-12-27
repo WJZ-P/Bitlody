@@ -1,10 +1,12 @@
-// The little squares, the cat, and the cat that shows where the AI works.
+// The little squares, the Bitlody note and the cursor showing where the AI works.
 #define BITLODY_NOALLOC_IMPLEMENTATION
 #include "support/NoAlloc.h"
 
 #include "Rig.h"
 
-#include "ui/overlay/Mascot.h"
+#include "ui/overlay/BrandMark.h"
+
+#include <algorithm>
 
 using namespace bitlody;
 using namespace bitlody::testing;
@@ -100,49 +102,61 @@ TEST_CASE("Without motion there are no particles", "[overlay][particles][motion]
     CHECK_FALSE(rig.frame());
 }
 
-// ------------------------------------------------------------------------------------------ the cat
-TEST_CASE("Every mood of the cat has its pictures in both sizes", "[overlay][cat]") {
-    const auto& sprites = resources().sprites;
-    for (const char* size : {"cat16_", "cat24_"})
-        for (const auto& [mood, frames] : {std::pair{"idle", 3}, {"listening", 3}, {"working", 3}, {"happy", 2}, {"sleeping", 3}}) {
-            const std::string name = std::string(size) + mood;
-            INFO(name);
-            REQUIRE(sprites.has(name));
-            CHECK(sprites.get(name).frames.size() == static_cast<std::size_t>(frames));
-            CHECK(sprites.get(name).w == (size[3] == '1' ? 16 : 24));
+// ------------------------------------------------------------------------------------------ the logo
+TEST_CASE("The note keeps its activity signals at cursor, header and toolbar sizes with reduced motion", "[overlay][logo]") {
+    using Mood = BrandMark::Mood;
+    for (const int size : {16, 24, 32}) {
+        INFO(size);
+        Rig rig(160, 120);
+        rig.ui.reducedMotion = true;
+        auto& mark = rig.add<BrandMark>(20, 20, size, size);
+        rig.settle();
+        const auto idle = rig.picture();
+        for (const auto mood : {Mood::listening, Mood::playing, Mood::recording, Mood::working, Mood::happy, Mood::sleeping}) {
+            mark.setMood(mood);
+            rig.settle();
+            const auto withSignal = rig.picture();
+            CHECK(differ(idle, withSignal, {20, 20, static_cast<float>(size), static_cast<float>(size)}));
+            rig.run(0.4);
+            CHECK(withSignal.pixels == rig.picture().pixels);
         }
-    CHECK(sprites.get("cat").frames.size() == 4);       // the plain one
+    }
+    const auto& missing = resources().icons.missing();
+    CHECK(std::find(missing.begin(), missing.end(), "check") == missing.end());
 }
 
-TEST_CASE("The cat moves a few times per second and never when motion is unwanted", "[overlay][cat]") {
-    CatAnimation cat;
-    for (const auto mood : {CatAnimation::Mood::idle, CatAnimation::Mood::listening, CatAnimation::Mood::working, CatAnimation::Mood::happy, CatAnimation::Mood::sleeping}) {
-        cat.setMood(mood);
+TEST_CASE("The logo moves a few times per second and never when motion is unwanted", "[overlay][logo]") {
+    BrandAnimation logo;
+    using Mood = BrandAnimation::Mood;
+    for (const auto mood : {Mood::idle, Mood::listening, Mood::playing, Mood::recording, Mood::working, Mood::happy}) {
+        logo.setMood(mood);
         double now = 50.0;
         int steps = 0;
         while (now < 60.0) {
-            const double wait = cat.step(now, false);
+            const double wait = logo.step(now, false);
             REQUIRE(wait >= 0.0);
             now += std::max(wait, 0.001);
             ++steps;
         }
         CHECK(steps > 5);
         CHECK(steps <= 120);                            // at most 12 pictures per second
-        CHECK(cat.step(now, true) < 0.0);
+        CHECK(logo.step(now, true) < 0.0);
     }
-    CHECK(cat.step(1000.0, false) > 0.0);               // after a long pause it goes on, without catching up
+    CHECK(logo.step(1000.0, false) > 0.0);               // after a long pause it goes on, without catching up
+    logo.setMood(Mood::sleeping);
+    CHECK(logo.step(1001.0, false) < 0.0);              // asleep, no timer
 }
 
-TEST_CASE("Mascot: a view that asks for frames only when its picture changes", "[overlay][cat]") {
+TEST_CASE("BrandMark: a view that asks for frames only when its picture changes", "[overlay][logo]") {
     Rig rig;
-    Mascot& cat = rig.add<Mascot>(100, 100, 48, 48, 24);
+    BrandMark& logo = rig.add<BrandMark>(100, 100, 48, 48);
     CHECK(rig.settle() <= 2);
     const auto idle = rig.picture();
     CHECK(differ(idle, gfx::Image(900, 600, idle.at(0, 0)), {112, 112, 24, 24}));      // there it is, in the middle
-    cat.setMood(Mascot::Mood::sleeping);
+    logo.setMood(BrandMark::Mood::sleeping);
     rig.settle();
     CHECK(differ(idle, rig.picture(), {112, 112, 24, 24}));
-    CHECK(resources().sprites.missing().empty());
+    CHECK(resources().errors.empty());
 }
 
 // ------------------------------------------------------------------------------- the cursor of the AI
@@ -163,7 +177,7 @@ TEST_CASE("The AI cursor glides to a place, says who works there, and leaves by 
     cursor->moveTo({500, 400, 200, 40}, "Claude");
     rig.run(0.2);
     CHECK(rig.particles().count() > 0);                 // it leaves a trail
-    rig.settle();                                       // sleeps between two pictures of the cat
+    rig.settle();                                       // sleeps between two pictures of the logo
     const auto there = rig.picture();
     CHECK(differ(before, there, {500, 380, 100, 24}));
     CHECK_FALSE(differ(before, there, {90, 170, 200, 60}));

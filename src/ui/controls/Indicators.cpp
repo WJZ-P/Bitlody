@@ -332,7 +332,9 @@ void EmptyState::draw(Canvas& c) {
     const Theme& t = theme();
     const Layout l = layout();
     const float x = area().cx();
-    if (sprite.empty()) {
+    if (sprite.empty() && icon_ == "bitlody-note") {
+        c.brand(std::round(x - 24.0f), std::round(l.picture + 2.0f), 48.0f);
+    } else if (sprite.empty()) {
         c.circle(x, l.picture + 26.0f, 26.0f, t.inset);
         c.icon(icon_, x - 13.0f, l.picture + 13.0f, 26.0f, t.textDim);
     } else {

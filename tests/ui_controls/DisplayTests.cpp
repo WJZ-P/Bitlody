@@ -586,6 +586,26 @@ TEST_CASE("an empty panel offers the first step") {
     r.picture();
 }
 
+TEST_CASE("only the branded empty panel shows the full-colour note") {
+    Rig r;
+    r.add<EmptyState>(100, 100, 200, 150, "bitlody-note", Caption{"Quiet"});
+    r.add<EmptyState>(320, 100, 200, 150, "music-notes", Caption{"Quiet"});
+    const auto image = r.picture();
+    const auto hasMeterColours = [&](int centre) {
+        bool warm = false, green = false;
+        for (int y = 130; y < 190; ++y) {
+            for (int x = centre - 28; x < centre + 28; ++x) {
+                const Color c = Color::unpack(image.at(x, y));
+                warm |= c.r > 185 && c.r > c.g + 30;
+                green |= c.g > 185 && c.g > c.r + 30;
+            }
+        }
+        return warm && green;
+    };
+    CHECK(hasMeterColours(200));
+    CHECK_FALSE(hasMeterColours(420));
+}
+
 TEST_CASE("a splitter follows the pointer although it moves itself") {
     Rig r;
     auto& s = r.add<Splitter>(300, 100, 8, 400, true);

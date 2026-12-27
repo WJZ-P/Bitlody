@@ -69,8 +69,8 @@ bool savePng(const Image& image, const std::string& path) {
     return file.replaceWithData(bytes.data(), bytes.size());
 }
 
-Image loadPng(const std::string& path) {
-    const auto loaded = juce::ImageFileFormat::loadFrom(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(path.c_str())));
+namespace {
+Image fromJuceImage(const juce::Image& loaded) {
     if (!loaded.isValid()) return {};
     Image out(loaded.getWidth(), loaded.getHeight());
     const juce::Image::BitmapData data(loaded, juce::Image::BitmapData::readOnly);
@@ -80,6 +80,16 @@ Image loadPng(const std::string& path) {
             out.at(x, y) = Color(c.getRed(), c.getGreen(), c.getBlue(), c.getAlpha()).packed();
         }
     return out;
+}
+}  // namespace
+
+Image loadPng(const std::string& path) {
+    return fromJuceImage(juce::ImageFileFormat::loadFrom(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(path.c_str()))));
+}
+
+Image decodePng(std::string_view bytes) {
+    if (bytes.empty()) return {};
+    return fromJuceImage(juce::ImageFileFormat::loadFrom(bytes.data(), bytes.size()));
 }
 
 }  // namespace bitlody::gfx

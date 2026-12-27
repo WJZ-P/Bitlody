@@ -64,7 +64,7 @@ std::shared_ptr<Script> conversation() {
     const auto s = std::make_shared<Script>();
     s->call("notes_read", {{"clip", "c28"}});
     s->call("notes_write", {{"clip", "c28"}, {"notes", notes(12, 8)}}).usage = {2100, 21400, 0, 420};
-    s->say(words("There you go: 8 notes in the second half of bar 12, climbing up **A minor** right into the first beat of the chorus.", "好喵～第 12 小节后半补了 8 个音，沿 **A 小调**往上爬，正好落进副歌第一拍。")).usage = {900, 23400, 0, 180};
+    s->say(words("There you go: 8 notes in the second half of bar 12, climbing up **A minor** right into the first beat of the chorus.", "好了，第 12 小节后半补了 8 个音，沿 **A 小调**往上爬，正好落进副歌第一拍。")).usage = {900, 23400, 0, 180};
     s->call("track_edit", {{"ops", Json::array({Json({{"op", "add"}, {"name", words("String pad", "弦乐铺底 2")}, {"color", 11}, {"volume", "-14dB"}})})}});
     s->call("device_edit", {{"ops", Json::array({Json({{"op", "set"}, {"device", "d50"}, {"params", {{"b5_freq", 2800}, {"b5_gain", -3.5}}}})})}});
     s->say(words("Done, an octave lower at -14 dB. I left some room for the voice at 2.8 kHz.", "写好啦，低八度铺在 -14 dB，2.8 kHz 让出了一点位置。"));

@@ -68,6 +68,10 @@ function(bitlody_add_assets)
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/lang/*.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/demos/*.bitlody"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/docs/*.md")
+    # Only the UI sizes go in the texture atlas. JUCE packages the 1024px artwork separately.
+    foreach(size 16 24 32 48 64 96 192)
+        list(APPEND files "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-${size}.png")
+    endforeach()
     juce_add_binary_data(bitlody_assets HEADER_NAME BitlodyAssets.h NAMESPACE bitlody_assets SOURCES ${files})
     set_target_properties(bitlody_assets PROPERTIES POSITION_INDEPENDENT_CODE TRUE FOLDER "bitlody")
 endfunction()
@@ -83,6 +87,8 @@ function(bitlody_add_app)
     endif()
     set(icon_args)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-1024.png")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-1024.png" "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-32.png")
         set(icon_args ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-1024.png"
                       ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/icon-32.png")
     endif()

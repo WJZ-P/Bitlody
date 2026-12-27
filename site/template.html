@@ -9,12 +9,12 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
-<meta property="og:image" content="{{site}}img/share.jpg">
+<meta property="og:image" content="{{site}}img/share.jpg?{{version}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{site}}{{folder}}">
 {{alternates}}
-<link rel="icon" href="{{root}}img/icon-32.png">
-<link rel="apple-touch-icon" href="{{root}}img/icon-180.png">
+<link rel="icon" href="{{root}}img/icon-32.png?{{version}}">
+<link rel="apple-touch-icon" href="{{root}}img/icon-180.png?{{version}}">
 {{redirect}}
 {{fonts}}
 <link rel="stylesheet" href="{{root}}style.css?{{version}}">
@@ -22,7 +22,7 @@
 <body data-shots="{{shots}}">
 <a class="skip" href="#main">{{skip}}</a>
 <header class="top">
-  <a class="brand" href="./"><img src="{{root}}img/icon-180.png" width="32" height="32" alt="">Bitlody</a>
+  <a class="brand" href="./"><img src="{{root}}img/icon-180.png?{{version}}" width="32" height="32" alt="">Bitlody</a>
   <nav>
     <a href="#look">{{nav.look}}</a>
     <a href="#ai">{{nav.ai}}</a>
@@ -45,7 +45,7 @@
     </div>
 
     <div class="demo" id="demo">
-      <div class="cat" id="cat" aria-hidden="true"></div>
+      <img class="demo-logo" id="demo-logo" src="{{root}}img/icon-180.png?{{version}}" width="64" height="64" alt="">
       <div class="bar">
         <button class="play" id="play" type="button" aria-pressed="false" aria-label="{{demo.play}}"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="is-play" d="M5 3.2v9.6c0 .6.6.9 1.1.6l7-4.8c.4-.3.4-.9 0-1.2l-7-4.8C5.6 2.3 5 2.6 5 3.2z"/><path class="is-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
         <span class="lcd"><b id="step">1.1</b> 112 BPM</span>

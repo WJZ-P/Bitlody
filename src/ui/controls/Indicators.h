@@ -115,7 +115,7 @@ private:
 class EmptyState : public View {
 public:
     EmptyState(UiContext& context, std::string icon, Caption title, Caption message = {});
-    std::string sprite;                          // a pixel picture instead of the icon, e.g. "cat"
+    std::string sprite;                          // a pixel picture instead of the icon
     Button& setAction(Caption text, std::string icon, std::function<void()> action);
 
     void draw(Canvas& c) override;

@@ -1,7 +1,7 @@
 #pragma once
 // Which parts of the top bar fit into the window, and where. Pure geometry, so that every width can be tested.
 //
-// From left to right: the cat, menus with the hint line below, transport, display, the lamps for solo and
+// From left to right: the logo, menus with the hint line below, transport, display, the lamps for solo and
 // mute, scope, master; at the right end export and the switches for the panels. In a narrow window parts go
 // one after the other, the least important first: what can also be reached through a menu, a key or the panel
 // itself. Nothing moves to another place, so that the hand finds everything where it always is.
@@ -13,7 +13,7 @@
 namespace bitlody::ui::topbar {
 
 enum class Part {
-    cat, menus, undo, redo, history, hint,
+    logo, menus, undo, redo, history, hint,
     stop, play, record, loop, metronome, follow, typing,
     display, soloLamp, muteLamp, sound, master,
     exporter, browser, dock, mixer, ai,

@@ -18,6 +18,7 @@ TEST_CASE("assets load without errors") {
     CHECK(r.icons.has("play"));
     CHECK(r.icons.has("play.fill"));
     CHECK(r.icons.has("drum"));
+    CHECK(r.icons.has("bitlody-note"));
     CHECK(r.icons.get("play", 32).valid());
     CHECK(r.icons.missing().empty());
 }
@@ -35,6 +36,33 @@ TEST_CASE("text measures, elides and wraps") {
     for (const auto& line : r.text.wrap(f, "one two three four five 轻软的像素动效很好看", 60)) CHECK(r.text.measure(f, line) <= 60);
     CHECK(r.text.wrap(f, "a\nb\n", 100).size() == 3);
     CHECK(r.text.wrap(f, "", 100).size() == 1);
+}
+
+TEST_CASE("the meter note keeps its colours, transparency and pixel scale in the UI") {
+    const juce::ScopedJuceInitialiser_GUI init;
+    Resources r;
+    const Color background(3, 5, 7);
+    for (int px : {16, 24, 32, 48, 64, 96, 192}) {
+        INFO(px);
+        DrawList list;
+        list.reset(px, px, 2.0f, background);
+        Canvas c(list, r);
+        c.brand(0, 0, static_cast<float>(px) / 2);
+        REQUIRE(list.quads.size() == 1);
+        CHECK(list.quads[0].uv[2] == px);
+        const Image image = renderToImage(list, r.atlas);
+        CHECK(at(image, 0, 0) == background);
+        int warm = 0, green = 0;
+        for (int y = 0; y < px; ++y) {
+            for (int x = 0; x < px; ++x) {
+                const auto colour = at(image, x, y);
+                if (y < px/2 && colour.r > 180 && colour.r > colour.b + 35) ++warm;
+                if (y >= px/2 && colour.g > 160 && colour.g > colour.r + 30) ++green;
+            }
+        }
+        CHECK(warm > px * px / 100);
+        CHECK(green > px * px / 100);
+    }
 }
 
 TEST_CASE("boxes are crisp, rounded and bordered") {

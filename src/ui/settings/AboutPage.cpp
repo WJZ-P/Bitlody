@@ -11,15 +11,21 @@ class Head final : public View {
 public:
     explicit Head(UiContext& context) : View(context) {}
     static constexpr int kHeight = 96;
+    void tick(double dt) override {
+        lift_.set(isHovered() ? 2.0f : 0.0f);
+        if (ui.reducedMotion) lift_.snap(0.0f);
+        else if (lift_.step(dt)) requestFrame();
+    }
     void draw(Canvas& c) override {
         const Theme& t = theme();
-        c.box({0.0f, 4.0f, 84.0f, 84.0f}, t.accent.withAlpha(0.14f), 18.0f);
-        c.sprite("cat", 14.0f, 18.0f, 3.5f);
+        c.brand(2.0f, 6.0f - lift_, 80.0f);
         c.textIn(fonts::display, {104.0f, 14.0f, area().w - 104.0f, 28.0f}, "Bitlody", t.text);
         c.textIn(fonts::body, {104.0f, 42.0f, area().w - 104.0f, 18.0f}, std::string(ui.tr("Version ", "版本 ")) + BITLODY_VERSION, t.textDim);
         c.textIn(fonts::body, {104.0f, 60.0f, area().w - 104.0f, 18.0f}, ui.tr("A music studio that people and AIs use together", "人和 AI 一起使用的音乐工作室"), t.textDim);
-        if (isHovered()) requestFrame();            // the cat moves while somebody looks at it
     }
+
+private:
+    Spring lift_{0.0f, 0.16f};
 };
 
 class AboutPage final : public Page {

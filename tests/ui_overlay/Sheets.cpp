@@ -5,7 +5,7 @@
 
 #include "ui/controls/Button.h"
 #include "ui/overlay/CommandPalette.h"
-#include "ui/overlay/Mascot.h"
+#include "ui/overlay/BrandMark.h"
 #include "ui/overlay/Shortcuts.h"
 
 #include <algorithm>
@@ -389,17 +389,18 @@ TEST_CASE("Sheet: command palette", "[.sheet][palette]") {
     }
 }
 
-TEST_CASE("Sheet: the moods of the cat", "[.sheet][cat]") {
-    constexpr Mascot::Mood kMoods[] = {Mascot::Mood::idle, Mascot::Mood::listening, Mascot::Mood::working, Mascot::Mood::happy, Mascot::Mood::sleeping};
-    Sheet sheet("cat");
+TEST_CASE("Sheet: the moods of the logo", "[.sheet][logo]") {
+    using Mood = BrandMark::Mood;
+    constexpr Mood kMoods[] = {Mood::idle, Mood::listening, Mood::playing, Mood::recording, Mood::working, Mood::happy, Mood::sleeping};
+    Sheet sheet("logo");
     for (const char* theme : kThemes) {
-        Rig s(400, 90);
+        Rig s(556, 90);
         s.ui.theme = &findTheme(theme);
-        for (int i = 0; i < 5; ++i) {
-            auto& large = s.add<Mascot>(10 + i * 78, 10, 48, 48);
-            large.zoom = 2.0f;
-            large.setMood(kMoods[i]);
-            s.add<Mascot>(60 + i * 78, 42, 16, 16, 16).setMood(kMoods[i]);
+        int x = 10;
+        for (const auto mood : kMoods) {
+            s.add<BrandMark>(x, 10, 48, 48).setMood(mood);
+            s.add<BrandMark>(x + 50, 42, 16, 16).setMood(mood);
+            x += 78;
         }
         for (int step = 0; step < 6; ++step) {
             s.run(0.25);
@@ -425,17 +426,17 @@ TEST_CASE("Sheet: particles and the cursor of the AI", "[.sheet][particles]") {
     sheet.save(4);
 
     Sheet cursor("cursor");
-    auto* cat = s.ui.overlay->aiCursor();
-    REQUIRE(cat != nullptr);
+    auto* logo = s.ui.overlay->aiCursor();
+    REQUIRE(logo != nullptr);
     const auto shoot = [&](int count, int step) { s.film(cursor, count, step, 40, 40, 420, 240, 1.5f); };
-    cat->moveTo({80, 104, 120, 38}, "Claude · 写和弦");
+    logo->moveTo({80, 104, 120, 38}, "Claude · 写和弦");
     shoot(4, 3);
     s.run(0.8);
-    cat->moveTo({300, 192, 120, 38}, "Claude · 调贝斯");
+    logo->moveTo({300, 192, 120, 38}, "Claude · 调贝斯");
     shoot(8, 3);
     s.run(0.5);
     shoot(1, 1);
-    cat->idle();
+    logo->idle();
     s.run(2.05);
     shoot(3, 3);
     cursor.save(4);

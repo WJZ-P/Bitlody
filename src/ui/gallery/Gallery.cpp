@@ -732,8 +732,7 @@ private:
         c.endRow();
         auto& empty = c.add<EmptyState>(259, 170, {}, "music-notes", Caption{"No clip selected", "没有选中片段"}, Caption{"Double click in the arrangement to make one, or ask the AI for an idea.", "在编曲区双击新建一个，或让 AI 给点灵感。"});
         empty.setAction({"New clip", "新建片段"}, "plus", [] {});
-        auto& cat = c.add<EmptyState>(259, 170, {}, "cat", Caption{"All quiet", "一切安静"}, Caption{"Nothing is playing.", "没有正在播放的内容。"});
-        cat.sprite = "cat";
+        c.add<EmptyState>(259, 170, {}, "bitlody-note", Caption{"All quiet", "一切安静"}, Caption{"Nothing is playing.", "没有正在播放的内容。"});
     }
 
     // The help box inside of a popup surface.
@@ -800,7 +799,7 @@ public:
 
     void draw(Canvas& c) override {
         c.rect(area(), theme().window);
-        c.sprite("cat", 14.0f, 6.0f, 1.25f);
+        c.brand(12.0f, 8.0f, 24.0f);
         c.text(fonts::title, 42.0f, 24.0f, ui.tr("Bitlody controls", "Bitlody 控件"), theme().text);
     }
 

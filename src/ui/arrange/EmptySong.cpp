@@ -77,11 +77,7 @@ void EmptySong::draw(Canvas& c) {
         c.box(area().inset(6.0f, 6.0f), t.accent.withAlpha(0.10f * light), 8.0f);
         c.outline(area().inset(6.0f, 6.0f), t.accent.withAlpha(0.9f * light), 8.0f, 2.0f);
     }
-    if (l.showsPicture && ui.gfx.sprites.has("cat")) {
-        const auto& s = ui.gfx.sprites.get("cat");
-        const float zoom = std::max(1.0f, std::floor(60.0f / static_cast<float>(std::max(1, s.h))));
-        c.sprite("cat", std::round(x - static_cast<float>(s.w) * zoom / 2.0f), std::round(l.picture + 60.0f - static_cast<float>(s.h) * zoom), zoom);
-    }
+    if (l.showsPicture) c.brand(std::round(x - 28.0f), l.picture + 2.0f, 56.0f);
     c.textIn(gfx::fonts::title, {12.0f, l.title, area().w - 24.0f, 22.0f}, dropping_ ? ui.tr("Let go to begin with this", "松手，就从它开始") : ui.tr("What will this song be?", "这首歌从哪里开始？"), t.text, Align::center);
     c.textIn(gfx::fonts::body, {12.0f, l.text, area().w - 24.0f, 20.0f}, ui.tr("Add a track, drop a sound or an instrument here, or tell the AI what you want to hear", "加一条轨道，把声音或乐器拖到这里，或者告诉 AI 你想听什么"), t.textDim, Align::center);
 }

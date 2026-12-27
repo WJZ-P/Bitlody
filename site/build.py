@@ -11,7 +11,6 @@ import io
 import json
 import re
 import shutil
-import struct
 import sys
 import zlib
 from pathlib import Path
@@ -45,42 +44,6 @@ def flatten(value, prefix=""):
         yield prefix[:-1], value
 
 
-def sprite_sheet(path, names):
-    """All frames of the named sprites side by side, as a PNG."""
-    palette, frames, name, rows = {}, {}, None, []
-    section = ""
-
-    def finish():
-        if rows:
-            frames.setdefault(name, []).append(list(rows))
-            rows.clear()
-
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith(";"):
-            continue
-        if line.startswith("@"):
-            finish()
-            section = line.split()[0]
-            name = line.split()[1] if section == "@sprite" else None
-        elif not line.strip():
-            finish()
-        elif section == "@palette":
-            key, colour = line.split()[:2]
-            palette[key] = bytes.fromhex(colour[1:7]) + b"\xff"
-        elif name:
-            rows.append(line)
-    finish()
-    chosen = [frame for wanted in names for frame in frames[wanted]]
-    height, width = len(chosen[0]), sum(len(frame[0]) for frame in chosen)
-    data = b"".join(b"\0" + b"".join(palette.get(c, b"\0\0\0\0") for frame in chosen for c in frame[y]) for y in range(height))
-
-    def chunk(kind, body):
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(data, 9)) + chunk(b"IEND", b""))
-
-
 def cut_font(source, characters, target):
     from fontTools import subset
     from fontTools.ttLib import TTFont
@@ -101,10 +64,9 @@ def main():
     for name in ("style.css", "app.js"):
         shutil.copy(HERE / name, out / name)
     shutil.copytree(HERE / "img", out / "img", dirs_exist_ok=True)
-    (out / "img" / "cat.png").write_bytes(sprite_sheet(
-        REPO_FOLDER / "assets/sprites/moods.sprites",
-        ["cat24_idle", "cat24_listening", "cat24_working", "cat24_happy", "cat24_sleeping"]))
-    version = hashlib.sha256((out / "style.css").read_bytes() + (out / "app.js").read_bytes()).hexdigest()[:8]
+    version = hashlib.sha256()
+    for name in ("style.css", "app.js", "img/icon-32.png", "img/icon-180.png", "img/share.jpg"):
+        version.update((out / name).read_bytes())
 
     try:
         import brotli  # noqa: F401
@@ -140,7 +102,7 @@ def main():
         values = {
             **words,
             "lang": code, "folder": folder, "root": root, "site": SITE, "repo": REPO, "shots": shots,
-            "version": version, "fonts": fonts, "alternates": alternates,
+            "version": version.hexdigest()[:8], "fonts": fonts, "alternates": alternates,
             "redirect": "" if folder else REDIRECT,
             "guide": {"zh-CN": "USER_GUIDE.md", "zh-TW": "USER_GUIDE.zh-TW.md"}.get(code, "USER_GUIDE.en.md"),
             "readme": f"{REPO}/blob/main/{readme}",

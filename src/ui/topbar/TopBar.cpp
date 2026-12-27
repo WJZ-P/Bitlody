@@ -29,18 +29,18 @@ public:
 };
 
 TopBar::TopBar(UiContext& context)
-    : View(context), state_(context), source_(context.engine()), cat_(context, state_), menus_(context, state_, *this),
+    : View(context), state_(context), source_(context.engine()), logo_(context, state_), menus_(context, state_, *this),
       undo_(context, "arrow-counter-clockwise", {}, Button::Look::flat), redo_(context, "arrow-clockwise", {}, Button::Look::flat), history_(context, "clock-counter-clockwise", {}, Button::Look::flat),
       hintLine_(context), stop_(context, "stop.fill", {}), play_(context, state_), record_(context, state_), loop_(context, "repeat", {}), metronome_(context, state_),
       follow_(context, "arrow-line-down"), typing_(context, "keyboard"), display_(std::make_unique<Display>(context)),
       position_(context, state_, context.session.settings().get(kClockFirst, false)), clock_(context, state_, !position_.isClock()), tempo_(context, state_), meter_(context, state_), key_(context, state_),
       soloLamp_(context, "S", Tint(&Theme::solo)), muteLamp_(context, "M", Tint(&Theme::mute)), sound_(context, source_), master_(context, source_),
-      export_(context, {"Export", "导出"}, "export"), browser_(context, "folder-open"), dock_(context, "piano-roll"), mixer_(context, "faders"), ai_(context, "cat.fill") {
+      export_(context, {"Export", "导出"}, "export"), browser_(context, "folder-open"), dock_(context, "piano-roll"), mixer_(context, "faders"), ai_(context, "bitlody-note") {
     id = "topbar";
     UiContext* const u = &ui;
 
     // ---- Names, by which tests and AIs find the controls
-    cat_.id = "topbar.cat";
+    logo_.id = "topbar.cat";           // Stable automation id, independent of the artwork.
     undo_.id = "topbar.undo";
     redo_.id = "topbar.redo";
     history_.id = "topbar.history";
@@ -66,7 +66,7 @@ TopBar::TopBar(UiContext& context)
     ai_.id = "topbar.ai";
 
     // ---- What they do. Everything of the transport acts when the button goes down.
-    cat_.onClick = [this] {
+    logo_.onClick = [this] {
         if (ui.askAi) ui.askAi({}, {});
         else toggle(&EditorState::aiPanelOpen);
     };
@@ -123,7 +123,7 @@ TopBar::~TopBar() = default;
 
 View* TopBar::viewOf(Part part) noexcept {
     switch (part) {
-        case Part::cat: return &cat_;
+        case Part::logo: return &logo_;
         case Part::menus: return &menus_;
         case Part::undo: return &undo_;
         case Part::redo: return &redo_;
@@ -148,7 +148,7 @@ View* TopBar::viewOf(Part part) noexcept {
         case Part::ai: return &ai_;
         case Part::count: break;
     }
-    return &cat_;
+    return &logo_;
 }
 
 // ----------------------------------------------------------------------------------------- layout
@@ -331,10 +331,10 @@ void TopBar::tick(double) {
     ai_.setOn(e.aiPanelOpen);
     ai_.setNews(!e.aiPanelOpen && ui.session.proposals().pending() != nullptr);
 
-    // Anything the user does keeps the cat awake.
+    // Anything the user does keeps the logo awake.
     if (ui.hovered != lastHovered_ || ui.pressed != nullptr) {
         lastHovered_ = ui.hovered;
-        cat_.wakeUp();
+        logo_.wakeUp();
     }
 }
 
@@ -354,7 +354,7 @@ void TopBar::poll() {
 }
 
 void TopBar::songChanged(const DocumentChange& change) {
-    cat_.wakeUp();
+    logo_.wakeUp();
     if (change.kind == DocumentChange::Kind::load || !change.before) {
         master_.songChanged();
         return;

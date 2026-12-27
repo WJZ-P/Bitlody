@@ -1,4 +1,4 @@
-// Buttons, switches, lamps, the hint line and the cat.
+// Buttons, switches, lamps, the hint line and the logo.
 #include "Rig.h"
 
 #include "ui/topbar/History.h"
@@ -269,15 +269,22 @@ TEST_CASE("a hint that has no room in its line is left to the status bar") {
     }
 }
 
-TEST_CASE("the cat listens, works and sleeps") {
+TEST_CASE("the logo indicates transport and inactivity") {
     Rig r;
     r.addTrack("Lead");
-    using Mood = CatAnimation::Mood;
-    CHECK(r.bar->cat().mood() == Mood::idle);
+    using Mood = BrandAnimation::Mood;
+    CHECK(r.bar->logo().mood() == Mood::idle);
+
+    REQUIRE(r.session->run("transport_play"));
+    r.play(0.1);
+    CHECK(r.bar->logo().mood() == Mood::playing);
+    REQUIRE(r.session->run("transport_stop"));
+    r.play(0.1);
+    REQUIRE(r.session->run("transport_stop"));
 
     REQUIRE(r.session->run("transport_record"));
     r.play(0.1);
-    CHECK(r.bar->cat().mood() == Mood::listening);
+    CHECK(r.bar->logo().mood() == Mood::recording);
     REQUIRE(r.session->run("transport_stop"));
     r.play(0.1);
     REQUIRE(r.session->run("transport_stop"));
@@ -285,10 +292,10 @@ TEST_CASE("the cat listens, works and sleeps") {
     // Nobody does anything for some minutes.
     r.ui.hovered = nullptr;
     for (int i = 0; i < 300; ++i) r.frame(1.0, true);
-    CHECK(r.bar->cat().mood() == Mood::sleeping);
+    CHECK(r.bar->logo().mood() == Mood::sleeping);
     r.hover("transport.play");
     r.frames(2);
-    CHECK(r.bar->cat().mood() != Mood::sleeping);
+    CHECK(r.bar->logo().mood() != Mood::sleeping);
 
     // A click calls the assistant, the other mouse button does not.
     int calls = 0;
@@ -299,14 +306,14 @@ TEST_CASE("the cat listens, works and sleeps") {
     CHECK(calls == 1);
     r.ui.askAi = nullptr;
 
-    // Every pixel of the picture is a whole number of pixels on the screen.
+    // The tile keeps the same optical size at every DPI and its edges land on whole pixels.
     for (const float scale : {1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f}) {
-        const auto fit = CatLogo::fit(scale, 36.0f);
-        const float pixels = fit.zoom * scale;
+        const auto fit = NoteLogo::fit(scale, 36.0f);
+        const float pixels = fit * scale;
         INFO(scale);
         CHECK(pixels == Approx(std::round(pixels)));
-        CHECK(static_cast<float>(fit.size) * fit.zoom <= 40.0f);
-        CHECK(static_cast<float>(fit.size) * fit.zoom >= 20.0f);
+        CHECK(fit == Approx(32.0f));
+        CHECK(NoteLogo::fit(scale, 23.0f) <= 23.0f);
     }
 }
 

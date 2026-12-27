@@ -22,7 +22,7 @@ folder folder-open folder-simple folder-plus file-audio file file-plus floppy-di
 plus minus x check check-circle x-circle warning warning-circle info question prohibit
 magnifying-glass magnifying-glass-plus magnifying-glass-minus caret-down caret-up caret-left caret-right caret-double-right caret-double-left caret-up-down
 dots-three dots-three-vertical dots-six-vertical list list-bullets squares-four grid-four grid-nine rows columns stack stack-simple steps sidebar-simple layout
-sparkle robot cat paw-print chat-circle chat-circle-dots chat-text paper-plane-right paper-plane-tilt magic-wand brain lightning terminal-window code
+sparkle robot chat-circle chat-circle-dots chat-text paper-plane-right paper-plane-tilt magic-wand brain lightning terminal-window code
 cpu monitor eye eye-slash lock-simple lock-simple-open link-simple link-break trash copy clipboard clipboard-text pencil-line text-t tag push-pin bookmark-simple flag
 star heart user users globe cloud wind fire snowflake drop moon sun shuffle dice-five vinyl-record cassette-tape disc boombox radio bell game-controller joystick
 tree-structure git-branch git-merge flow-arrow path bezier-curve line-segments line-segment chart-line function circle square triangle diamond

@@ -233,6 +233,8 @@ TEST_CASE("Page: in the language of the browser, without secrets", "[page]") {
     for (const auto* page : {&english.body, &chinese.body}) {
         CHECK(contains(*page, "<code>track_add</code>"));
         CHECK(contains(*page, "<code>history</code>"));
+        CHECK(contains(*page, "<link rel=\"icon\" href=\"data:image/png;base64,iVBORw0KGgo"));
+        CHECK(contains(*page, "background-image:url(data:image/png;base64,iVBORw0KGgo"));
         CHECK(contains(*page, "127.0.0.1:" + std::to_string(app.port())));
         CHECK_FALSE(contains(*page, app.server().token()));
         CHECK_FALSE(contains(*page, "alert(1)</script>"));
@@ -245,6 +247,7 @@ TEST_CASE("Page: in the language of the browser, without secrets", "[page]") {
     CHECK(nonce.size() == 24);
     CHECK(contains(english.body, "<script nonce=\"" + nonce + "\">"));
     CHECK(contains(policy, "default-src 'none'"));
+    CHECK(contains(policy, "img-src data:;"));
     CHECK(contains(policy, "frame-ancestors 'none'"));
     CHECK(chinese.headers.at("content-security-policy") != policy);
     CHECK(english.body.size() < 200000);

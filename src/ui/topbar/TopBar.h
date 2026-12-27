@@ -1,5 +1,5 @@
 #pragma once
-// The bar at the top of the window: the cat, menus and hint line, transport, the display with position, tempo,
+// The bar at the top of the window: the logo, menus and hint line, transport, the display with position, tempo,
 // meter and key, the master, and the switches for the panels. createTopBar() makes it.
 //
 // It is `metrics::topBar` units high, whatever its bounds are: below that it neither draws nor takes the mouse.
@@ -7,7 +7,7 @@
 #include "ui/SongWatch.h"
 #include "ui/controls/Button.h"
 #include "ui/overlay/Shortcuts.h"
-#include "ui/topbar/CatLogo.h"
+#include "ui/topbar/NoteLogo.h"
 #include "ui/topbar/HintLine.h"
 #include "ui/topbar/Layout.h"
 #include "ui/topbar/Master.h"
@@ -44,7 +44,7 @@ public:
     SoundSource& soundSource() noexcept { return source_; }
     MenuBar& menus() noexcept { return menus_; }
     TempoReadout& tempo() noexcept { return tempo_; }
-    CatLogo& cat() noexcept { return cat_; }
+    NoteLogo& logo() noexcept { return logo_; }
     const Layout& layout() const noexcept { return layout_; }
 
     static constexpr const char* kReturnOnStop = "transport.returnOnStop";       // a setting: Space goes back to where playback began
@@ -76,7 +76,7 @@ private:
     SoundSource source_;
     Layout layout_;
 
-    CatLogo cat_;
+    NoteLogo logo_;
     MenuBar menus_;
     IconButton undo_, redo_, history_;
     HintLine hintLine_;

@@ -6,7 +6,7 @@
 //   @palette                     colours for the letters below, valid until the next @palette
 //   k #1a1c2c
 //   p #ff77a8
-//   @sprite cat_idle 24x20 frames=2 fps=2
+//   @sprite meter 24x20 frames=2 fps=2
 //   (20 rows of 24 characters for frame 1)
 //   (20 rows for frame 2; blank lines between frames are ignored)
 //

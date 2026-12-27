@@ -138,11 +138,11 @@ TEST_CASE("nothing is drawn while nothing happens", "[speed]") {
     r.settle();
     r.get<TextArea>("ai.input").leaveFocus();               // the caret blinks
     r.command("track_edit", {{"ops", Json::array({Json({{"op", "set"}, {"track", "Bass"}, {"volume", "-9dB"}})})}}, "Claude Code");
-    r.run(4.0);                                             // the cat is happy for a while
+    r.run(4.0);                                             // the success indicator stays for a while
     int frames = 0;
     for (int i = 0; i < 240; ++i) {
         juce::MessageManager::getInstance()->runDispatchLoopUntil(1);
         if (r.frame()) ++frames;
     }
-    CHECK(frames < 60);                                     // the cat blinks now and then
+    CHECK(frames < 60);                                     // the logo pulses occasionally
 }

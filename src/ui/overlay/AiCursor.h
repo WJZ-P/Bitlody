@@ -1,5 +1,5 @@
 #pragma once
-// Shows where an AI is working: a small pixel cat with a name tag that glides from place to place, leaving a
+// Shows where an AI is working: a small pixel logo with a name tag that glides from place to place, leaving a
 // trail of little squares. It belongs to the overlay; get it with ui.overlay->aiCursor() (null when there is no
 // window). It never takes the mouse and never delays anything.
 //
@@ -7,7 +7,7 @@
 //     ...
 //     cursor->idle();         // done: it waits a moment and leaves by itself
 #include "ui/View.h"
-#include "ui/overlay/Mascot.h"
+#include "ui/overlay/BrandMark.h"
 
 #include <string>
 
@@ -17,7 +17,7 @@ class AiCursor final : public View, private juce::Timer {
 public:
     explicit AiCursor(UiContext& context);
 
-    // Goes to a place, in coordinates of the window, and works there. An empty label shows only the cat.
+    // Goes to a place, in coordinates of the window, and works there. An empty label shows only the logo.
     void moveTo(RectF place, std::string label);
     void idle();                            // looks around for two seconds, then leaves
     void hide();                            // leaves at once
@@ -29,7 +29,7 @@ public:
 
 private:
     void timerCallback() override { stopTimer(); requestFrame(); }
-    gfx::Point seat(RectF place) const;     // where the cat sits: top left corner of its picture
+    gfx::Point seat(RectF place) const;     // where the note begins: top left corner
 
     RectF place_;
     std::string label_;
@@ -39,7 +39,7 @@ private:
     float trailX_ = 0.0f, trailY_ = 0.0f;
     bool idle_ = false;
     double leavesAt_ = -1.0;                // while idle; -1: two seconds from the next frame on
-    CatAnimation cat_;
+    BrandAnimation logo_;
 };
 
 }  // namespace bitlody::ui

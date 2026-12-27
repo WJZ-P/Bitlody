@@ -83,8 +83,10 @@ public:
     void draw(Canvas& c) override {
         const Theme& t = theme();
         const float x = area().w / 2.0f;
-        c.circle(x, 34.0f, 30.0f, t.aiSoft);
-        c.sprite("cat24_happy", std::round(x - 24.0f), 10.0f, 2.0f, Color(255, 255, 255), isHovered() && !ui.reducedMotion ? static_cast<int>(c.time * 5.0) % 2 : 0);
+        const float lift = isHovered() && !ui.reducedMotion ? 1.0f + static_cast<float>(std::sin(c.time * 4.0)) : 0.0f;
+        const float left = std::round(x - 24.0f);
+        c.glow({left, 10.0f - lift, 48.0f, 48.0f}, 11.0f, 10.0f, t.ai.withAlpha((0.14f + 0.04f * lift) * t.glow));
+        c.brand(left, 10.0f - lift, 48.0f);
         c.textIn(fonts::title, {0.0f, 70.0f, area().w, 22.0f}, ui.tr("What shall we make?", "想做点什么？"), t.text, Align::center);
         float y = 94.0f;
         for (const auto& line : text_) {

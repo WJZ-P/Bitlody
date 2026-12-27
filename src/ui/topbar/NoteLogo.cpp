@@ -1,4 +1,4 @@
-#include "ui/topbar/CatLogo.h"
+#include "ui/topbar/NoteLogo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,36 +14,28 @@ const Activity* workingAi(UiContext& ui) {
     return nullptr;
 }
 
-CatLogo::CatLogo(UiContext& context, SongState& state) : Control(context), state_(state), lastDone_(context.now) {}
+NoteLogo::NoteLogo(UiContext& context, SongState& state) : Control(context), state_(state), lastDone_(context.now) {}
 
-CatLogo::Fit CatLogo::fit(float scale, float room) noexcept {
-    static constexpr float kWish = 32.0f;
-    Fit best{16, 1.0f};
-    float distance = 1.0e9f;
-    for (const int size : {24, 16})
-        for (int pixels = 1; pixels <= 16; ++pixels) {
-            const float zoom = static_cast<float>(pixels) / std::max(0.25f, scale), units = static_cast<float>(size) * zoom;
-            if (units > room || std::abs(units - kWish) >= distance) continue;
-            distance = std::abs(units - kWish);
-            best = {size, zoom};
-        }
-    return best;
+float NoteLogo::fit(float scale, float room) noexcept {
+    scale = std::max(scale, 0.25f);
+    return std::min(std::round(32.0f * scale), std::floor(room * scale)) / scale;
 }
 
-void CatLogo::wakeUp() {
+void NoteLogo::wakeUp() {
     lastDone_ = ui.now;
-    if (cat_.mood() == CatAnimation::Mood::sleeping) requestFrame();
+    if (logo_.mood() == BrandAnimation::Mood::sleeping) requestFrame();
 }
 
-CatAnimation::Mood CatLogo::moodNow() const {
-    using Mood = CatAnimation::Mood;
-    if (state_.transport().recording || state_.transport().countIn > 0) return Mood::listening;
+BrandAnimation::Mood NoteLogo::moodNow() const {
+    using Mood = BrandAnimation::Mood;
+    if (state_.transport().recording || state_.transport().countIn > 0) return Mood::recording;
     if (worked_) return Mood::working;
     if (ui.now < pleasedUntil_) return Mood::happy;
-    return ui.now - lastDone_ > kSleepsAfter && !state_.isRunning() ? Mood::sleeping : Mood::idle;
+    if (state_.isRunning()) return Mood::playing;
+    return ui.now - lastDone_ > kSleepsAfter ? Mood::sleeping : Mood::idle;
 }
 
-void CatLogo::tick(double dt) {
+void NoteLogo::tick(double dt) {
     Control::tick(dt);
     const bool works = workingAi(ui) != nullptr;
     if (std::exchange(worked_, works) && !works) {
@@ -51,31 +43,35 @@ void CatLogo::tick(double dt) {
         if (last != nullptr && last->ok) pleasedUntil_ = ui.now + kPleasedFor;
     }
     if (works || state_.isRunning()) lastDone_ = ui.now;
-    cat_.setMood(moodNow());
+    logo_.setMood(moodNow());
     animate(hop_, dt);
 
-    // Between two pictures nobody needs a frame, so the cat sets an alarm for the next one.
-    double wait = cat_.step(ui.now, ui.reducedMotion);
+    // The transport already drives repainting. A dimmed logo needs no timer until input wakes it.
+    double wait = logo_.step(ui.now, ui.reducedMotion);
+    if (state_.isRunning() || logo_.mood() == BrandAnimation::Mood::sleeping) {
+        stopTimer();
+        return;
+    }
     if (ui.now < pleasedUntil_) wait = wait < 0.0 ? pleasedUntil_ - ui.now : std::min(wait, pleasedUntil_ - ui.now);
     if (wait < 0.0) wait = std::max(1.0, lastDone_ + kSleepsAfter - ui.now + 0.1);
     startTimer(std::clamp(static_cast<int>(std::ceil(wait * 1000.0)), 1, 60000));
 }
 
-void CatLogo::timerCallback() {
+void NoteLogo::timerCallback() {
     stopTimer();
     requestFrame();
 }
 
-void CatLogo::draw(Canvas& c) {
-    const Fit f = fit(c.scale(), std::min(area().w + 4.0f, area().h));
-    const float s = static_cast<float>(f.size) * f.zoom, lift = 3.0f * hop_ + 1.0f * hover() - 1.0f * press();
+void NoteLogo::draw(Canvas& c) {
+    const float s = fit(c.scale(), std::min(area().w, area().h));
+    const float lift = 3.0f * hop_ + hover() - press();
     const Overdraw room(c, area());
     if (hover() > 0.01f) c.glow({area().cx() - 8.0f, area().cy() - 8.0f, 16.0f, 16.0f}, 8.0f, 12.0f, theme().ai.withAlpha(0.22f * theme().glow * hover()));
-    cat_.draw(c, std::round((area().w - s) / 2.0f * c.scale()) / c.scale(), std::round(((area().h - s) / 2.0f - lift) * c.scale()) / c.scale(), f.size, f.zoom);
+    logo_.draw(c, theme(), std::round((area().w - s) / 2.0f * c.scale()) / c.scale(), std::round(((area().h - s) / 2.0f - lift) * c.scale()) / c.scale(), s);
     drawFocus(c, area().inset(2.0f), 6.0f);
 }
 
-void CatLogo::mouseDown(const juce::MouseEvent& e) {
+void NoteLogo::mouseDown(const juce::MouseEvent& e) {
     if (!acceptPress(e)) return;
     held_ = true;
     sinkWithoutRipple();
@@ -84,19 +80,19 @@ void CatLogo::mouseDown(const juce::MouseEvent& e) {
     sparkle(area().cx(), area().cy() - 6.0f, theme().ai, 6);
 }
 
-void CatLogo::mouseUp(const juce::MouseEvent& e) {
+void NoteLogo::mouseUp(const juce::MouseEvent& e) {
     if (!std::exchange(held_, false)) return;
     rise();
     if (area().contains(mouseX(e), mouseY(e))) fire(onClick);
 }
 
-bool CatLogo::keyPressed(const juce::KeyPress& key) {
+bool NoteLogo::keyPressed(const juce::KeyPress& key) {
     if (!isActivation(key)) return Control::keyPressed(key);
     fire(onClick);
     return true;
 }
 
-std::string CatLogo::describe() const {
+std::string NoteLogo::describe() const {
     if (const Activity* const a = workingAi(ui)) return a->client + ui.tr(" is working: ", " 正在：") + a->title;
     return ui.tr("Ask the AI about anything · It sees the song and what you have selected", "有事问 AI · 它看得到这首歌和你选中的东西");
 }

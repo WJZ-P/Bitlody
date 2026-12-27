@@ -77,7 +77,7 @@ void openEmpty(UiContext& ui) {
 }
 
 // ----------------------------------------------------------------------------------------- pieces
-// The cat, a greeting, and the language in reach of somebody who cannot read the rest.
+// The logo, a greeting, and the language in reach of somebody who cannot read the rest.
 class Greeting final : public View {
 public:
     explicit Greeting(UiContext& context) : View(context), language_(context, languageItems()) {
@@ -89,8 +89,7 @@ public:
     static constexpr int kHeight = 74;
     void resized() override { language_.setBounds(82, 40, 270, 28); }
     void draw(Canvas& c) override {
-        c.box({0.0f, 2.0f, 68.0f, 68.0f}, theme().accent.withAlpha(0.14f), 15.0f);
-        c.sprite("cat", 10.0f, 12.0f, 3.0f);
+        c.brand(2.0f, 4.0f, 64.0f);
         c.textIn(fonts::title, {82.0f, 8.0f, area().w - 82.0f, 22.0f}, ui.tr("Good to see you!", "你好，欢迎来写歌"), theme().text);
     }
 

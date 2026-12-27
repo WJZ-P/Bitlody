@@ -1,7 +1,10 @@
 #include "gfx/Canvas.h"
+#include "gfx/Image.h"
 
 #include "BitlodyAssets.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <numbers>
 #include <tuple>
@@ -30,7 +33,18 @@ Resources::Resources() : text(atlas, asset("ui-regular.ttz"), asset("ui-bold.ttz
         if (endsWith(name, ".icons")) icons.addText(asset(name));
         if (endsWith(name, ".sprites"))
             if (auto e = sprites.addText(name, asset(name)); !e.empty()) errors.push_back(std::move(e));
+        if (!name.starts_with("icon-") || !endsWith(name, ".png")) continue;
+        const Image logo = decodePng(asset(name));
+        const auto region = atlas.allocate(logo.width, logo.height);
+        if (!region || logo.width != logo.height) {
+            errors.push_back("Cannot load the Bitlody icon: " + std::string(name));
+            continue;
+        }
+        atlas.write(*region, logo.pixels.data());
+        brandIcons.push_back(*region);
     }
+    std::sort(brandIcons.begin(), brandIcons.end(), [](AtlasRegion a, AtlasRegion b) { return a.w < b.w; });
+    if (brandIcons.empty()) errors.emplace_back("Missing Bitlody icons.");
 }
 
 Canvas::Canvas(DrawList& target, Resources& resources) : list_(target), res_(resources), clip_{0, 0, target.width, target.height} {}
@@ -87,7 +101,7 @@ Quad* Canvas::add(RectF r, QuadMode mode, Color c0, float pad, bool snap) {
     }
     if (alpha_ <= 0.0f || x1 < x0 || y1 < y0 || x0 - pad >= static_cast<float>(clip_.x1) || y0 - pad >= static_cast<float>(clip_.y1) || x1 + pad <= static_cast<float>(clip_.x0) || y1 + pad <= static_cast<float>(clip_.y0))
         return nullptr;
-    Quad q{};
+    Quad& q = list_.quads.emplace_back();
     q.x = x0; q.y = y0; q.w = x1 - x0; q.h = y1 - y0;
     q.clip[0] = static_cast<std::int16_t>(clip_.x0);
     q.clip[1] = static_cast<std::int16_t>(clip_.y0);
@@ -97,8 +111,7 @@ Quad* Canvas::add(RectF r, QuadMode mode, Color c0, float pad, bool snap) {
     q.mode = static_cast<std::uint8_t>(mode);
     q.flags = additive_ ? additive : 0;
     q.dissolve = dissolve_;
-    list_.quads.push_back(q);
-    return &list_.quads.back();
+    return &q;
 }
 
 void Canvas::rect(RectF r, Color c) {
@@ -328,6 +341,17 @@ float Canvas::textBlock(Font font, RectF r, std::string_view s, Color c, bool me
 }
 
 // --------------------------------------------------------------------------------------- pictures
+void Canvas::brand(float x, float y, float size, Color tint) {
+    if (size <= 0 || !tint.visible() || res_.brandIcons.empty()) return;
+    // Choose by physical size. In particular, do not shrink the detailed LED grid to 16 pixels.
+    const auto& icons = res_.brandIcons;
+    const int px = std::max(1, static_cast<int>(std::lround(size * scale())));
+    const auto best = std::min_element(icons.begin(), icons.end(), [px](AtlasRegion a, AtlasRegion b) {
+        return std::abs(a.w - px) < std::abs(b.w - px);
+    });
+    image(*best, {x, y, size, size}, tint, best->w != px);
+}
+
 void Canvas::icon(std::string_view name, float x, float y, float size, Color c) {
     if (!c.visible()) return;
     const int px = std::max(1, static_cast<int>(std::lround(size * list_.scale)));

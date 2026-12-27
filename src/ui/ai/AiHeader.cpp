@@ -22,7 +22,7 @@ double nowSeconds() { return static_cast<double>(juce::Time::currentTimeMillis()
 }  // namespace
 
 AiHeader::AiHeader(UiContext& context, assistant::Assistant& assistant)
-    : View(context), assistant_(assistant), cat_(context, 24), stop_(context, "stop.fill", {"Stop\tEsc", "停止\tEsc"}, Button::Look::flat), new_(context, "note-pencil", {"New conversation", "新对话"}, Button::Look::flat),
+    : View(context), assistant_(assistant), logo_(context), stop_(context, "stop.fill", {"Stop\tEsc", "停止\tEsc"}, Button::Look::flat), new_(context, "note-pencil", {"New conversation", "新对话"}, Button::Look::flat),
       history_(context, "clock-counter-clockwise", {"Conversations about this song", "这首歌的对话"}, Button::Look::flat), setup_(context, "gear-six", {"Who answers, and other AI programs", "选择由谁回答，连接其他 AI 程序"}, Button::Look::flat), progress_(context, &Theme::ai) {
     id = "ai.header";
     stop_.id = "ai.stop";
@@ -49,7 +49,7 @@ AiHeader::AiHeader(UiContext& context, assistant::Assistant& assistant)
     setup_.onClick = [this] { if (onSetup) onSetup(); };
     progress_.setInterceptsMouseClicks(false, false);
     addAndMakeVisible(progress_);
-    addAndMakeVisible(cat_);
+    addAndMakeVisible(logo_);
     refresh();
 }
 
@@ -110,8 +110,8 @@ void AiHeader::cheer() {
     requestFrame();
 }
 
-Mascot::Mood AiHeader::mood() const {
-    using Mood = Mascot::Mood;
+BrandMark::Mood AiHeader::mood() const {
+    using Mood = BrandMark::Mood;
     static constexpr double kSleepy = 240.0;
     if (busy_) return Mood::working;
     if (ui.now < happyUntil_) return Mood::happy;
@@ -123,7 +123,7 @@ Mascot::Mood AiHeader::mood() const {
 void AiHeader::tick(double dt) {
     if (quietSince_ < 0.0) quietSince_ = ui.now;
     if (isHoveredWithin()) quietSince_ = ui.now;
-    cat_.setMood(mood());
+    logo_.setMood(mood());
     if (ui.reducedMotion) working_.snap(working_.target());
     else if (working_.step(dt)) requestFrame();
     progress_.setVisible(working_ > 0.01f);
@@ -131,7 +131,7 @@ void AiHeader::tick(double dt) {
 }
 
 void AiHeader::resized() {
-    cat_.setBounds(18, 18, 24, 24);
+    logo_.setBounds(14, 14, 32, 32);
     int x = getWidth() - 34;
     for (IconButton* b : {&setup_, &history_, &new_}) {
         b->setBounds(x, 9, 26, 26);
@@ -149,7 +149,7 @@ void AiHeader::draw(Canvas& c) {
     const float pulse = working && !ui.reducedMotion ? 0.65f + 0.35f * static_cast<float>(std::sin(c.time * 5.0)) : 1.0f;
     paint::led(c, t, 64.0f, 41.5f, 3.4f, working ? t.ai : t.good, connected_ ? pulse : 0.0f);
     c.textIn(fonts::small, {74.0f, 33.0f, area().w - 86.0f, 17.0f}, status_, t.textDim);
-    if (working) requestFrame();
+    if (working && !ui.reducedMotion) requestFrame();
 }
 
 void AiHeader::mouseMove(const juce::MouseEvent& e) {
@@ -163,10 +163,10 @@ void AiHeader::mouseUp(const juce::MouseEvent& e) {
     View::mouseUp(e);
     if (!area().contains(mouseX(e), mouseY(e)) || e.mods.isPopupMenu()) return;
     const Part part = partAt(mouseX(e), mouseY(e));
-    if (part == Part::cat) {                        // everybody wants to stroke it
+    if (part == Part::logo) {
         cheer();
         if (const auto* root = getTopLevelComponent(); root != nullptr && ui.particles != nullptr && !ui.reducedMotion) {
-            const RectF at = cat_.areaIn(*root);
+            const RectF at = logo_.areaIn(*root);
             ui.particles->sparkle(at.cx(), at.y + 4.0f, theme().ai, 6);
         }
         return;

@@ -317,7 +317,7 @@ RollMenus::Items RollMenus::context(View& owner, float x, float y, std::optional
     }
     items.push_back(submenu(ui.tr("Generate", "生成"), "music-notes-plus", generators()));
     if (other) items.push_back(item(ui.tr("Open the clip behind", "打开后面的片段"), "arrow-square-out", [this, clip = other->clip] { roll_.ui.run("ui_select", {{"clip", clip.str()}}); }));
-    if (Items questions = ask(); !questions.empty()) items.push_back(submenu(ui.tr("Ask the AI", "问 AI"), "cat", std::move(questions)));
+    if (Items questions = ask(); !questions.empty()) items.push_back(submenu(ui.tr("Ask the AI", "问 AI"), "bitlody-note", std::move(questions)));
     return items;
 }
 

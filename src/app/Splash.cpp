@@ -67,14 +67,13 @@ juce::Image Splash::picture(float scale) {
     list.reset(juce::roundToInt(w * scale), juce::roundToInt(h * scale), scale, t.panel);
     gfx::Canvas c(list, resources_);
 
-    // The cat sits on the edge of the lower part, at its machine.
     const float floor = 148.0f;
     c.rect({0.0f, floor, w, h - floor}, t.panelHeader);
     c.rect({0.0f, floor - c.hairline(), w, c.hairline()}, t.line);
-    c.sprite("cat24_working", 40.0f, floor - 96.0f, 4.0f, gfx::Color(255, 255, 255), done_ % 3);
-
-    c.text({gfx::Face::bold, 40.0f}, 164.0f, 94.0f, "Bitlody", t.text);
-    c.text(gfx::fonts::title, 166.0f, 120.0f, chinese() ? "能和 AI 一起动手的编曲软件" : "A music studio you share with an AI", t.textDim);
+    const float centre = floor * 0.5f;
+    c.brand(40.0f, centre - 48.0f, 96.0f);
+    c.text({gfx::Face::bold, 40.0f}, 164.0f, centre + 4.0f, "Bitlody", t.text);
+    c.text(gfx::fonts::title, 166.0f, centre + 30.0f, chinese() ? "能和 AI 一起动手的编曲软件" : "A music studio you share with an AI", t.textDim);
 
     c.text(gfx::fonts::body, 24.0f, floor + 27.0f, text_, t.textDim);
     c.text(gfx::fonts::small, w - 24.0f, floor + 27.0f, BITLODY_VERSION, t.textFaint, gfx::Align::right);

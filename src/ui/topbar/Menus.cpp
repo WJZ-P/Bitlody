@@ -358,7 +358,7 @@ std::vector<MenuItem> MenuBar::helpItems() {
         m.enabled = ui.window.onSettings != nullptr;
         return m;
     };
-    return {key("shortcuts.open", "keyboard"), windowItem("Welcome...", "欢迎页…", "cat", ui.window.onWelcome), MenuItem::line(), page("Connect Claude Code or another AI...", "连接 Claude Code 等 AI…", "robot", "ai"), MenuItem::line(),
+    return {key("shortcuts.open", "keyboard"), windowItem("Welcome...", "欢迎页…", "bitlody-note", ui.window.onWelcome), MenuItem::line(), page("Connect Claude Code or another AI...", "连接 Claude Code 等 AI…", "robot", "ai"), MenuItem::line(),
             page("About Bitlody", "关于 Bitlody", "info", "about")};
 }
 

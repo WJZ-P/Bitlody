@@ -95,7 +95,7 @@ public:
     }
     // True while a menu or popup opened from this view is showing, so that a button can stay lit.
     virtual bool isOpenFor(const View& /*owner*/) const { return false; }
-    // The little cat that shows where an AI is working. Null when there is none.
+    // The note that marks where the AI is working. Null when there is none.
     virtual AiCursor* aiCursor() { return nullptr; }
 };
 

@@ -19,7 +19,8 @@ struct Resources {
     Atlas atlas;
     TextEngine text;
     IconSet icons;
-    SpriteSheet sprites;               // small RGBA pictures such as the mascot
+    SpriteSheet sprites;
+    std::vector<AtlasRegion> brandIcons;  // pre-rendered note, smallest first
     std::vector<std::string> errors;   // problems found in the assets, normally empty
 };
 
@@ -95,6 +96,7 @@ public:
     float measure(Font font, std::string_view utf8) { return res_.text.measure(font, utf8); }
 
     // ---- Pictures
+    void brand(float x, float y, float size, Color tint = Color(255, 255, 255));
     void icon(std::string_view name, float x, float y, float size, Color c);
     void iconIn(std::string_view name, RectF r, float size, Color c);                 // centred
     void sprite(std::string_view name, float x, float y, float zoom = 1.0f, Color tint = Color(255, 255, 255), int frame = -1);   // frame -1: animated by `time`

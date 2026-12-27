@@ -3,11 +3,10 @@
 #include "api/server/ClientSetup.h"
 #include "api/server/Text.h"
 
-#include <cstddef>
 #include <initializer_list>
-#include <map>
-#include <sstream>
-#include <vector>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace bitlody::server {
 
@@ -21,8 +20,8 @@ constexpr const char* kStyle = R"css(
 body{margin:0;background:var(--window);color:var(--text);font:15px/1.6 "Segoe UI Variable Text","Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei UI",sans-serif}
 main{max-width:880px;margin:0 auto;padding:32px 20px 64px}
 header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
-header svg{width:56px;height:56px;shape-rendering:crispEdges;flex:none}
-header svg g+g{visibility:hidden}
+header::before{content:"";width:56px;height:56px;flex:none;background-size:contain}
+@media(prefers-reduced-motion:no-preference){header::before{transition:transform var(--quick),filter var(--quick)}header:hover::before{transform:translateY(-2px);filter:brightness(1.15)}}
 h1{margin:0;font-size:24px;line-height:1.3}
 h2{margin:0 0 4px;font-size:17px}
 p{margin:0 0 14px;color:var(--dim)}
@@ -73,9 +72,6 @@ all('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const text=b.
 try{await navigator.clipboard.writeText(text.textContent)}catch{getSelection().selectAllChildren(text);document.execCommand('copy')}
 b.textContent=b.dataset.copy;setTimeout(()=>b.textContent=was,1400)}));
 const find=document.querySelector('input');find.addEventListener('input',()=>{const words=find.value.toLowerCase().split(/\s+/);all('details').forEach(d=>d.hidden=!words.every(w=>d.dataset.words.includes(w)))});
-const cat=document.querySelector('header svg');if(cat&&!calm){const f=[...cat.querySelectorAll('g')];let n=0,t=0;
-cat.parentElement.addEventListener('pointerenter',()=>{clearInterval(t);t=setInterval(()=>{n=(n+1)%f.length;f.forEach((g,i)=>g.style.visibility=i===n?'visible':'hidden')},180)});
-cat.parentElement.addEventListener('pointerleave',()=>clearInterval(t))}
 )js";
 
 std::string escaped(const std::string& text) {
@@ -90,34 +86,10 @@ std::string escaped(const std::string& text) {
     return out;
 }
 
-// The cat from assets/sprites as SVG, one group per frame. Neighbouring pixels of a colour become one bar.
-std::string mascot() {
-    std::istringstream lines(textAsset("mascot.sprites"));
-    std::map<char, std::string> colours;
-    std::string out, line;
-    int row = -1;
-    bool palette = false;
-    while (std::getline(lines, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.empty() || line[0] == ';') continue;
-        if (line[0] == '@') {
-            palette = startsWith(line, "@palette");
-            row = 0;
-        } else if (palette) {
-            if (line.size() >= 9 && line[2] == '#') colours[line[0]] = line.substr(2, 7);
-        } else if (row >= 0) {
-            if (row % 16 == 0) out += row == 0 ? "<g>" : "</g><g>";
-            for (std::size_t x = 0; x < line.size();) {
-                std::size_t end = x + 1;
-                while (end < line.size() && line[end] == line[x]) ++end;
-                if (const auto c = colours.find(line[x]); c != colours.end())
-                    out += "<path fill=\"" + c->second + "\" d=\"M" + std::to_string(x) + " " + std::to_string(row % 16) + "h" + std::to_string(end - x) + "v1h-" + std::to_string(end - x) + "z\"/>";
-                x = end;
-            }
-            ++row;
-        }
-    }
-    return out.empty() ? out : "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\">" + out + "</g></svg>";
+// Embed the app icons so the public status page needs no other unauthenticated route.
+std::string iconUrl(std::string_view file) {
+    const auto bytes = textAsset(file);
+    return "data:image/png;base64," + juce::Base64::toBase64(bytes.data(), bytes.size()).toStdString();
 }
 
 }  // namespace
@@ -129,8 +101,10 @@ HttpAnswer statusPage(const Core& core, const HttpRequest& request) {
     const std::string nonce = randomHex(12), port = std::to_string(core.port.load());
     const std::string copy = "<button class=\"key\" data-copy=\"" + tr("Copied", "已复制") + "\">" + tr("Copy", "复制") + "</button>";
 
-    std::string html = std::string("<!doctype html><html lang=\"") + (zh ? "zh-CN" : "en") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Bitlody</title><style nonce=\"" + nonce + "\">" + kStyle
-                       + "</style></head><body><main><header>" + mascot() + "<div><h1>Bitlody</h1><div class=\"state\"><span class=\"dot\"></span>" + tr("Running", "正在运行") + " · " BITLODY_VERSION " · 127.0.0.1:" + port
+    static const auto favicon = iconUrl("icon-32.png"), logo = iconUrl("icon-96.png");
+    std::string html = std::string("<!doctype html><html lang=\"") + (zh ? "zh-CN" : "en") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Bitlody</title>"
+                       + "<link rel=\"icon\" href=\"" + favicon + "\"><style nonce=\"" + nonce + "\">" + kStyle + "header::before{background-image:url(" + logo + ")}"
+                       + "</style></head><body><main><header><div><h1>Bitlody</h1><div class=\"state\"><span class=\"dot\"></span>" + tr("Running", "正在运行") + " · " BITLODY_VERSION " · 127.0.0.1:" + port
                        + "</div></div><a class=\"key lang\" href=\"/?lang=" + (zh ? "en\">English" : "zh\">中文") + "</a></header>";
 
     html += "<section><h2>" + tr("Connect an AI", "连接 AI") + "</h2><p>" + tr("Choose your program. It finds Bitlody by itself, and starts it when it is closed.", "选择你使用的程序。它会自动找到 Bitlody，没有打开时也会把它启动。") + "</p><div class=\"picks\" role=\"tablist\">";
@@ -167,7 +141,7 @@ HttpAnswer statusPage(const Core& core, const HttpRequest& request) {
     a.type = "text/html; charset=utf-8";
     a.body = std::move(html);
     a.headers = {{"Cache-Control", "no-store"},
-                 {"Content-Security-Policy", "default-src 'none'; style-src 'nonce-" + nonce + "'; script-src 'nonce-" + nonce + "'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"},
+                 {"Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'nonce-" + nonce + "'; script-src 'nonce-" + nonce + "'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"},
                  {"X-Content-Type-Options", "nosniff"}, {"Referrer-Policy", "no-referrer"}};
     return a;
 }

@@ -161,7 +161,7 @@ public:
 
         form.group({"Connected now", "已连接"});
         nobody_ = &form.row({"No AI is connected", "还没有 AI 连接"}, {"Set one up below, then ask it to do something in Bitlody", "在下面设置一个，然后让它在 Bitlody 里做点什么"});
-        nobody_->setIcon("cat", &Theme::ai);
+        nobody_->setIcon("bitlody-note", &Theme::ai);
         for (int i = 0; i < kMostClients; ++i) clients_.push_back(&form.row({}, {}));
 
         form.group({"Connect a program", "接入 AI 程序"}, {"\"Connect\" adds Bitlody to the settings of the program and keeps a copy of the old ones. Or run the command yourself.", "点“接入”会把 Bitlody 加进该程序的设置，并保留原设置的备份。也可以自己运行下面的命令。"});

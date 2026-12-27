@@ -9,7 +9,7 @@ namespace bitlody::ui::topbar {
 namespace {
 
 constexpr int kEdge = 12, kGap = 10;
-constexpr int kCatLeft = 5, kMenusLeft = 41;                // the text of the first title begins 7 units further
+constexpr int kLogoLeft = 5, kMenusLeft = 41;                // the text of the first title begins 7 units further
 constexpr int kButton = 30, kPlay = 36, kSmall = 24;
 constexpr int kDisplay = 40;                                // height of everything that is a display
 
@@ -30,7 +30,7 @@ int build(Layout& out, const Choice& choice, const Measures& m, int width, int h
     const int middle = height / 2, menuRow = middle - 23, hintRow = middle + 2, displayTop = middle - kDisplay / 2, buttonTop = middle - kButton / 2;
 
     // ---- Menus above, the hint line below, as in FL Studio
-    put(Part::cat, kCatLeft, middle - 20, kMenusLeft - kCatLeft - 1, 40);
+    put(Part::logo, kLogoLeft, middle - 20, kMenusLeft - kLogoLeft - 1, 40);
     out.menuGap = roomy ? 15 : 10;
     const int menus = m.menuText + m.menuTitles * out.menuGap;
     put(Part::menus, kMenusLeft, menuRow, menus, kSmall);

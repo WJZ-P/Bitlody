@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace bitlody::gfx {
@@ -23,5 +24,6 @@ struct Image {
 std::vector<std::uint8_t> encodePng(const Image& image);
 bool savePng(const Image& image, const std::string& utf8Path);
 Image loadPng(const std::string& utf8Path);                  // empty image on failure
+Image decodePng(std::string_view bytes);                     // embedded data, including zero bytes
 
 }  // namespace bitlody::gfx
