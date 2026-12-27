@@ -241,7 +241,10 @@ TEST_CASE("Closing with calls that have not begun", "[calls][shutdown]") {
         const auto reply = r.get();
         if (reply.body.empty()) continue;       // it came while the doors were closing: a bare error, or no answer at all
         CAPTURE(reply.status, reply.body);
-        CHECK(reply.json()["error"]["message"].get<std::string>().find("closing") != std::string::npos);
+        // Under load a queued RPC can already have switched to server-sent events.
+        const auto answer = reply.answer();
+        REQUIRE(answer.is_object());
+        CHECK(answer.at("error").at("message").get<std::string>().find("closing") != std::string::npos);
     }
     CHECK(app.trackNames().empty());
 }
