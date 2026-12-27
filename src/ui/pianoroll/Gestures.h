@@ -165,7 +165,7 @@ public:
     RubberBand(Roll& roll, const Pointer& at, Mode mode);
     void move(const Pointer& p) override;
     void release(const Pointer& p, bool dragged) override;
-    void cancel() override { roll_.select(before_); }
+    void cancel() override { roll_.selectOwned(before_); }
     void draw(Canvas& c) const override;
     std::string hint() const override;
 
@@ -173,7 +173,7 @@ private:
     const Pointer press_;
     Pointer now_;
     const Mode mode_;
-    std::vector<NoteId> before_;
+    NotesByClip before_;
 };
 
 // Selects every note the pointer passes.

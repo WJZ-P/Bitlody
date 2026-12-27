@@ -11,6 +11,7 @@ constexpr Line kLines[] = {
     {"not_found", "找不到要操作的内容，它可能已经被删除", true},
     {"not_possible", "现在不能这样操作", true},
     {"not_allowed", "这个操作不被允许", true},
+    {"locked", "所选内容或其链接副本所在的轨道已锁定，请先解锁", true},
     {"nothing_to_do", "没有需要改动的地方", false},
     {"empty", "这里还没有内容", false},
     {"missing_target", "请先选中要操作的轨道、片段或音符", false},

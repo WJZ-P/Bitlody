@@ -1,6 +1,8 @@
 #include "ui/pianoroll/NoteArea.h"
 
+#include "api/ErrorText.h"
 #include "core/Edit.h"
+#include "core/NoteSelection.h"
 #include "engine/graph/SongTime.h"
 #include "ui/Overlay.h"
 #include "ui/Particles.h"
@@ -14,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <utility>
 
 namespace bitlody::ui::roll {
@@ -21,6 +24,101 @@ namespace bitlody::ui::roll {
 namespace {
 
 constexpr double kLookedAt = 1.0;               // seconds until a change by an AI counts as seen
+
+// Move all voices in song coordinates. Unlike a single-clip Stroke this publishes nothing
+// while the pointer moves, so Esc and intervening edits never need a compensating undo.
+class SelectionDrag final : public Gesture {
+public:
+    SelectionDrag(Roll& roll, const Pointer& p, ClipId clip, NoteId note, NotePainter& painter)
+        : Gesture(roll), press_(p), owner_(clip), note_(note), painter_(painter),
+          revision_(roll.ui.doc().revision()), selected_(roll.ui.editor().notesByClip()),
+          plan_(edit::planNoteSelection(roll.song(), selected_)), velocity_(p.mods.isCommandDown() && p.mods.isShiftDown()) {}
+
+    void move(const Pointer& p) override {
+        if (revision_ != roll_.ui.doc().revision() || !plan_) return;
+        edit::SelectionChange request;
+        if (velocity_) {
+            request.velocityDelta = std::clamp(static_cast<int>(std::lround((press_.y - p.y) * 0.5f)), -126, 126);
+        } else {
+            const double ticks = p.tick - press_.tick;
+            const Tick step = roll_.snaps(p.mods) ? roll_.grid.step() : 1;
+            request.ticks = std::llround(ticks / static_cast<double>(step)) * step;
+            request.semitones = roll_.allowed(p.pitch) - press_.pitch;
+            if (p.mods.isCommandDown()) {
+                if (std::abs(ticks) * roll_.time.scale() >= std::abs(p.row - press_.row) * roll_.rows.scale()) request.semitones = 0;
+                else request.ticks = 0;
+            }
+        }
+        change_ = plan_->constrained(request);
+        roll_.ui.requestFrame();
+    }
+
+    void release(const Pointer& p, bool dragged) override {
+        UiContext& ui = roll_.ui;
+        if (revision_ != ui.doc().revision() || selected_ != ui.editor().notesByClip()) {
+            if (ui.overlay) ui.overlay->toast(ui.tr("Song or selection changed. Drag cancelled.", "工程或选区已变化，已取消拖动。"), Overlay::Tone::warning);
+            return;
+        }
+        if (!dragged) {
+            if (press_.mods.isCommandDown() || press_.mods.isShiftDown()) {
+                auto& ids = selected_.at(owner_);
+                std::erase(ids, note_);
+                if (ids.empty()) selected_.erase(owner_);
+                roll_.selectOwned(std::move(selected_));
+            } else if (owner_ != roll_.clipId()) roll_.switchClip(owner_);
+            else roll_.select({note_});
+            return;
+        }
+        if (!plan_) {
+            const auto why = errorText(plan_.error(), ui.chinese);
+            if (ui.session.ui.toast) ui.session.ui.toast(why, "error");
+            else if (ui.overlay) ui.overlay->toast(why, Overlay::Tone::error);
+            return;
+        }
+        move(p);
+        if (change_.ticks || change_.semitones || change_.velocityDelta)
+            ui.run("notes_edit_selection", {{"beats", ticksToBeats(change_.ticks)}, {"semitones", change_.semitones}, {"velocity_delta", change_.velocityDelta}});
+    }
+
+    void cancel() override {}
+    bool scrolls() const override { return !velocity_ && plan_.ok() && revision_ == roll_.ui.doc().revision(); }
+    juce::MouseCursor cursor() const override { return velocity_ ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::DraggingHandCursor; }
+    std::string hint() const override {
+        if (!plan_) return errorText(plan_.error(), roll_.ui.chinese);
+        if (velocity_) return std::string(roll_.ui.tr("Velocity change ", "力度变化 ")) + std::to_string(change_.velocityDelta) + roll_.ui.tr(" · Esc cancel", " · Esc 取消");
+        return edit::beatsText(change_.ticks) + roll_.ui.tr(" beats · ", " 拍 · ") + std::to_string(change_.semitones) + roll_.ui.tr(" semitones · Esc cancel", " 个半音 · Esc 取消");
+    }
+    void draw(Canvas& c) const override {
+        if (revision_ != roll_.ui.doc().revision() || (!change_.ticks && !change_.semitones && !change_.velocityDelta)) return;
+        const Theme& theme = *roll_.ui.theme;
+        const double by = static_cast<double>(change_.ticks);
+        for (const auto& part : roll_.participants()) {
+            const auto it = selected_.find(part.clip->id);
+            if (it == selected_.end()) continue;
+            const auto& ids = it->second;
+            Roll::visitPart(part, roll_.time.start() - by, roll_.time.end() - by, [&](const Shown& s) {
+                if (!std::binary_search(ids.begin(), ids.end(), s.note->id)) return;
+                const int pitch = s.note->pitch + change_.semitones;
+                const RectF b = painter_.areaOf(s.start + change_.ticks, s.length, pitch);
+                const int velocity = std::clamp(s.note->velocity + change_.velocityDelta, 1, 127);
+                painter_.single(c, b, pitch, velocity, theme.track(part.track->color).base);
+                c.outline(b, theme.text, theme.noteRadius, 1.2f);
+                if (velocity_) c.rect({b.x, b.bottom() - 2.0f, b.w * static_cast<float>(velocity) / 127.0f, 2.0f}, theme.text);
+            });
+        }
+    }
+
+private:
+    Pointer press_;
+    ClipId owner_;
+    NoteId note_;
+    NotePainter& painter_;
+    std::uint64_t revision_;
+    NotesByClip selected_;
+    Result<edit::SelectionPlan> plan_;
+    bool velocity_;
+    edit::SelectionChange change_;
+};
 
 }  // namespace
 
@@ -44,7 +142,7 @@ Pointer NoteArea::pointerAt(float x, float y, juce::ModifierKeys mods) const {
 }
 
 // The note under the pointer and the part of it. Edges reach a little beyond the note, but only where nothing else is.
-Grab NoteArea::grabAt(float x, float y, ClipId* other) const {
+Grab NoteArea::grabAt(float x, float y, ClipId* other, NoteId* otherNote) const {
     const double tick = roll_.time.toContent(x);
     const int pitch = roll_.pitchAt(roll_.rows.toContent(y));
     Grab grab;
@@ -56,7 +154,7 @@ Grab NoteArea::grabAt(float x, float y, ClipId* other) const {
         else if (width >= 14.0f && inX < 4.0f) grab.zone = Zone::start;
         return grab;
     }
-    if (const auto* part = painter_.participantAt(tick, pitch)) {
+    if (const auto* part = painter_.participantAt(tick, pitch, otherNote)) {
         if (other) *other = part->clip->id;
         return {};
     }
@@ -104,7 +202,26 @@ std::unique_ptr<Gesture> NoteArea::begin(const Pointer& p, const juce::MouseEven
     const auto mods = p.mods;
     if (e.mods.isMiddleButtonDown()) return std::make_unique<PanView>(roll_, p);
     ClipId otherPart;
-    const Grab grab = grabAt(p.x, p.y, &otherPart);
+    NoteId otherNote;
+    const Grab grab = grabAt(p.x, p.y, &otherPart, &otherNote);
+    const Tool tool = ui.editor().rollTool;
+    if (roll_.multiClip() && (otherPart || grab) && (tool == Tool::draw || tool == Tool::select)) {
+        const ClipId owner = otherPart ? otherPart : roll_.clipId();
+        const NoteId hit = otherPart ? otherNote : grab.id;
+        if (roll_.isSelected(owner, hit) && (roll_.jointSelection() || grab.zone == Zone::body)) {
+            if (mods.isPopupMenu()) {
+                menuWanted_ = true;
+                return nullptr;
+            }
+            return std::make_unique<SelectionDrag>(roll_, p, owner, hit, painter_);
+        }
+        if (!mods.isPopupMenu() && (mods.isShiftDown() || mods.isCommandDown()) && !mods.isAltDown()) {
+            auto selection = ui.editor().notesByClip();
+            selection[owner].push_back(hit);
+            roll_.selectOwned(std::move(selection));
+            return nullptr;
+        }
+    }
     if (otherPart) {
         // Consume the entire press. No pencil, eraser or drag should start on the newly active clip.
         if (e.mods.isPopupMenu()) menuWanted_ = true;
@@ -123,7 +240,6 @@ std::unique_ptr<Gesture> NoteArea::begin(const Pointer& p, const juce::MouseEven
         return erase;
     }
 
-    const Tool tool = ui.editor().rollTool;
     if (tool == Tool::erase) return std::make_unique<EraseNotes>(roll_, p);
     if (tool == Tool::split) return std::make_unique<SplitNotes>(roll_, p);
     if (tool == Tool::mute) return std::make_unique<MuteNotes>(roll_, p);
@@ -195,7 +311,11 @@ void NoteArea::mouseUp(const juce::MouseEvent& e) {
         const bool dragged = drag_.finish(e);
         Pointer last = p;
         last.mods = drag_.mods();
-        gesture_->release(last, dragged);
+        // A click on another selected voice may change the writing clip synchronously.
+        if (dynamic_cast<SelectionDrag*>(gesture_.get())) {
+            auto finishing = std::move(gesture_);
+            finishing->release(last, dragged);
+        } else gesture_->release(last, dragged);
         endGesture();
     }
     if (std::exchange(menuWanted_, false) && onMenu) onMenu(*this, p.x, p.y);
@@ -255,9 +375,14 @@ void NoteArea::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelD
     if (roll_.clip() == nullptr) return;
     const auto mods = e.mods;
     if (mods.isAltDown() && !mods.isCommandDown()) {
-        const Grab grab = grabAt(mouseX(e), mouseY(e));
+        ClipId other;
+        NoteId note;
+        const Grab grab = grabAt(mouseX(e), mouseY(e), &other, &note);
         const float notches = wheelNotches(wheel);
-        if (grab && !wheel.isInertial && notches != 0.0f) changeVelocity(grab.id, (notches > 0.0f ? 1 : -1) * std::max(1, static_cast<int>(std::lround(std::abs(notches)))) * (mods.isShiftDown() ? 1 : 5));
+        if (wheel.isInertial || notches == 0.0f || gesture_) return;
+        const int by = (notches > 0.0f ? 1 : -1) * std::max(1, static_cast<int>(std::lround(std::abs(notches)))) * (mods.isShiftDown() ? 1 : 5);
+        if (roll_.multiClip() && roll_.isSelected(other ? other : roll_.clipId(), other ? note : grab.id)) ui.run("notes_edit_selection", {{"velocity_delta", std::clamp(by, -126, 126)}});
+        else if (grab) changeVelocity(grab.id, by);
         return;
     }
     navigate(roll_, mouseX(e), mouseY(e), mods, wheel);

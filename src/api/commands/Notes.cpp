@@ -8,11 +8,13 @@
 #include "api/commands/support/SongChords.h"
 #include "api/commands/support/Sounds.h"
 #include "core/Music.h"
+#include "core/NoteSelection.h"
 #include "music/NoteText.h"
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
 
 namespace bitlody::cmd {
 
@@ -158,6 +160,44 @@ CommandResult readNotes(CommandContext& context, const Args& a) {
     return answer({{"clips", std::move(clips)}}, std::move(text), &warnings);
 }
 
+Result<Outcome> editSelection(EditScope& s, const Args& a) {
+    NotesByClip selection;
+    if (a.has("notes_by_clip")) {
+        auto parsed = readNotesByClip(a["notes_by_clip"], s.song);
+        if (!parsed) return parsed.error();
+        selection = std::move(*parsed);
+    } else {
+        selection = s.session().editor().notesByClip();
+    }
+    edit::SelectionChange change;
+    change.ticks = a.beats("beats");
+    change.semitones = a.integer("semitones");
+    change.velocity = a.integer("velocity");
+    change.velocityDelta = a.integer("velocity_delta");
+    change.erase = a.boolean("delete");
+    if (a.has("velocity") && a.has("velocity_delta")) return makeError("invalid_params", "Use either velocity or velocity_delta.");
+    if (change.erase && (a.has("beats") || a.has("semitones") || a.has("velocity") || a.has("velocity_delta")))
+        return makeError("invalid_params", "Delete cannot be combined with moving or adjusting notes.");
+    if (!change.erase && !a.has("beats") && !a.has("semitones") && !a.has("velocity") && !a.has("velocity_delta"))
+        return makeError("missing_target", "Give beats, semitones, velocity, velocity_delta or delete.");
+    const auto applied = edit::editNoteSelection(s.song, selection, change);
+    if (!applied) return applied.error();
+    if (applied->ticks != change.ticks || applied->semitones != change.semitones)
+        s.warnings.add("Movement was limited for the whole selection to keep all notes inside their clips and the MIDI pitch range.");
+    Outcome out;
+    out.data = {{"notes_by_clip", notesByClipJson(selection)}, {"beats", beatsJson(applied->ticks)}, {"semitones", applied->semitones}, {"deleted", change.erase}};
+    out.text = [count = selection.size(), change = *applied](const Project&) {
+        std::string result = change.erase ? "Deleted notes" : "Edited notes";
+        result += " in " + std::to_string(count) + (count == 1 ? " clip" : " clips");
+        if (change.ticks) result += ", " + edit::beatsText(change.ticks) + " beats";
+        if (change.semitones) result += ", " + std::to_string(change.semitones) + " semitones";
+        if (change.velocity) result += ", velocity " + std::to_string(change.velocity);
+        if (change.velocityDelta) result += ", velocity change " + std::to_string(change.velocityDelta);
+        return result;
+    };
+    return out;
+}
+
 }  // namespace
 
 void addNoteCommands(CommandRegistry& registry, const MemoryPtr&) {
@@ -193,6 +233,27 @@ void addNoteCommands(CommandRegistry& registry, const MemoryPtr&) {
                     optional("notes", Json{{"type", "array"}, {"items", {{"type", "object"}}}, {"description", "For exact data instead of text: [{\"p\":\"C4\",\"at\":\"9:2.5\",\"len\":0.5,\"v\":96}], also dt (ms off the grid), prob (%), m (muted). Replaces \"bars\" if given, else adds"}})};
     write.run = [](CommandContext& context, const Args& args) { return runEdit(context, "Write notes", [&](EditScope& s) { return writeNotes(s, args); }); };
     registry.add(std::move(write));
+
+    Command selection;
+    selection.name = "notes_edit_selection";
+    selection.title = "Edit selected notes";
+    selection.titleZh = "编辑所选音符";
+    selection.description =
+        "Move, transpose, adjust velocity or delete exact notes across MIDI clips as one undo step. "
+        "Uses the current piano roll selection from ui_state or explicit notes_by_clip from notes_read. "
+        "Linked copies and loop passes change only once. A locked target or linked copy cancels the whole edit.";
+    selection.kind = CommandKind::edit;
+    selection.params = {
+        optional("notes_by_clip", schema::map(schema::list(schema::text("Note id"), "Selected notes"), R"(Clip ids to note ids, e.g. {"c3":["n5"],"c8":["n9"]})")),
+        optional("beats", schema::number("Move together, in beats. Negative moves earlier.", -1000000, 1000000)),
+        optional("semitones", schema::integer("Transpose together", -127, 127)),
+        optional("velocity_delta", schema::integer("Relative change, clamped per note", -126, 126)),
+        optional("velocity", schema::integer("Set all to this velocity", 1, 127)),
+        optional("delete", schema::boolean("Remove the notes instead of adjusting them"))};
+    selection.run = [](CommandContext& context, const Args& args) {
+        return runEdit(context, "Edit selected notes", [&](EditScope& s) { return editSelection(s, args); });
+    };
+    registry.add(std::move(selection));
 }
 
 }  // namespace bitlody::cmd

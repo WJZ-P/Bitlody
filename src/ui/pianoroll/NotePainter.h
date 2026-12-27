@@ -29,8 +29,8 @@ public:
     void single(Canvas& c, RectF r, int pitch, int velocity, Color base) const;
 
     std::bitset<128> sounding(double tick) const;               // keys the clip holds down at this moment
-    struct Other { TrackId track; ClipId clip; };
-    const Roll::Part* participantAt(double tick, int pitch) const;
+    struct Other { TrackId track; ClipId clip; NoteId note; };
+    const Roll::Part* participantAt(double tick, int pitch, NoteId* note = nullptr) const;
     std::optional<Other> otherAt(double tick, int pitch) const; // the note of another clip there
     bool hasProposal() const noexcept { return proposed_ != nullptr; }
     const NoteChanges* proposed() const noexcept { return proposed_; }

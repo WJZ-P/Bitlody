@@ -274,11 +274,28 @@ void Roll::readSelection() {
     std::sort(selection_.begin(), selection_.end());
 }
 
+bool Roll::isSelected(ClipId owner, NoteId id) const noexcept {
+    if (owner == clipId()) return isSelected(id);
+    const auto& selection = ui.editor().jointSelection();
+    const auto it = selection.find(owner);
+    return it != selection.end() && std::binary_search(it->second.begin(), it->second.end(), id);
+}
+
+void Roll::selectOwned(NotesByClip selection) {
+    if (ui.editor().clip != clipId() || clipsChanged()) return;
+    if (selection == ui.editor().notesByClip()) return;
+    ui.editor().setNotesByClip(std::move(selection));
+    readSelection();
+    ui.editor().notify();
+    ui.requestFrame();
+}
+
 void Roll::select(std::vector<NoteId> ids) {
     std::sort(ids.begin(), ids.end());
     ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
-    if (ids == selection_) return;
+    if (ids == selection_ && !jointSelection()) return;
     selection_ = ids;
+    if (jointSelection()) ui.editor().setNotesByClip({});
     ui.editor().notes = std::move(ids);
     ui.editor().notify();
     ui.requestFrame();

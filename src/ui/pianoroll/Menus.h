@@ -32,6 +32,7 @@ public:
     MenuItem mine(const std::string& id, std::string icon = {}) const;
 
 private:
+    Items jointActions();
     Items ask();                                // questions to the AI about the clip
     Roll& roll_;
     ShortcutTarget& panel_;

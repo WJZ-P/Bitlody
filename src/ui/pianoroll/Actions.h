@@ -46,7 +46,11 @@ void loopSelection(Roll& roll);
 void seekToSelection(Roll& roll);
 
 // The tick range the selected notes cover in the song, in the pass on show. Empty when nothing is selected.
-struct SongRange { Tick start = 0, end = 0; bool empty() const noexcept { return end <= start; } };
+struct SongRange {
+    Tick start = 0, end = 0;
+    int low = 127, high = 0;
+    bool empty() const noexcept { return end <= start; }
+};
 SongRange selectedRange(const Roll& roll);
 
 }  // namespace bitlody::ui::roll

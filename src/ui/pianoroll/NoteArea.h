@@ -43,7 +43,7 @@ public:
 
 private:
     Pointer pointerAt(float x, float y, juce::ModifierKeys mods) const;
-    Grab grabAt(float x, float y, ClipId* other = nullptr) const;
+    Grab grabAt(float x, float y, ClipId* other = nullptr, NoteId* otherNote = nullptr) const;
     std::unique_ptr<Gesture> begin(const Pointer& p, const juce::MouseEvent& e);
     void hover(const Pointer& p);
     void updateCursor();

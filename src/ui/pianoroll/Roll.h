@@ -70,7 +70,7 @@ public:
     bool isFree(double tick) const noexcept { return clip_ != nullptr && tick >= static_cast<double>(frame_.start) && tick < static_cast<double>(frame_.loops ? frame_.end : room_); }
     int colorIndex() const noexcept { return clip_ == nullptr ? 0 : !multiClip() && clip_->color >= 0 ? clip_->color : track_->color; }
 
-    // A joint view follows the MIDI clips in the arrangement selection. Only clip() accepts edits.
+    // A joint view follows the MIDI clips in the arrangement selection. Only clip() accepts new notes.
     struct Part {
         const Track* track;
         const Clip* clip;
@@ -109,9 +109,13 @@ public:
     // Shift turns snapping around while something is dragged.
     bool snaps(juce::ModifierKeys mods) const noexcept { return ui.session.editor().snap != mods.isShiftDown(); }
 
-    // ---- Selection, a sorted copy of EditorState::notes
+    // ---- Selection. Single-clip tools only see the sorted ids in the writing clip.
     const std::vector<NoteId>& selection() const noexcept { return selection_; }
     bool isSelected(NoteId id) const noexcept { return !selection_.empty() && std::binary_search(selection_.begin(), selection_.end(), id); }
+    bool jointSelection() const noexcept { return multiClip() && !ui.editor().jointSelection().empty(); }
+    bool hasSelection() const noexcept { return !selection_.empty() || jointSelection(); }
+    bool isSelected(ClipId owner, NoteId id) const noexcept;
+    void selectOwned(NotesByClip selection);
     void select(std::vector<NoteId> ids);
     void readSelection();
     std::vector<Note> selectedNotes() const;                    // as they are now, by start

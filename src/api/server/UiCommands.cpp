@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_set>
 #include <utility>
 
 namespace bitlody::server {
@@ -121,6 +122,17 @@ CommandResult uiState(CommandContext& context, const Args&) {
     if (e.rangeEnd > e.rangeStart) selected.push_back("time " + positionText(map, e.rangeStart) + " to " + positionText(map, e.rangeEnd));
     text += selected.empty() ? "nothing" : joined(selected);
 
+    const bool midi = clip && clip->type == ClipType::midi;
+    std::vector<std::string> participants;
+    if (midi && e.clips.size() > 1 && e.isSelected(clip->id)) {
+        const std::unordered_set<ClipId> wanted(e.clips.begin(), e.clips.end());
+        for (const auto& t : song.tracks)
+            for (const auto& c : t->clips)
+                if (c->type == ClipType::midi && wanted.contains(c->id)) participants.push_back(c->id.str());
+    } else if (midi) participants.push_back(clip->id.str());
+    const Json owned = notesByClipJson(e.notesByClip());
+    if (midi) text += "\npiano roll: write " + clip->id.str() + ", participating " + joined(participants, " ") + ", notes_by_clip " + shortened(owned.dump(), 1200);
+
     const auto idOrNull = [](const std::string& id) { return id.empty() ? Json() : Json(id); };
     Json data = {{"window", static_cast<bool>(context.session.ui.screenshot)},
                  {"panel", toString(e.dock)},
@@ -135,6 +147,9 @@ CommandResult uiState(CommandContext& context, const Args&) {
                  {"device", idOrNull(e.device.str())},
                  {"clips", clips},
                  {"notes", notes},
+                 {"write_clip", midi ? Json(clip->id.str()) : Json()},
+                 {"participating_clips", participants},
+                 {"notes_by_clip", owned},
                  {"range", e.rangeEnd > e.rangeStart ? Json{{"from", ticksToBeats(e.rangeStart)}, {"to", ticksToBeats(e.rangeEnd)}} : Json()},
                  {"grid", ticksToBeats(e.grid)},
                  {"snap", e.snap},
@@ -181,6 +196,18 @@ CommandResult uiSelect(CommandContext& context, const Args& args) {
     }
     if (clip != editor.clip) notes.clear();
     if (const Track* owner = nullptr; (args.has("clip") || args.has("clips")) && !args.has("track") && song.findClip(clip, &owner)) track = owner->id;
+    NotesByClip owned;
+    if (args.has("notes_by_clip")) {
+        if (args.has("notes")) return makeError("invalid_params", "Give notes or notes_by_clip, but not both.");
+        auto selection = readNotesByClip(args["notes_by_clip"], song);
+        if (!selection) return selection.error();
+        const Clip* writing = song.findClip(clip);
+        const std::unordered_set<ClipId> wanted(clips.begin(), clips.end());
+        for (const auto& [id, ids] : *selection)
+            if (!writing || writing->type != ClipType::midi || (id != clip && (!wanted.contains(id) || !wanted.contains(clip))))
+                return makeError("invalid_params", "Clip " + id.str() + " is not in the piano roll.", "Select the MIDI clips with clips and choose the writing clip with clip.");
+        owned = std::move(*selection);
+    }
     if (args.has("notes")) {
         const Clip* c = song.findClip(clip);
         if (!c) return makeError("invalid_params", "notes: there is no clip whose notes could be selected.", "Name it with \"clip\".");
@@ -211,7 +238,11 @@ CommandResult uiSelect(CommandContext& context, const Args& args) {
     editor.clip = clip;
     editor.device = device;
     editor.clips = std::move(clips);
-    editor.notes = std::move(notes);
+    if (args.has("notes_by_clip")) editor.setNotesByClip(std::move(owned));
+    else {
+        if (args.has("notes") || args.boolean("clear")) editor.setNotesByClip({});
+        editor.notes = std::move(notes);
+    }
     editor.rangeStart = from;
     editor.rangeEnd = to;
     editor.notify();
@@ -339,9 +370,10 @@ void addUiCommands(CommandRegistry& registry) {
     const auto position = [](const char* text) { return schema::raw(text); };
     const auto one = [](const char* text) { return schema::text(text); };
 
-    add("ui_state", "View state", "界面状态", "What the user is looking at and has selected, and where the playhead is.", CommandKind::query, {}, uiState);
+    add("ui_state", "View state", "界面状态", "What the user is looking at and has selected, including the piano roll write_clip, participating_clips and notes_by_clip, and where the playhead is.", CommandKind::query, {}, uiState);
     add("ui_select", "Select", "选择", "Selects tracks, clips, notes, a device or a time range in the user's window. Only what is given changes. Do this only when the user asks for it or to point at something you talk about.", CommandKind::control,
         {optional("track", one("Id or name")), optional("clip", one("Clip to edit, id or name. Choosing a member of the current selection preserves the other clips.")), optional("clips", schema::list(schema::text(""), "Arrangement selection. Select several MIDI clips to compare them in the piano roll. The first is active unless clip is given. Select one to exit.")), optional("notes", schema::list(schema::text(""), "Note ids of the clip, [] for none")),
+         optional("notes_by_clip", schema::map(schema::list(schema::text("Note id"), "Selected notes"), "Note ids grouped by participating clip id, instead of notes. {} clears the selection.")),
          optional("device", one("Id or name")), optional("from", position("Start of a time range, \"9:1\" or 9")), optional("to", position("Its end")), optional("clear", schema::boolean("First forget the selected clips, notes, device and time"))}, uiSelect);
     add("ui_show", "Show panel", "显示面板", "Opens or closes a panel of the window.", CommandKind::control,
         {required("panel", schema::oneOf({"piano_roll", "step_grid", "mixer", "devices", "audio_clip", "browser", "ai_panel"}, "Which one")), optional("visible", schema::withDefault(schema::boolean("false closes it"), true))}, uiShow);

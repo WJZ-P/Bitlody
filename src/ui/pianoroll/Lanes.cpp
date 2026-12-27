@@ -90,7 +90,8 @@ void Lane::drawNotes(Canvas& c, RectF r) const {
     const bool tight = static_cast<double>(kTicks16th) * scale < 7.0, dice = kind.id == LaneKind::chance;
     const float stem = tight ? 1.5f : 2.5f, dot = tight ? 2.2f : 3.6f, bottom = r.h - kBelow;
     const auto draw = [&](const Shown& s, bool selected) {
-        const float x = r.x + roll_.time.toView(static_cast<double>(s.start)) + (tight ? 1.0f : 3.0f), y = yOf(valueOf(*s.note));
+        const int value = selected && joint_ && joint_->revision == ui.doc().revision() ? joint_->value : valueOf(*s.note);
+        const float x = r.x + roll_.time.toView(static_cast<double>(s.start)) + (tight ? 1.0f : 3.0f), y = yOf(value);
         const float strength = (s.heard ? 1.0f : 0.4f) * (s.note->muted ? 0.4f : 1.0f);
         const bool hot = s.note->id == roll_.hovered;
         const Color color = (selected ? theme().text : hot ? base.lighter(0.35f) : base).fade(strength);
@@ -108,6 +109,11 @@ void Lane::drawNotes(Canvas& c, RectF r) const {
         roll_.visit(from, to, [&](const Shown& s) {
             if (roll_.isSelected(s.note->id)) draw(s, true);
         });
+    if (!dice && roll_.jointSelection())
+        for (const auto& part : roll_.participants())
+            if (part.clip != roll_.clip()) Roll::visitPart(part, from, to, [&](const Shown& s) {
+                if (roll_.isSelected(part.clip->id, s.note->id)) draw(s, true);
+            });
 }
 
 void Lane::drawControls(Canvas& c, RectF r) const {
@@ -258,6 +264,19 @@ void Lane::mouseDown(const juce::MouseEvent& e) {
         return;
     }
     if (roll_.clip() == nullptr) return;
+    if (kind.ofNotes() && roll_.jointSelection()) {
+        if (kind.id != LaneKind::velocity) {
+            if (ui.overlay) ui.overlay->toast(ui.tr("Select notes in one clip to change probability.", "请先选中单个片段中的音符再调整概率。"));
+            return;
+        }
+        // Set one level for the entire selection. Keep it as a preview until mouse up.
+        buttons_ = e.mods.withOnlyMouseButtons();
+        const int value = e.mods.isAltDown() ? kind.usual() : static_cast<int>(std::lround(spotAt(x_, y_).value));
+        joint_ = JointVelocity{ui.doc().revision(), ui.editor().notesByClip(), value};
+        roll_.gripped = true;
+        showValue(x_, value);
+        return;
+    }
     drag_.begin(e);
     buttons_ = e.mods.withOnlyMouseButtons();
     press_ = last_ = spotAt(x_, y_);
@@ -275,7 +294,7 @@ void Lane::mouseDown(const juce::MouseEvent& e) {
 
 void Lane::mouseDrag(const juce::MouseEvent& e) {
     requestFrame();
-    if (!stroke_) return;
+    if (!isBusy()) return;
     if (e.mods.withOnlyMouseButtons() != buttons_) {
         cancelDrag();
         return;
@@ -283,6 +302,11 @@ void Lane::mouseDrag(const juce::MouseEvent& e) {
     x_ = mouseX(e);
     y_ = mouseY(e);
     keys_ = e.mods;
+    if (joint_) {
+        joint_->value = static_cast<int>(std::lround(spotAt(x_, y_).value));
+        showValue(x_, joint_->value);
+        return;
+    }
     if (!drag_.update(e)) return;
     dragged_ = true;
     move(x_, y_, e.mods);
@@ -397,6 +421,14 @@ void Lane::resetAt(double tick) {
 
 void Lane::mouseUp(const juce::MouseEvent& e) {
     requestFrame();
+    if (joint_) {
+        const bool current = joint_->revision == ui.doc().revision() && joint_->notes == ui.editor().notesByClip();
+        const int value = joint_->value;
+        joint_.reset();
+        roll_.gripped = false;
+        if (current) ui.run("notes_edit_selection", {{"velocity", value}});
+        return;
+    }
     if (!stroke_) return;
     drag_.finish(e);
     if (!dragged_ && drag_.mods().isAltDown() && !erasing_) resetAt(press_.tick);
@@ -410,8 +442,9 @@ void Lane::mouseUp(const juce::MouseEvent& e) {
 }
 
 bool Lane::cancelDrag() {
-    if (!stroke_) return false;
-    stroke_->cancel();
+    if (!isBusy()) return false;
+    if (stroke_) stroke_->cancel();
+    joint_.reset();
     stroke_.reset();
     roll_.gripped = false;
     requestFrame();
@@ -419,8 +452,9 @@ bool Lane::cancelDrag() {
 }
 
 void Lane::abandonDrag() {
-    if (!stroke_) return;
-    stroke_->abandon();
+    if (!isBusy()) return;
+    if (stroke_) stroke_->abandon();
+    joint_.reset();
     stroke_.reset();
     roll_.gripped = false;
 }
@@ -439,11 +473,15 @@ void Lane::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetai
         return;
     }
     const float notches = wheelNotches(wheel);
-    if (stroke_ || wheel.isInertial || notches == 0.0f) return;
+    if (isBusy() || wheel.isInertial || notches == 0.0f) return;
+    const int by = (notches > 0.0f ? 1 : -1) * std::max(1, static_cast<int>(std::lround(std::abs(notches)))) * (e.mods.isShiftDown() ? 1 : 5);
+    if (roll_.jointSelection()) {
+        if (kind.id == LaneKind::velocity) ui.run("notes_edit_selection", {{"velocity_delta", std::clamp(by, -126, 126)}});
+        return;
+    }
     const double tick = spotAt(x, 0.0f).tick;
     const auto which = notesNear(tick, tick);
     if (which.empty()) return;
-    const int by = (notches > 0.0f ? 1 : -1) * std::max(1, static_cast<int>(std::lround(std::abs(notches)))) * (e.mods.isShiftDown() ? 1 : 5);
     int now = kind.usual();
     ui.edit(kind.id == LaneKind::chance ? ui.tr("Change chance", "调整概率") : ui.tr("Change velocity", "调整力度"), "roll.lane.wheel", [&](Project& p) {
         (void)edit::editNotes(p, roll_.clipId(), [&](MidiContent& m) -> Result<void> {
@@ -468,7 +506,7 @@ void Lane::tick(double dt) {
         if (wheelLeft_ <= 0.0) ui.doc().endGesture();
         requestFrame();
     }
-    if (bubble_ > 0.0 && !stroke_) {
+    if (bubble_ > 0.0 && !isBusy()) {
         bubble_ -= dt;
         if (bubble_ <= 0.0 && ui.overlay != nullptr) ui.overlay->hideValue();
         requestFrame();
@@ -483,6 +521,8 @@ std::string Lane::hintText() {
         if (const int index = shapeAt(x_, y_); index >= 0) return ui.tr(kEn[index], kZh[index]);
         return name + ui.tr(" · Click to show something else here", " · 点击换成别的数据");
     }
+    if (roll_.jointSelection() && kind.id == LaneKind::velocity)
+        return ui.tr("Drag to set the velocity of all selected notes · Esc cancels", "拖动统一设置所选音符的力度 · Esc 取消");
     const double tick = spotAt(x_, y_).tick;
     std::string value;
     if (kind.ofNotes()) {

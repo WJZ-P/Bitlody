@@ -181,20 +181,25 @@ void NotePainter::otherTracks(Canvas& c, RectF r) const {
             const float w = static_cast<float>(static_cast<double>(s.length) * scale);
             const float inset = std::min(2.5f, height * 0.2f);
             const RectF b{r.x + x + 1.0f, r.y + y + 1.0f + inset, std::max(2.0f, w - 1.5f), height - 2 * inset};
-            const Color fill = base.mix(theme.rowOutside, silent || s.note->muted ? 0.62f : 0.32f);
+            const bool selected = roll_.isSelected(part.clip->id, s.note->id);
+            const Color fill = base.mix(theme.rowOutside, silent || s.note->muted ? 0.62f : selected ? 0.08f : 0.32f);
             c.box(b, fill, noteRadius(theme, b));
+            if (selected) c.outline(b, theme.text.withAlpha(0.92f), noteRadius(theme, b), 1.2f);
         });
     }
 }
 
-const Roll::Part* NotePainter::participantAt(double tick, int pitch) const {
+const Roll::Part* NotePainter::participantAt(double tick, int pitch, NoteId* note) const {
     const auto& parts = roll_.participants();
     const double minimum = roll_.minimumHitTicks();
     for (auto i = parts.rbegin(); i != parts.rend(); ++i) {
         if (i->clip == roll_.clip()) continue;
         bool hit = false;
         Roll::visitPart(*i, tick - minimum, tick + 1.0, [&](const Shown& s) {
-            if (s.note->pitch == pitch && s.contains(tick, minimum)) hit = true;
+            if (s.note->pitch == pitch && s.contains(tick, minimum)) {
+                hit = true;
+                if (note) *note = s.note->id;
+            }
         });
         if (hit) return &*i;
     }
@@ -204,13 +209,14 @@ const Roll::Part* NotePainter::participantAt(double tick, int pitch) const {
 std::optional<NotePainter::Other> NotePainter::otherAt(double tick, int pitch) const {
     std::optional<Other> found;
     if (roll_.multiClip()) {
-        if (const auto* part = participantAt(tick, pitch)) found = Other{part->track->id, part->clip->id};
+        NoteId note;
+        if (const auto* part = participantAt(tick, pitch, &note)) found = Other{part->track->id, part->clip->id, note};
         return found;
     }
     if (!roll_.ui.editor().ghostNotes) return found;
     visitOthers(tick, tick + 1.0, [&](const Track& track, const Clip& clip) {
         visitClipNotes(clip, [&](const Note& n, Tick start, Tick length) {
-            if (n.pitch == pitch && static_cast<double>(start) <= tick && static_cast<double>(start + length) > tick) found = Other{track.id, clip.id};
+            if (n.pitch == pitch && static_cast<double>(start) <= tick && static_cast<double>(start + length) > tick) found = Other{track.id, clip.id, n.id};
         });
     });
     return found;

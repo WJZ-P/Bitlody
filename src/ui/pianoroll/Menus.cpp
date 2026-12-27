@@ -139,7 +139,24 @@ RollMenus::Items RollMenus::chords() {
     return items;
 }
 
+RollMenus::Items RollMenus::jointActions() {
+    UiContext& ui = roll_.ui;
+    Items velocity;
+    for (const int v : {120, 100, 80, 60, 40})
+        velocity.push_back(commandItem(ui, "notes_edit_selection", {{"velocity", v}}, {}, std::to_string(v)));
+    velocity.push_back(MenuItem::line());
+    velocity.push_back(mine("note.louder"));
+    velocity.push_back(mine("note.softer"));
+    auto remove = mine("edit.delete", "trash");
+    remove.danger = true;
+    return {mine("note.up"), mine("note.down"), mine("note.octave_up"), mine("note.octave_down"),
+            submenu(ui.tr("Velocity", "力度"), "chart-line", std::move(velocity)), MenuItem::line(),
+            mine("edit.nudge_left"), mine("edit.nudge_right"), MenuItem::line(),
+            mine("edit.select_all"), mine("edit.select_none"), std::move(remove)};
+}
+
 RollMenus::Items RollMenus::transform(View& owner, RectF anchor) {
+    if (roll_.jointSelection()) return jointActions();
     UiContext& ui = roll_.ui;
     const juce::Component::SafePointer<View> safe(&owner);
     const auto panel = [this, safe, anchor](const Transform& t, const char* en, const char* zh) {
@@ -252,10 +269,11 @@ RollMenus::Items RollMenus::ask() {
 
 RollMenus::Items RollMenus::context(View& owner, float x, float y, std::optional<NotePainter::Other> other) {
     UiContext& ui = roll_.ui;
-    if (other && roll_.participates(other->clip) && !roll_.noteAt(roll_.time.toContent(x), roll_.pitchAt(roll_.rows.toContent(y)))) {
+    if (other && roll_.participates(other->clip) && !roll_.isSelected(other->clip, other->note) && !roll_.noteAt(roll_.time.toContent(x), roll_.pitchAt(roll_.rows.toContent(y)))) {
         // Commands such as Delete would operate on a different voice.
         return {item(ui.tr("Write notes here", "切换到这个片段写入"), "pencil-simple", [this, id = other->clip] { roll_.switchClip(id); })};
     }
+    if (roll_.jointSelection()) return jointActions();
     const bool selected = !roll_.selection().empty(), any = !roll_.notes().empty();
     const auto command = [&](const char* name, Json params, std::string text) { return commandItem(ui, name, onNotes(roll_, std::move(params)), {}, std::move(text)); };
     Items items;

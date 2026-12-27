@@ -11,9 +11,11 @@
 #include "ui/pianoroll/Roll.h"
 #include "ui/pianoroll/Stroke.h"
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -35,7 +37,7 @@ public:
     std::function<std::vector<MenuItem>()> makeMenu;            // for a click on the title
     std::function<void()> onChanged;                            // the shape was changed
 
-    bool isBusy() const noexcept { return stroke_ != nullptr; }
+    bool isBusy() const noexcept { return stroke_ != nullptr || joint_.has_value(); }
     bool cancelDrag();
     void abandonDrag();
 
@@ -77,6 +79,8 @@ private:
     Roll& roll_;
     const int margin_;
     std::unique_ptr<Stroke> stroke_;
+    struct JointVelocity { std::uint64_t revision; NotesByClip notes; int value; };
+    std::optional<JointVelocity> joint_;
     DragGesture drag_;
     juce::ModifierKeys buttons_, keys_;
     Spot press_, last_;

@@ -370,11 +370,7 @@ void PianoRoll::zoomToSelection() {
     beforeZoom_ = now();
     const double extra = static_cast<double>(range.end - range.start) * 0.06;
     roll_.time.show(static_cast<double>(range.start) - extra, static_cast<double>(range.end) + extra, smooth);
-    int low = 127, high = 0;
-    for (const auto& n : roll_.selectedNotes()) {
-        low = std::min(low, static_cast<int>(n.pitch));
-        high = std::max(high, static_cast<int>(n.pitch));
-    }
+    const int low = range.low, high = range.high;
     const double row = std::clamp(roll_.rows.length() / (high - low + 5.0), roll_.rows.smallest(), roll_.rows.largest());
     roll_.rows.place(127.5 - 0.5 * (low + high) - roll_.rows.length() / row * 0.5, row, smooth);
     zoomed_ = now();
@@ -516,8 +512,20 @@ std::function<void()> PianoRoll::actionFor(const std::string& wanted) {
     const auto it = table.find(wanted);
     if (it == table.end()) return {};
     const int needs = it->second.needs;
-    if ((needs >= 1 && roll_.clip() == nullptr) || (needs >= 2 && roll_.notes().empty()) || (needs >= 3 && roll_.selection().empty())) return {};
+    if (needs >= 1 && roll_.clip() == nullptr) return {};
+    if (needs >= 2 && roll_.notes().empty() && !roll_.jointSelection() && !(roll_.multiClip() && wanted == "edit.select_all")) return {};
+    if (needs >= 3 && !roll_.hasSelection()) return {};
     const juce::Component::SafePointer<PianoRoll> safe(this);
+    // Single-clip transformations would act on just one voice, or even its unselected notes
+    // when the box only touched the other voices. Consume their shortcut without doing either.
+    if (roll_.jointSelection() && needs >= 2 && wanted != "edit.delete" && wanted != "edit.select_all" && wanted != "edit.select_none" &&
+        !wanted.starts_with("edit.nudge_") && wanted != "note.up" && wanted != "note.down" && !wanted.starts_with("note.octave_") &&
+        wanted != "note.louder" && wanted != "note.softer") {
+        return [safe] {
+            if (safe != nullptr && safe->ui.overlay != nullptr)
+                safe->ui.overlay->toast(safe->ui.tr("Select notes in one clip for this operation.", "这个操作需要先选中单个片段内的音符。"));
+        };
+    }
     return [safe, run = &it->second.run] {
         if (safe != nullptr) (*run)(*safe);
     };

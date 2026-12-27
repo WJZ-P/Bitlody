@@ -45,16 +45,26 @@ Json onNotes(const Roll& roll, Json params) {
 
 SongRange selectedRange(const Roll& roll) {
     SongRange range;
-    if (roll.selection().empty()) return range;
-    const ClipFrame& f = roll.frame();
-    const Tick base = f.base(f.passAt(static_cast<Tick>(roll.time.targetStart() + roll.time.length() / roll.time.targetScale() * 0.5)));
+    if (!roll.hasSelection()) return range;
+    const Tick centre = static_cast<Tick>(roll.time.targetStart() + roll.time.length() / roll.time.targetScale() * 0.5);
     bool any = false;
-    for (const auto& n : roll.notes()) {
-        if (!roll.isSelected(n.id)) continue;
-        range.start = any ? std::min(range.start, base + n.start) : base + n.start;
-        range.end = any ? std::max(range.end, base + n.end()) : base + n.end();
-        any = true;
-    }
+    const auto include = [&](const Clip& clip, const ClipFrame& f) {
+        for (const auto& n : clip.midi->notes) {
+            if (!roll.isSelected(clip.id, n.id)) continue;
+            int pass = f.passAt(centre);
+            if (f.loops && f.toSong(n.start, pass) < f.start && pass + 1 < f.passes()) ++pass;
+            if (f.loops && f.toSong(n.start, pass) >= f.end && pass > 0) --pass;
+            const Tick base = f.base(pass);
+            range.start = any ? std::min(range.start, base + n.start) : base + n.start;
+            range.end = any ? std::max(range.end, base + n.end()) : base + n.end();
+            range.low = std::min<int>(range.low, n.pitch);
+            range.high = std::max<int>(range.high, n.pitch);
+            any = true;
+        }
+    };
+    if (roll.jointSelection()) {
+        for (const auto& part : roll.participants()) include(*part.clip, part.frame);
+    } else if (roll.clip()) include(*roll.clip(), roll.frame());
     return range;
 }
 
@@ -86,11 +96,29 @@ void duplicateNotes(Roll& roll) {
 }
 
 void deleteNotes(Roll& roll) {
+    if (roll.multiClip() && roll.hasSelection()) {
+        roll.ui.run("notes_edit_selection", {{"delete", true}});
+        return;
+    }
     if (!roll.selection().empty()) roll.ui.run("edit_delete", {{"what", "notes"}});
 }
 
 // --------------------------------------------------------------------------------------- selection
 void selectAll(Roll& roll) {
+    if (roll.multiClip()) {
+        NotesByClip selection;
+        for (const auto& part : roll.participants()) {
+            const auto& f = part.frame;
+            for (const auto& n : part.clip->midi->notes) {
+                // Test one candidate pass per source note, even for very long loops.
+                if (f.loops && n.start >= f.span) continue;
+                const int pass = f.loops && f.origin + n.start < f.start ? 1 : 0;
+                if (f.heardAt(f.toSong(n.start, pass))) selection[part.clip->id].push_back(n.id);
+            }
+        }
+        roll.selectOwned(std::move(selection));
+        return;
+    }
     std::vector<NoteId> ids;
     for (const auto& n : roll.notes())
         if (n.start >= roll.frame().firstContent() && n.start < roll.frame().lastContent()) ids.push_back(n.id);
@@ -154,6 +182,10 @@ void stepSelection(Roll& roll, int way, bool extend) {
 
 // ----------------------------------------------------------------------------------------- changes
 void transposeNotes(Roll& roll, int semitones) {
+    if (roll.multiClip() && roll.hasSelection()) {
+        if (roll.ui.run("notes_edit_selection", {{"semitones", semitones}})) hearSelection(roll);
+        return;
+    }
     if (roll.clip() == nullptr || roll.notes().empty()) return;
     const bool octave = semitones % 12 == 0;
     if (roll.ui.run("notes_transpose", onNotes(roll, {{roll.keepsScale() && !octave ? "steps" : "semitones", semitones}}))) {
@@ -163,6 +195,10 @@ void transposeNotes(Roll& roll, int semitones) {
 }
 
 void nudgeNotes(Roll& roll, double steps) {
+    if (roll.multiClip() && roll.hasSelection()) {
+        roll.ui.run("notes_edit_selection", {{"beats", ticksToBeats(roll.grid.step()) * steps}});
+        return;
+    }
     if (roll.selection().empty()) return;
     const ClipFrame& f = roll.frame();
     Tick by = std::llround(steps * static_cast<double>(roll.grid.step()));
@@ -210,6 +246,10 @@ void rotateNotes(Roll& roll, int way) {
 }
 
 void changeVelocity(Roll& roll, int by) {
+    if (roll.multiClip() && roll.hasSelection()) {
+        if (roll.ui.run("notes_edit_selection", {{"velocity_delta", by}})) hearSelection(roll);
+        return;
+    }
     if (roll.clip() == nullptr || roll.notes().empty()) return;
     if (roll.ui.run("notes_velocity", onNotes(roll, {{"velocity", (by > 0 ? "+" : "") + std::to_string(by)}}))) hearSelection(roll);
 }

@@ -542,25 +542,40 @@ void SplitNotes::draw(Canvas& c) const {
 }
 
 // ------------------------------------------------------------------------------------------ select
-RubberBand::RubberBand(Roll& roll, const Pointer& at, Mode mode) : Gesture(roll), press_(at), now_(at), mode_(mode), before_(roll.selection()) {}
+RubberBand::RubberBand(Roll& roll, const Pointer& at, Mode mode) : Gesture(roll), press_(at), now_(at), mode_(mode), before_(roll.ui.editor().notesByClip()) {
+    for (auto& [id, notes] : before_) std::sort(notes.begin(), notes.end());
+}
 
 void RubberBand::move(const Pointer& p) {
     now_ = p;
     const double from = std::min(press_.tick, p.tick), to = std::max(press_.tick, p.tick), top = std::min(press_.row, p.row), bottom = std::max(press_.row, p.row);
-    std::vector<NoteId> inside;
-    roll_.visit(from, std::max(to, from + 1.0), [&](const Shown& s) {
+    NotesByClip inside;
+    const auto consider = [&](ClipId clip, const Shown& s) {
         const double row = 127.0 - s.note->pitch;
-        if (row < bottom && row + 1.0 > top) inside.push_back(s.note->id);
-    });
-    std::sort(inside.begin(), inside.end());
-    inside.erase(std::unique(inside.begin(), inside.end()), inside.end());
-    if (mode_ == Mode::add) inside.insert(inside.end(), before_.begin(), before_.end());
-    if (mode_ == Mode::toggle) {
-        std::vector<NoteId> out;
-        std::set_symmetric_difference(inside.begin(), inside.end(), before_.begin(), before_.end(), std::back_inserter(out));
-        inside = std::move(out);
+        if (row < bottom && row + 1.0 > top) inside[clip].push_back(s.note->id);
+    };
+    const double right = std::max(to, from + 1.0);
+    roll_.visit(from, right, [&](const Shown& s) { consider(roll_.clipId(), s); });
+    for (const auto& part : roll_.participants())
+        if (part.clip != roll_.clip()) Roll::visitPart(part, from, right, [&](const Shown& s) { consider(part.clip->id, s); });
+    // One loop pass can be inside the box several times. Toggling is per original note.
+    for (auto& [id, ids] : inside) {
+        std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
     }
-    roll_.select(std::move(inside));
+    if (mode_ != Mode::replace) {
+        for (const auto& [id, previous] : before_) {
+            auto& ids = inside[id];
+            if (mode_ == Mode::add) ids.insert(ids.end(), previous.begin(), previous.end());
+            else {
+                std::vector<NoteId> out;
+                std::set_symmetric_difference(ids.begin(), ids.end(), previous.begin(), previous.end(), std::back_inserter(out));
+                if (out.empty()) inside.erase(id);
+                else ids = std::move(out);
+            }
+        }
+    }
+    roll_.selectOwned(std::move(inside));
     roll_.ui.requestFrame();
 }
 
@@ -580,7 +595,9 @@ void RubberBand::draw(Canvas& c) const {
 }
 
 std::string RubberBand::hint() const {
-    const std::string count = countText(roll_, roll_.selection().size());
+    std::size_t selected = 0;
+    for (const auto& [id, ids] : roll_.ui.editor().notesByClip()) selected += ids.size();
+    const std::string count = countText(roll_, selected);
     return roll_.ui.chinese ? "选中 " + count + " · 碰到就算 · Esc 取消" : count + " selected · Touching is enough · Esc cancel";
 }
 
