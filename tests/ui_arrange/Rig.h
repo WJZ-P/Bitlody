@@ -192,8 +192,6 @@ struct Rig {
         frames(20);
     }
     void doubleClick(float px, float py) {
-        input.move(px, py);
-        input.click(px, py);
         input.click(px, py, {}, 2);
         frames(20);
     }

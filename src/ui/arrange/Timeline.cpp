@@ -43,6 +43,8 @@ Timeline::~Timeline() = default;
 void Timeline::songLoaded() {
     if (gesture_) gesture_->abandon();
     end();
+    pressed_ = {};
+    beforeClick_.clear();
     turning_ = 0.0;
     over_.reset();
     hoverClip_ = {};
@@ -261,6 +263,11 @@ void Timeline::mouseDown(const juce::MouseEvent& e) {
         pressed_ = {};
         return;
     }
+    beforeClick_.clear();
+    if (hit.clip != nullptr && hit.clip->type == ClipType::midi && !at.mods.isAnyModifierKeyDown() && stage_.index.isSelected(spot.clip) && stage_.firstOfSeveralMidi()) {
+        beforeClick_ = ui.editor().clips;
+        beforeVersion_ = stage_.index.version();
+    }
     begin(gestureFor(hit, at, twice), e, at);
 }
 
@@ -322,6 +329,10 @@ bool Timeline::doubleClick(const Hit& hit, const Pointer& at) {
         if (hit.part == Part::fadeIn) return ui.run("clip_set", {{"clip", clip.str()}, {"fade_in", "0"}});
         if (hit.part == Part::fadeOut) return ui.run("clip_set", {{"clip", clip.str()}, {"fade_out", "0"}});
         if (hit.part == Part::gain) return ui.run("clip_set", {{"clip", clip.str()}, {"gain", "0dB"}});
+        // Keep the first click immediate, but open the original MIDI selection on a double click.
+        const auto& selected = ui.editor().clips;
+        if (!beforeClick_.empty() && stage_.index.version() == beforeVersion_ && selected.size() == 1 && selected.front() == clip)
+            stage_.selectClips(std::move(beforeClick_), clip);
         if (onOpen) onOpen(clip);
         return true;
     }

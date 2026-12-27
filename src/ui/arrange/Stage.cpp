@@ -51,6 +51,7 @@ void Stage::selectClips(std::vector<ClipId> clips, ClipId current) {
     e.clips = std::move(clips);
     index.refresh();
     if (const auto place = index.find(current)) {
+        if (e.clip != current) e.notes.clear();
         e.clip = current;
         if (!e.isSelected(place.track->id)) {
             e.track = place.track->id;
@@ -96,6 +97,17 @@ std::vector<ClipId> Stage::selectedClips() const {
     std::vector<ClipId> ids;
     for (const Found& f : found) ids.push_back(f.id);
     return ids;
+}
+
+ClipId Stage::firstOfSeveralMidi() const {
+    ClipId first;
+    for (const ClipId id : ui.editor().clips) {
+        const auto place = index.find(id);
+        if (!place || place.clip->type != ClipType::midi) continue;
+        if (first && first != id) return first;
+        first = id;
+    }
+    return {};
 }
 
 // ------------------------------------------------------------------------------------------ undo

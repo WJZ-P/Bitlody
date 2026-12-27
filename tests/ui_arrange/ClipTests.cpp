@@ -240,6 +240,92 @@ TEST_CASE("a double click opens a clip, or makes one of a bar where there is non
     CHECK(r.editor().clip == sound);
 }
 
+TEST_CASE("opening a selected MIDI clip keeps the other parts and targets the right track") {
+    Rig r;
+    const ClipId a = r.notes(r.lead, 0, kBar), b = r.notes(r.bass, kBar, kBar);
+    const auto steps = r.steps();
+    const float x = r.x(kBar / 2), y = r.y(r.lead, 0.7f);
+    r.editor().dock = DockTab::none;
+    r.click(x, y);
+    r.editor().notes = {r.clip(a).midi->notes.front().id};
+    r.click(r.x(kBar + kBar / 2), r.y(r.bass, 0.7f), kMod);
+    REQUIRE(r.editor().clips == std::vector<ClipId>{a, b});
+    REQUIRE(r.editor().clip == b);
+    CHECK(r.editor().notes.empty());
+    r.editor().notes = {r.clip(b).midi->notes.front().id};
+
+    SECTION("double click") {
+        r.doubleClick(x, y);
+    }
+    SECTION("Open in the piano roll from the context menu") {
+        r.click(x, y, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier));
+        REQUIRE(r.ui.overlay->isOpenFor(r.view("arrange.timeline")));
+        REQUIRE(r.input.key(juce::KeyPress(juce::KeyPress::homeKey)));
+        REQUIRE(r.input.key(juce::KeyPress(juce::KeyPress::returnKey)));
+    }
+    CHECK(r.editor().dock == DockTab::pianoRoll);
+    CHECK(r.editor().clips == std::vector<ClipId>{a, b});
+    CHECK(r.editor().clip == a);
+    CHECK(r.editor().track == r.lead);
+    CHECK(r.editor().notes.empty());
+    CHECK(r.steps() == steps);
+}
+
+TEST_CASE("Enter opens several MIDI parts in the piano roll and a single part in the previous editor") {
+    Rig r;
+    const ClipId a = r.notes(r.lead, kBar, kBar), b = r.notes(r.bass, 2 * kBar, kBar);
+    r.editor().dock = DockTab::stepGrid;
+    r.frames();
+    r.editor().dock = DockTab::none;
+    SECTION("one part") {
+        r.click(r.x(kBar + kBar / 2), r.y(r.lead, 0.7f));
+        REQUIRE(r.shortcut("clip.open"));
+        CHECK(r.editor().dock == DockTab::stepGrid);
+        CHECK(r.editor().clip == a);
+    }
+    SECTION("an audio clip does not count as a second MIDI part") {
+        const ClipId voice = r.sound(0, kBar);
+        r.click(r.x(kBar / 2), r.y(r.voice, 0.7f));
+        r.click(r.x(kBar + kBar / 2), r.y(r.lead, 0.7f), kShift);
+        REQUIRE(r.shortcut("clip.open"));
+        CHECK(r.editor().clips == std::vector<ClipId>{voice, a});
+        CHECK(r.editor().dock == DockTab::stepGrid);
+    }
+    SECTION("rubber band") {
+        r.drag(r.x(kBar / 2), r.y(r.lead, 0.9f), r.x(2 * kBar + kBar / 2), r.y(r.bass));
+        const auto current = r.editor().clip;
+        REQUIRE(r.shortcut("clip.open"));
+        CHECK(r.editor().dock == DockTab::pianoRoll);
+        CHECK(r.editor().clips == std::vector<ClipId>{a, b});
+        CHECK(r.editor().isSelected(current));
+        CHECK(r.editor().clip == current);
+    }
+    SECTION("Select All with no current track or clip") {
+        REQUIRE(r.shortcut("edit.select_all"));
+        REQUIRE(r.shortcut("clip.open"));
+        CHECK(r.editor().dock == DockTab::pianoRoll);
+        CHECK(r.editor().clips == std::vector<ClipId>{a, b});
+        CHECK(r.editor().track == r.lead);
+        CHECK(r.editor().clip == a);
+    }
+}
+
+TEST_CASE("a double click cannot reselect a MIDI part deleted between presses") {
+    Rig r;
+    const ClipId a = r.notes(r.lead, 0, kBar), b = r.notes(r.bass, kBar, kBar);
+    const float x = r.x(kBar / 2), y = r.y(r.lead, 0.7f);
+    r.click(x, y);
+    r.click(r.x(kBar + kBar / 2), r.y(r.bass, 0.7f), kShift);
+    REQUIRE(r.editor().clips.size() == 2);
+    r.input.click(x, y);
+    REQUIRE(r.editor().clips == std::vector<ClipId>{a});
+    REQUIRE(r.session->run("clip_remove", {{"clip", b.str()}}));
+    r.input.press(x, y, {}, 2);
+    r.input.release(x, y);
+    CHECK(r.editor().clip == a);
+    CHECK(r.editor().clips == std::vector<ClipId>{a});
+}
+
 TEST_CASE("handles of sounds: fades and gain, with a double click back to nothing") {
     Rig r;
     REQUIRE(r.session->run("track_view", {{"track", r.voice.str()}, {"height", 90}}));

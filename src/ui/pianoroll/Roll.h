@@ -23,6 +23,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace bitlody::ui::roll {
@@ -40,6 +41,9 @@ struct Shown {
     Tick length = 0;                    // in a loop at most up to the end of the pass
     bool heard = true;                  // inside of the clip
     Tick end() const noexcept { return start + length; }
+    bool contains(double tick, double minimum) const noexcept {
+        return tick >= static_cast<double>(start) && tick < static_cast<double>(start) + std::max(minimum, static_cast<double>(length));
+    }
 };
 
 class Roll {
@@ -64,11 +68,30 @@ public:
     Tick room() const noexcept { return room_; }                // where the next clip of the track begins
     // New notes can be put here: in a loop only inside of the clip, otherwise the clip grows up to the next one.
     bool isFree(double tick) const noexcept { return clip_ != nullptr && tick >= static_cast<double>(frame_.start) && tick < static_cast<double>(frame_.loops ? frame_.end : room_); }
-    int colorIndex() const noexcept { return clip_ == nullptr ? 0 : clip_->color >= 0 ? clip_->color : track_->color; }
+    int colorIndex() const noexcept { return clip_ == nullptr ? 0 : !multiClip() && clip_->color >= 0 ? clip_->color : track_->color; }
+
+    // A joint view follows the MIDI clips in the arrangement selection. Only clip() accepts edits.
+    struct Part {
+        const Track* track;
+        const Clip* clip;
+        ClipFrame frame;
+        Tick longest;
+    };
+    bool clipsChanged() const { return selectedClips_ != ui.editor().clips; }
+    bool multiClip() const noexcept { return !parts_.empty(); }
+    const std::vector<Part>& participants() const noexcept { return parts_; }
+    bool participates(ClipId id) const { return multiClip() && members_.contains(id); }
+    void switchClip(ClipId id);
+    Tick firstTick() const noexcept { return first_; }
+    Tick lastTick() const noexcept { return last_; }
+    // Even a very short note occupies two pixels after its one-pixel left inset.
+    double minimumHitTicks() const noexcept { return multiClip() ? 3.0 / time.scale() : 0.0; }
 
     // Calls fn(const Shown&) for every note that touches [from, to) of the song, pass by pass.
     template <class Fn>
     void visit(double from, double to, Fn&& fn) const;
+    template <class Fn>
+    static void visitPart(const Part& part, double from, double to, Fn&& fn);
 
     // ---- What is visible. `time` runs over the song in ticks; `rows` from the top: 128 - pitch is the upper edge of a key.
     Axis time, rows;
@@ -137,8 +160,11 @@ public:
     bool gripped = false;                                       // a mouse button is held in the note area or a lane
 
 private:
+    void readClips();
     void readNames();
     void updateLimits();
+    template <class Fn>
+    static void visitNotes(const Clip& clip, const ClipFrame& frame, Tick longest, double from, double to, Fn&& fn);
 
     static const std::vector<Note> kNoNotes;
     ProjectPtr song_;
@@ -147,6 +173,10 @@ private:
     const Track* track_ = nullptr;
     bool audio_ = false, drums_ = false, scale_ = true;
     ClipFrame frame_;
+    std::vector<ClipId> selectedClips_;
+    std::unordered_set<ClipId> members_;
+    std::vector<Part> parts_;                                   // in track order, including the write target
+    Tick first_ = 0, last_ = 0, low_ = 0, high_ = 0;            // joint clip bounds, then bounds including trimmed notes
     Tick room_ = 0;
     Tick longest_ = 0;                                          // longest note of the clip: how far back visit() has to look
     std::vector<NoteId> selection_;
@@ -160,6 +190,10 @@ private:
 
     struct Place { double start = 0.0, scale = 0.0, top = 0.0, row = 0.0; };    // start: from the start of the clip
     std::map<ClipId, Place> places_;                            // where each clip was looked at last
+    Place jointPlace_;                                         // absolute time, for reopening the same selection
+    std::weak_ptr<const Project> jointSong_;
+    std::vector<ClipId> jointClips_;
+    double singleRow_ = kUsualRow;                             // before fitting all selected voices
     ClipId placed_;
     Tick placedStart_ = 0, placedOrigin_ = 0;                   // of that clip, as of the last refresh()
     bool pending_ = true;                                       // fit as soon as the size is known
@@ -167,27 +201,43 @@ private:
 
 template <class Fn>
 void Roll::visit(double from, double to, Fn&& fn) const {
-    if (clip_ == nullptr) return;
-    const auto& notes = clip_->midi->notes;
+    if (clip_ != nullptr) visitNotes(*clip_, frame_, longest_, from, to, fn);
+}
+
+template <class Fn>
+void Roll::visitPart(const Part& part, double from, double to, Fn&& fn) {
+    if (static_cast<double>(part.frame.start) >= to || static_cast<double>(part.frame.end) <= from) return;
+    // Only the write target shows trimmed content. Other voices stop where playback would stop.
+    visitNotes(*part.clip, part.frame, part.longest, from, to, [&](Shown s) {
+        if (!s.heard) return;
+        s.length = std::min(s.length, part.frame.end - s.start);
+        fn(s);
+    });
+}
+
+template <class Fn>
+void Roll::visitNotes(const Clip& clip, const ClipFrame& frame, Tick longest, double from, double to, Fn&& fn) {
+    const auto& notes = clip.midi->notes;
+    if (notes.empty()) return;
     const Tick first = static_cast<Tick>(std::floor(from)), last = static_cast<Tick>(std::ceil(to));
-    const int passes = frame_.passes();
-    for (int pass = frame_.loops ? frame_.passAt(first) : 0; pass < passes; ++pass) {
-        const Tick base = frame_.base(pass);
+    const int passes = frame.passes();
+    for (int pass = frame.loops ? frame.passAt(first) : 0; pass < passes; ++pass) {
+        const Tick base = frame.base(pass);
         if (base >= last) break;
-        const Tick lowest = first - base - longest_;
+        const Tick lowest = first - base - longest;
         auto it = std::lower_bound(notes.begin(), notes.end(), lowest, [](const Note& n, Tick start) { return n.start < start; });
         for (; it != notes.end(); ++it) {
             const Tick start = base + it->start;
-            if (start >= last || (frame_.loops && it->start >= frame_.span)) break;
-            const Tick length = frame_.loops ? std::min(it->length, frame_.span - it->start) : it->length;
+            if (start >= last || (frame.loops && it->start >= frame.span)) break;
+            const Tick length = frame.loops ? std::min(it->length, frame.span - it->start) : it->length;
             if (start + length <= first) continue;
             Shown s;
             s.note = &*it;
             s.pass = pass;
             s.start = start;
             s.length = length;
-            s.heard = frame_.heardAt(start);
-            if (frame_.loops && !s.heard) continue;             // cut off at the start or the end of the clip
+            s.heard = frame.heardAt(start);
+            if (frame.loops && !s.heard) continue;             // cut off at the start or the end of the clip
             fn(s);
         }
     }

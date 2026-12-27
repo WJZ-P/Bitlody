@@ -44,7 +44,7 @@ Pointer NoteArea::pointerAt(float x, float y, juce::ModifierKeys mods) const {
 }
 
 // The note under the pointer and the part of it. Edges reach a little beyond the note, but only where nothing else is.
-Grab NoteArea::grabAt(float x, float y) const {
+Grab NoteArea::grabAt(float x, float y, ClipId* other) const {
     const double tick = roll_.time.toContent(x);
     const int pitch = roll_.pitchAt(roll_.rows.toContent(y));
     Grab grab;
@@ -56,9 +56,17 @@ Grab NoteArea::grabAt(float x, float y) const {
         else if (width >= 14.0f && inX < 4.0f) grab.zone = Zone::start;
         return grab;
     }
+    if (const auto* part = painter_.participantAt(tick, pitch)) {
+        if (other) *other = part->clip->id;
+        return {};
+    }
     const double before = roll_.time.toContent(x - 4.0f);
     if (const auto hit = roll_.noteAt(before, pitch)) grab = {hit->note->id, hit->pass, Zone::end};
     return grab;
+}
+
+void NoteArea::refreshHover() {
+    if (inside_ && !gesture_) hover(pointerAt(pointer_.x, pointer_.y, keys_));
 }
 
 void NoteArea::hover(const Pointer& p) {
@@ -66,7 +74,8 @@ void NoteArea::hover(const Pointer& p) {
     pointer_ = p;
     inside_ = true;
     keys_ = p.mods;
-    over_ = roll_.clip() != nullptr ? grabAt(p.x, p.y) : Grab{};
+    overPart_ = {};
+    over_ = roll_.clip() != nullptr ? grabAt(p.x, p.y, &overPart_) : Grab{};
     if (over_.id != was.id || over_.pass != was.pass) watched_ = 0.0;
     if (roll_.hovered != over_.id || roll_.hoveredPitch != p.pitch || over_.zone != was.zone) requestFrame();
     roll_.hovered = over_.id;
@@ -77,6 +86,7 @@ void NoteArea::hover(const Pointer& p) {
 void NoteArea::updateCursor() {
     using Cursor = juce::MouseCursor;
     if (gesture_) return setMouseCursor(gesture_->cursor());
+    if (overPart_) return setMouseCursor(Cursor::PointingHandCursor);
     const Tool tool = ui.editor().rollTool;
     if (tool == Tool::split) return setMouseCursor(Cursor::IBeamCursor);
     if (tool == Tool::erase || tool == Tool::mute) return setMouseCursor(Cursor::CrosshairCursor);
@@ -93,7 +103,14 @@ void NoteArea::updateCursor() {
 std::unique_ptr<Gesture> NoteArea::begin(const Pointer& p, const juce::MouseEvent& e) {
     const auto mods = p.mods;
     if (e.mods.isMiddleButtonDown()) return std::make_unique<PanView>(roll_, p);
-    const Grab grab = grabAt(p.x, p.y);
+    ClipId otherPart;
+    const Grab grab = grabAt(p.x, p.y, &otherPart);
+    if (otherPart) {
+        // Consume the entire press. No pencil, eraser or drag should start on the newly active clip.
+        if (e.mods.isPopupMenu()) menuWanted_ = true;
+        else roll_.switchClip(otherPart);
+        return nullptr;
+    }
     const auto nothing = [this](const Pointer&) { menuWanted_ = true; };
     if (e.mods.isPopupMenu()) {
         if (ui.session.settings().get<std::string>("input.rightClickNotes", "delete") == "menu") {
@@ -218,6 +235,7 @@ void NoteArea::mouseMove(const juce::MouseEvent& e) {
 void NoteArea::mouseExit(const juce::MouseEvent& e) {
     inside_ = false;
     over_ = {};
+    overPart_ = {};
     roll_.hovered = {};
     roll_.hoveredPitch = -1;
     View::mouseExit(e);
@@ -353,7 +371,7 @@ void NoteArea::draw(Canvas& c) {
 }
 
 void NoteArea::drawPreview(Canvas& c) const {
-    if (gesture_ || !inside_) return;
+    if (gesture_ || !inside_ || overPart_) return;
     const Tool tool = ui.editor().rollTool;
     if (over_) {
         // Where a click would cut.
@@ -405,6 +423,10 @@ std::string NoteArea::hintText() {
     if (gesture_)
         if (auto text = gesture_->hint(); !text.empty()) return text;
     if (roll_.clip() == nullptr) return {};
+    if (overPart_) {
+        const Track* track = nullptr;
+        if (roll_.song().findClip(overPart_, &track)) return track->name + ui.tr(" · Click to write here", " · 点击切换写入轨");
+    }
     const auto k = modNames();
     const Tool tool = ui.editor().rollTool;
     if (over_) {

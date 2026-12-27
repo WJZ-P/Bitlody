@@ -313,14 +313,16 @@ std::function<void()> ArrangementView::trackActionFor(const std::string& id) {
     if (id == "select.extend_right") return [this] { stepClip(1, true); };
     if (id == "menu.context") return [this] { openContextMenu(); };
     if (id == "track.automation" && !ui.project().tracks.empty()) return [this] { toggleAutomation(); };
+    if (id == "clip.open") {
+        // Select All can leave the editor without a current clip or track.
+        const ClipId clip = stage_.index.find(e.clip) && (e.clips.empty() || stage_.index.isSelected(e.clip)) ? e.clip : stage_.firstOfSeveralMidi();
+        if (clip) return [this, clip] { openClip(clip, true); };
+        return {};
+    }
     if (current == nullptr) return {};
     if (id == "track.lower") return [this] { changeHeights(1.0f / 1.25f); };
     if (id == "track.higher") return [this] { changeHeights(1.25f); };
     if (id == "track.fold" && (current->type == TrackType::group || current->parent)) return [this] { toggleFold(); };
-    if (id == "clip.open") {
-        const ClipId clip = stage_.index.find(e.clip) && (e.clips.empty() || stage_.index.isSelected(e.clip)) ? e.clip : ClipId();
-        if (clip) return [this, clip] { openClip(clip, true); };
-    }
     return selectedTracksActionFor(id, *current);
 }
 
@@ -351,9 +353,11 @@ void ArrangementView::openClip(ClipId clip, bool closes) {
     if (!place) return;
     EditorState& e = ui.editor();
     const bool midi = place.clip->type == ClipType::midi;
-    const DockTab tab = !midi ? DockTab::audioClip : lastEditor_;
+    const DockTab tab = !midi ? DockTab::audioClip : stage_.firstOfSeveralMidi() ? DockTab::pianoRoll : lastEditor_;
     const bool isOpen = e.dock == tab && e.clip == clip;
+    if (e.clip != clip) e.notes.clear();
     e.clip = clip;
+    e.track = place.track->id;
     if (closes && isOpen) ui.run("ui_show", {{"panel", toString(tab)}, {"visible", false}});
     else ui.run("ui_show", {{"panel", toString(tab)}});
 }

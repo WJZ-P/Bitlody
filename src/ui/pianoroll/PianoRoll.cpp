@@ -121,20 +121,19 @@ void PianoRoll::editorChanged() {
     // Switched on again it follows at once, even if the user has just looked elsewhere.
     if (ui.editor().followPlayhead != std::exchange(following_, ui.editor().followPlayhead)) roll_.followPaused = false;
     const ClipId wanted = ui.editor().clip;
-    if (wanted != roll_.clipId()) {
+    if (wanted != roll_.clipId() || roll_.clipsChanged()) {
         // When the clip was just deleted this comes in the middle of that change: then there is nothing to put back,
         // and doing so would bring back what somebody else has deleted.
         if (&roll_.song() != &ui.project()) abandonGestures();
         else cancelGestures();
-        if (roll_.refresh()) {
-            heard_ = ui.engine().transport().tick;
-            beforeZoom_ = zoomed_ = std::nullopt;
-        }
+        if (roll_.refresh()) heard_ = ui.engine().transport().tick;
+        beforeZoom_ = zoomed_ = std::nullopt;
         ruler_->songChanged(nullptr);
         painter_.songChanged();
         proposalChanged();
         showWhatIsThere();
         layOut();
+        notes_->refreshHover();
     } else {
         roll_.readSelection();
     }
@@ -290,7 +289,7 @@ void PianoRoll::tick(double dt) {
 void PianoRoll::follow() {
     if (!ui.editor().followPlayhead || roll_.followPaused || roll_.gripped || roll_.clip() == nullptr) return;
     const double tick = roll_.transport.tick, length = roll_.time.length() / roll_.time.targetScale(), at = (tick - roll_.time.targetStart()) / length;
-    if (tick < static_cast<double>(roll_.frame().start) || tick >= static_cast<double>(roll_.frame().end)) return;
+    if (tick < static_cast<double>(roll_.firstTick()) || tick >= static_cast<double>(roll_.lastTick())) return;
     if (at < 0.0 || at > 0.9) roll_.time.scrollTo(tick - 0.1 * length, !ui.reducedMotion, Axis::kPage);
 }
 

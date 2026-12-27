@@ -97,6 +97,7 @@ struct Stage {
     void clearSelection();                          // clips, points and time
     void dropPoints() { points.clear(); pointsOf = {}; }
     std::vector<ClipId> selectedClips() const;      // the ones that exist, from left to right and top to bottom
+    ClipId firstOfSeveralMidi() const;              // empty unless at least two MIDI clips are selected
 
     // ---- Undo. Keys and the wheel change things in many small edits with the same key for merging. They are one step
     // until a moment passes without another one.

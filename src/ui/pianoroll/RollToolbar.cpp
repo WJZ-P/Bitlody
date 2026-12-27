@@ -131,7 +131,6 @@ void RollToolbar::addTips() {
         {"split", "scissors", {}, tip("Scissors: click or draw a line", "剪刀：点击或划一条线", "tool.split")},
         {"mute", "speaker-x", {}, tip("Mute", "静音", "tool.mute")},
     });
-    clip_->setTip({"The clip on show", "正在编辑的片段"});
     toolMenu_->setTip({"Tool", "工具"});
     const std::string wheel = modNames().alt;
     grid_->setTip({"Grid and snapping\nThe magnet turns snapping on and off, " + wheel + "+wheel changes the step", "网格与吸附\n点磁铁开关吸附，" + wheel + "+滚轮改变粗细"});
@@ -141,7 +140,7 @@ void RollToolbar::addTips() {
     generate_->setTip({"Generate chords, bass, drums...", "生成和弦、贝斯、鼓点…"});
     more_->setTip({"More", "更多"});
     audition_->setTip({"Hear notes while drawing", "画音符时试听"});
-    others_->setTip(tip("Notes of other tracks", "显示其他轨道的音符", "roll.ghost_notes"));
+    others_->setTip(tip("Show ghost notes from unselected clips", "显示未选片段的幽灵音符", "roll.ghost_notes"));
     follow_->setTip(tip("Follow the playhead", "画面跟随播放头", "transport.follow"));
     bottom_->setTip({"Velocity and controllers", "力度与控制器"});
 }
@@ -159,6 +158,29 @@ void RollToolbar::stepGrid(int steps) {
 std::vector<MenuItem> RollToolbar::clipMenuItems() {
     std::vector<MenuItem> items;
     if (roll_.track() == nullptr) return items;
+    if (roll_.multiClip()) {
+        const juce::Component::SafePointer<RollToolbar> self(this);
+        // Keep the number before the names and the position on the right. Both stay visible
+        // when clips share a name or a long track name has to be cut short.
+        for (const auto& part : roll_.participants()) {
+            const auto& track = *part.track;
+            const auto& clip = *part.clip;
+            std::string name = std::to_string(items.size() + 1) + "   " + track.name;
+            if (!clip.name.empty() && clip.name != track.name) name += " · " + clip.name;
+            MenuItem m = item(std::move(name), {}, [self, id = clip.id] {
+                if (self != nullptr) self->roll_.switchClip(id);
+            });
+            m.checked = clip.id == roll_.clipId();
+            m.swatch = theme().track(track.color).base;
+            if (m.checked) m.shortcut = ui.tr("Write target  ", "写入轨  ");
+            m.shortcut += roll_.tempo().format(clip.start, clip.start % kTicks16th != 0);
+            items.push_back(std::move(m));
+        }
+        items.push_back(MenuItem::line());
+        items.push_back(commandItem(ui, "ui_select", {{"clips", Json::array({roll_.clipId().str()})}}, "piano-roll", ui.tr("Exit multi-clip view", "退出联合视图")));
+        items.push_back(submenu(ui.tr("Selected clips", "所选片段"), "stack", clipMenu(ui, roll_.clipId())));
+        return items;
+    }
     if (roll_.clip() != nullptr) items = clipMenu(ui, roll_.clipId());
     std::vector<MenuItem> others;
     for (const auto& c : roll_.track()->clips) {
@@ -180,7 +202,7 @@ MenuItem RollToolbar::chordNames() {
         if (onLayout) onLayout();
     });
     m.checked = ruler_.wantsChords();
-    m.enabled = !roll_.isDrums();
+    m.enabled = !roll_.isDrums() || roll_.multiClip();
     return m;
 }
 
@@ -191,7 +213,7 @@ std::vector<MenuItem> RollToolbar::moreItems() {
         m.checked = on;
         return m;
     };
-    if (isHidden(clip_.get())) items.push_back(submenu(ui.tr("Clip", "片段"), "stack", clipMenuItems()));
+    if (isHidden(clip_.get())) items.push_back(submenu(roll_.multiClip() ? ui.tr("Write notes to", "选择写入片段") : ui.tr("Clip", "片段"), "stack", clipMenuItems()));
     if (isHidden(grid_.get())) items.push_back(submenu(ui.tr("Grid", "网格"), "magnet-straight", menus_.grid()));
     if (isHidden(scale_.get())) items.push_back(submenu(ui.tr("Key and scale", "调与音阶"), "music-notes", menus_.scale()));
     if (isHidden(transform_.get())) items.push_back(submenu(ui.tr("Transform", "变换"), "magic-wand", menus_.transform(*more_, more_->area())));
@@ -201,6 +223,7 @@ std::vector<MenuItem> RollToolbar::moreItems() {
 
     const EditorState& e = ui.editor();
     items.push_back(lit(menus_.mine("roll.ghost_notes", "eye"), e.ghostNotes));
+    if (roll_.multiClip()) items.back().text = ui.tr("Show ghost notes from unselected clips", "显示未选片段的幽灵音符");
     items.push_back(lit(item(ui.tr("Hear notes while drawing", "画音符时试听"), "speaker-high", [this] {
         ui.editor().auditionNotes = !ui.editor().auditionNotes;
         ui.editor().notify();
@@ -226,9 +249,19 @@ std::string RollToolbar::gridText() const { return (ui.editor().grid == 0 ? ui.t
 void RollToolbar::refresh() {
     const EditorState& e = ui.editor();
     if (const Clip* clip = roll_.clip()) {
-        clip_->icon = trackIcon(*roll_.track());
+        clip_->flat = !roll_.multiClip();
         clip_->iconTint = Tint::track(roll_.colorIndex());
-        clip_->setText(Caption(clip->name.empty() ? roll_.track()->name : clip->name));
+        if (roll_.multiClip()) {
+            const auto& parts = roll_.participants();
+            const auto current = std::find_if(parts.begin(), parts.end(), [clip](const auto& part) { return part.clip == clip; });
+            clip_->icon = "pencil-simple";
+            clip_->setText(std::to_string(current - parts.begin() + 1) + "/" + std::to_string(parts.size()) + "   " + roll_.track()->name);
+            clip_->setTip({"Choose which clip receives new notes", "切换新音符写入的片段"});
+        } else {
+            clip_->icon = trackIcon(*roll_.track());
+            clip_->setText(Caption(clip->name.empty() ? roll_.track()->name : clip->name));
+            clip_->setTip({"The clip on show", "正在编辑的片段"});
+        }
     }
     const int tool = e.rollTool == Tool::draw ? (roll_.brush ? kBrush : kPencil) : e.rollTool == Tool::select ? kSelect : e.rollTool == Tool::erase ? kErase : e.rollTool == Tool::split ? kSplit : kMute;
     tools_->setIndex(tool);
@@ -274,11 +307,13 @@ void RollToolbar::layOut() {
     // While the grid follows the zoom its text changes all the time; the width must not.
     const std::string step = e.grid == 0 ? ui.tr("Auto ", "自动 ") + std::string("1/16") + (e.triplets ? ui.tr(" T", " 三连") : "") : roll_.grid.name(ui.chinese);
     const std::string key = roll_.isDrums() ? ui.tr("Drums", "鼓") : keyName(ui, roll_.song().key), name = !there ? std::string() : roll_.clip()->name.empty() ? roll_.track()->name : roll_.clip()->name;
-    parts_ = {{clip_.get(), chipWidth(name, 84, 168), 0, 6}, {tools_.get(), tools_->idealWidth(), 4, 7}, {grid_.get(), chipWidth(step, 74, 124), 8, 2}, {scale_.get(), chipWidth(key, 80, 132), 4, 4},
+    const int room = right - 8 - (kButton + 4);                 // the button for the rest is always there
+    // Switching tracks should not move the tools, even when one name is much longer.
+    const int clipWidth = roll_.multiClip() ? std::clamp(room - kButton - 4, 106, 168) : chipWidth(name, 84, 168);
+    parts_ = {{clip_.get(), clipWidth, 0, roll_.multiClip() ? 1 : 6}, {tools_.get(), tools_->idealWidth(), 4, 7}, {grid_.get(), chipWidth(step, 74, 124), 8, 2}, {scale_.get(), chipWidth(key, 80, 132), 4, 4},
               {transform_.get(), kButton, 6, 3}, {chords_.get(), kButton, 0, 8}, {generate_.get(), kButton, 0, 9}, {others_, kButton, 6, 5}, {audition_, kButton, 0, 10}, {bottom_, kButton, 0, 11}, {follow_, kButton, 0, 12}};
     if (roll_.isDrums()) parts_.erase(std::find_if(parts_.begin(), parts_.end(), [&](const Part& p) { return p.view == chords_.get(); }));
     hidden_.clear();
-    const int room = right - 8 - (kButton + 4);                 // the button for the rest is always there
     int used = 0;
     for (const auto& p : parts_) used += p.width + p.gap;
     bool compact = false;

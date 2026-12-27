@@ -232,14 +232,11 @@ std::vector<MenuItem> clipMenu(UiContext& ui, ClipId id) {
     const auto with = [target](Json more) { more["clip"] = target["clip"]; return more; };
     const bool midi = c->type == ClipType::midi;
     std::vector<MenuItem> items;
-    items.push_back(item(midi ? ui.tr("Open in the piano roll", "在钢琴卷帘中打开") : ui.tr("Open in the audio editor", "在音频编辑器中打开"), midi ? "piano-roll" : "waveform", [u, id, midi] {
-        u->editor().clip = id;
-        u->run("ui_show", {{"panel", midi ? "piano_roll" : "audio_clip"}});
-    }));
-    if (midi) items.push_back(item(ui.tr("Open in the step grid", "在步进格中打开"), "grid-four", [u, id] {
-        u->editor().clip = id;
-        u->run("ui_show", {{"panel", "step_grid"}});
-    }));
+    const auto open = [u, id](const char* panel) {
+        if (u->run("ui_select", {{"clip", id.str()}})) u->run("ui_show", {{"panel", panel}});
+    };
+    items.push_back(item(midi ? ui.tr("Open in the piano roll", "在钢琴卷帘中打开") : ui.tr("Open in the audio editor", "在音频编辑器中打开"), midi ? "piano-roll" : "waveform", [open, midi] { open(midi ? "piano_roll" : "audio_clip"); }));
+    if (midi) items.push_back(item(ui.tr("Open in the step grid", "在步进格中打开"), "grid-four", [open] { open("step_grid"); }));
     items.push_back(MenuItem::line());
     items.push_back(item(ui.tr("Rename...", "改名…"), "pencil-simple", [u, id] { renameClip(*u, id); }));
     items.push_back(colorItem(ui, c->color >= 0 ? c->color : owner->color, [u, with](int color) { u->run("clip_set", with({{"color", color}})); }));

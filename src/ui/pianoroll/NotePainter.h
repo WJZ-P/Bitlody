@@ -30,6 +30,7 @@ public:
 
     std::bitset<128> sounding(double tick) const;               // keys the clip holds down at this moment
     struct Other { TrackId track; ClipId clip; };
+    const Roll::Part* participantAt(double tick, int pitch) const;
     std::optional<Other> otherAt(double tick, int pitch) const; // the note of another clip there
     bool hasProposal() const noexcept { return proposed_ != nullptr; }
     const NoteChanges* proposed() const noexcept { return proposed_; }

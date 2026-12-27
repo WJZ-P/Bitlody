@@ -40,11 +40,10 @@ void RollRuler::songChanged(const ProjectDiff* diff) {
 void RollRuler::readChords() {
     stale_ = false;
     chords_.clear();
-    const Clip* clip = roll_.clip();
-    if (clip == nullptr || !showsChords()) return;
-    // Everything that is heard in the bars of the clip, counted from the first of them.
+    if (roll_.clip() == nullptr || !showsChords()) return;
+    // Harmony spans the same bars regardless of which voice is being edited.
     const TempoMap& tempo = roll_.tempo();
-    const Tick zero = tempo.barStart(tempo.barIndexAt(clip->start)), last = clip->end();
+    const Tick zero = tempo.barStart(tempo.barIndexAt(roll_.firstTick())), last = roll_.lastTick();
     std::vector<Note> notes;
     for (const auto& track : roll_.song().tracks) {
         if (track->type != TrackType::instrument || track->mute || track->clips.empty() || playsDrums(*track)) continue;
@@ -61,10 +60,10 @@ void RollRuler::readChords() {
     }
     if (notes.empty() || notes.size() > kMostNotes) return;
     std::sort(notes.begin(), notes.end(), noteOrder);
-    const auto progression = music::recogniseProgression(notes, clip->end() - zero, roll_.song().key, tempo.meterAt(zero));
+    const auto progression = music::recogniseProgression(notes, last - zero, roll_.song().key, tempo.meterAt(zero));
     for (const auto& span : progression.chords) {
         if (span.silent()) continue;
-        const Tick start = std::max(clip->start, zero + span.start), end = std::min(clip->end(), zero + span.end());
+        const Tick start = std::max(roll_.firstTick(), zero + span.start), end = std::min(last, zero + span.end());
         if (end <= start) continue;
         if (!chords_.empty() && chords_.back().text == span.chord.name && chords_.back().end == start) chords_.back().end = end;
         else chords_.push_back({start, end, span.chord.name});

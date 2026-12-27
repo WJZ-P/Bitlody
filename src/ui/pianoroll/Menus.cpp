@@ -252,6 +252,10 @@ RollMenus::Items RollMenus::ask() {
 
 RollMenus::Items RollMenus::context(View& owner, float x, float y, std::optional<NotePainter::Other> other) {
     UiContext& ui = roll_.ui;
+    if (other && roll_.participates(other->clip) && !roll_.noteAt(roll_.time.toContent(x), roll_.pitchAt(roll_.rows.toContent(y)))) {
+        // Commands such as Delete would operate on a different voice.
+        return {item(ui.tr("Write notes here", "切换到这个片段写入"), "pencil-simple", [this, id = other->clip] { roll_.switchClip(id); })};
+    }
     const bool selected = !roll_.selection().empty(), any = !roll_.notes().empty();
     const auto command = [&](const char* name, Json params, std::string text) { return commandItem(ui, name, onNotes(roll_, std::move(params)), {}, std::move(text)); };
     Items items;

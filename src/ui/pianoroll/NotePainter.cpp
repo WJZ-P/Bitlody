@@ -139,21 +139,22 @@ void NotePainter::visitOthers(double from, double to, Fn&& fn) const {
     for (const Track* track : others_) {
         for (const auto& clip : track->clips) {
             if (static_cast<double>(clip->start) >= to) break;
-            if (static_cast<double>(clip->end()) <= from || clip->muted || clip->id == roll_.clipId() || clip->type != ClipType::midi) continue;
+            if (static_cast<double>(clip->end()) <= from || clip->muted || clip->id == roll_.clipId() || clip->type != ClipType::midi || roll_.participates(clip->id)) continue;
             fn(*track, *clip);
         }
     }
 }
 
 void NotePainter::otherTracks(Canvas& c, RectF r) const {
-    if (!roll_.ui.editor().ghostNotes || others_.empty()) return;
+    const bool ghosts = roll_.ui.editor().ghostNotes && !others_.empty();
+    if (!ghosts && !roll_.multiClip()) return;
     const Theme& theme = *roll_.ui.theme;
     const double from = roll_.time.start(), to = roll_.time.end(), scale = roll_.time.scale();
     const float h = roll_.rowHeight(), height = std::max(2.0f, h - 2.0f);
     // Thousands of ghost notes share just 128 rows. Evaluate the animated axes once per frame.
     std::array<float, 128> tops;
     for (int pitch = 0; pitch < 128; ++pitch) tops[static_cast<std::size_t>(pitch)] = roll_.rowTop(pitch);
-    visitOthers(from, to, [&](const Track& track, const Clip& clip) {
+    if (ghosts) visitOthers(from, to, [&](const Track& track, const Clip& clip) {
         const Color color = theme.track(clip.color >= 0 ? clip.color : track.color).base.withAlpha(0.25f);
         visitClipNotes(clip, [&](const Note& n, Tick start, Tick length) {
             if (n.muted || n.pitch >= tops.size() || static_cast<double>(start) >= to || static_cast<double>(start + length) <= from) return;
@@ -165,10 +166,47 @@ void NotePainter::otherTracks(Canvas& c, RectF r) const {
             c.box(b, color, noteRadius(theme, b));
         });
     });
+
+    // The other selected voices are shorter than the write target, with a solid colour even
+    // when several parts overlap. Muting a part should not turn it into a ghost.
+    for (const auto& part : roll_.participants()) {
+        if (part.clip == roll_.clip()) continue;
+        const Color base = theme.track(part.track->color).base;
+        const bool silent = part.track->mute || part.clip->muted;
+        Roll::visitPart(part, from, to, [&](const Shown& s) {
+            if (s.note->pitch >= tops.size()) return;
+            const float y = tops[s.note->pitch];
+            if (y + h <= 0.0f || y >= r.h) return;
+            const float x = static_cast<float>((static_cast<double>(s.start) - from) * scale);
+            const float w = static_cast<float>(static_cast<double>(s.length) * scale);
+            const float inset = std::min(2.5f, height * 0.2f);
+            const RectF b{r.x + x + 1.0f, r.y + y + 1.0f + inset, std::max(2.0f, w - 1.5f), height - 2 * inset};
+            const Color fill = base.mix(theme.rowOutside, silent || s.note->muted ? 0.62f : 0.32f);
+            c.box(b, fill, noteRadius(theme, b));
+        });
+    }
+}
+
+const Roll::Part* NotePainter::participantAt(double tick, int pitch) const {
+    const auto& parts = roll_.participants();
+    const double minimum = roll_.minimumHitTicks();
+    for (auto i = parts.rbegin(); i != parts.rend(); ++i) {
+        if (i->clip == roll_.clip()) continue;
+        bool hit = false;
+        Roll::visitPart(*i, tick - minimum, tick + 1.0, [&](const Shown& s) {
+            if (s.note->pitch == pitch && s.contains(tick, minimum)) hit = true;
+        });
+        if (hit) return &*i;
+    }
+    return nullptr;
 }
 
 std::optional<NotePainter::Other> NotePainter::otherAt(double tick, int pitch) const {
     std::optional<Other> found;
+    if (roll_.multiClip()) {
+        if (const auto* part = participantAt(tick, pitch)) found = Other{part->track->id, part->clip->id};
+        return found;
+    }
     if (!roll_.ui.editor().ghostNotes) return found;
     visitOthers(tick, tick + 1.0, [&](const Track& track, const Clip& clip) {
         visitClipNotes(clip, [&](const Note& n, Tick start, Tick length) {
@@ -219,8 +257,8 @@ void NotePainter::note(Canvas& c, const Note& n, RectF r, const Style& style, co
     s.fill = fill;
     s.fillBottom = lit > 0.0f && theme.dark ? fill.mix(base.lighter(0.4f), 0.5f * lit) : fill.darker(0.07f);
     s.radius = radius;
-    if (style.muted) {
-        s.border = base.withAlpha(0.45f);
+    if (style.muted || roll_.multiClip()) {
+        s.border = roll_.multiClip() ? theme.text.withAlpha(0.65f) : base.withAlpha(0.45f);
         s.borderWidth = 1.0f;
     }
     if (!style.heard) c.pushAlpha(0.45f);

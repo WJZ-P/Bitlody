@@ -23,7 +23,7 @@ public:
     void abandonDrag();                                         // the clip is gone
 
     void songChanged(const ProjectDiff* diff);                  // null: anything may be different
-    bool showsChords() const noexcept { return chordsOn_ && !roll_.isDrums(); }
+    bool showsChords() const noexcept { return chordsOn_ && (!roll_.isDrums() || roll_.multiClip()); }
     bool wantsChords() const noexcept { return chordsOn_; }
     void setChords(bool on);
 

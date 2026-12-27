@@ -161,6 +161,21 @@ TEST_CASE("the reaction to a change of a large song is quick", "[speed]") {
     CHECK(with - without < 2.0 * kBudget);
 }
 
+TEST_CASE("the joint view with three voices and the other tracks visible stays within budget", "[speed]") {
+    Rig r(1400, 520);
+    const Large large = largeSong();
+    r.doc().load(large.song);
+    r.editor().ghostNotes = true;
+    r.editor().clip = large.longest;
+    r.editor().clips = {large.longest, r.song().tracks[1]->clips[0]->id, r.song().tracks[2]->clips[0]->id};
+    r.editor().notify();
+    r.settle();
+    REQUIRE(r.roll().participants().size() == 3);
+    const Timing all = timeOf(r, 120, [](int) {});
+    std::cout << "joint piano roll, all 80 bars, best/median in ms: " << all.best << "/" << all.median << "\n";
+    CHECK(all.best < kBudget);
+}
+
 TEST_CASE("what a frame allocates does not depend on the notes", "[speed]") {
     Rig r(1400, 520);
     // The most in one of several frames in which only the playhead moves.

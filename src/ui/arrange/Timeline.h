@@ -11,6 +11,7 @@
 #include "ui/arrange/Stage.h"
 #include "ui/arrange/Take.h"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -133,6 +134,8 @@ private:
     Pointer last_;                                                  // of the gesture
     EdgeScroll edgeX_, edgeY_;
     Spot pressed_;                                                  // what the last press hit, for double clicks
+    std::vector<ClipId> beforeClick_;                               // a first click on a selected MIDI clip selects it alone
+    std::uint64_t beforeVersion_ = 0;
     Target target_;
 
     std::optional<Pointer> over_;                                   // the pointer without a button

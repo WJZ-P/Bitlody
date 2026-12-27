@@ -27,6 +27,7 @@ public:
     bool cancelGesture();                                               // puts everything back; false when there was none
     void abandonGesture();                                              // the notes it worked on are gone
     void showChange(const NoteChanges& changes);                        // undo and redo: points to what happens outside of the view
+    void refreshHover();
 
     void draw(Canvas& c) override;
     void tick(double dt) override;
@@ -42,7 +43,7 @@ public:
 
 private:
     Pointer pointerAt(float x, float y, juce::ModifierKeys mods) const;
-    Grab grabAt(float x, float y) const;
+    Grab grabAt(float x, float y, ClipId* other = nullptr) const;
     std::unique_ptr<Gesture> begin(const Pointer& p, const juce::MouseEvent& e);
     void hover(const Pointer& p);
     void updateCursor();
@@ -60,6 +61,7 @@ private:
     juce::ModifierKeys buttons_, keys_;         // of the press; as they are now
     Pointer pointer_;                           // where it was last
     Grab over_;
+    ClipId overPart_;
     bool inside_ = false, menuWanted_ = false;
     double watched_ = 0.0;                      // seconds the pointer has been on one note
     double velocityLeft_ = 0.0;                 // seconds until a run of wheel steps ends

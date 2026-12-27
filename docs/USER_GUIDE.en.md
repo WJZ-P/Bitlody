@@ -41,6 +41,10 @@ Every step can be undone (`Ctrl+Z`). The history button at the top lists them al
 
 ## Notes
 
+**Compare several parts.** Drag a selection around MIDI clips in the arrangement or hold `Shift` and click each clip. Double-click any selected MIDI clip to see the parts together on the same timeline. Press `Shift+F` to fit them all in the piano roll.
+
+The pencil in the toolbar shows the active track and clip number. Outlined notes belong to this clip. Click a coloured note from another selected clip to switch without moving the view. Overlapping notes favour the active clip. Use the menu beside the pencil to choose a different clip or **Exit multi-clip view**. Edits apply to one clip at a time. Linked clips still share their notes. Faint ghost notes are for reference.
+
 - `K` keeps notes in the current key. `Alt+V` shows the notes of other tracks faintly.
 - `Q` quantizes, `Alt+Q` opens the quantize options; `Ctrl+L` is legato, `Alt+S` strums. The context menu also has humanize, variations, arpeggios and more.
 - Arrow keys move the selected notes. `Shift` with up or down moves them by an octave, `Alt` with up or down changes the velocity.
