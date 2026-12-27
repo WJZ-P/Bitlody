@@ -14,6 +14,8 @@ using namespace bitlody::testing;
 TEST_CASE("a clip is opened as a whole, a long one with eight bars, its notes in the middle") {
     Rig r;
     r.open({{0, kStep, 40}, {kStep, kStep, 44}}, 4, 2);
+    CHECK(r.roll().rowHeight() == Catch::Approx(19.5f));
+    CHECK(r.at(0, 40).y - r.at(0, 44).y == Catch::Approx(4.0 * 19.5));
     CHECK(r.roll().time.start() == Catch::Approx(static_cast<double>(2 * kBar)));
     CHECK(r.roll().time.end() == Catch::Approx(static_cast<double>(6 * kBar)));
     const RectF area = r.where("roll.notes");
@@ -28,14 +30,18 @@ TEST_CASE("each clip is found again as it was left") {
     const ClipId b = r.open({{0, kStep, 90}}, 4);
     r.show(a);
     r.roll().time.place(3000.0, 0.1, false);
-    r.roll().rows.scrollTo(20.0, false);
+    r.roll().rows.place(20.0, 11.0, false);
     const double top = r.roll().rows.targetStart();
     r.show(b);
     CHECK(r.roll().rows.targetStart() != top);
+    CHECK(r.roll().rowHeight() == Catch::Approx(19.5f));
     r.show(a);
     CHECK(r.roll().time.targetStart() == Catch::Approx(3000.0));
     CHECK(r.roll().time.targetScale() == Catch::Approx(0.1));
     CHECK(r.roll().rows.targetStart() == Catch::Approx(top));
+    CHECK(r.roll().rowHeight() == Catch::Approx(11.0f));
+    r.roll().showAll(false);
+    CHECK(r.roll().rowHeight() == Catch::Approx(19.5f));
 }
 
 TEST_CASE("the wheel scrolls, with Shift sideways, with Ctrl it zooms around the pointer") {

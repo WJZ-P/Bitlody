@@ -1,5 +1,6 @@
 // Moving, resizing, erasing, cutting, muting and selecting notes with the mouse.
 #include "Rig.h"
+#include "ui/pianoroll/NotePainter.h"
 
 using namespace bitlody;
 using namespace bitlody::testing;
@@ -153,6 +154,71 @@ TEST_CASE("several notes grow by the same amount, or as a whole with Alt") {
 }
 
 // ------------------------------------------------------------------------------------------ erase
+TEST_CASE("erasing edits immediately and leaves falling fragments behind") {
+    Rig r;
+    r.open({{4 * kStep, 4 * kStep, 60}});
+    const auto note = r.notes().front();
+    const auto point = r.at(5 * kStep, 60);
+    r.input.click(point.x, point.y, juce::ModifierKeys(kRight));
+    REQUIRE(r.notes().empty());
+    auto& motion = r.roll().motion;
+    REQUIRE(motion.dying().size() == 1);
+    SECTION("a quick undo cancels the outgoing image") {
+        REQUIRE(r.doc().undo());
+        REQUIRE(r.notes().size() == 1);
+        CHECK(motion.dying().empty());
+        CHECK(motion.look(note.id, 0).born == 1.0f);
+    }
+    SECTION("reduced motion never leaves a ghost") {
+        motion.step(0.001, true);
+        CHECK(motion.dying().empty());
+    }
+    SECTION("the pieces follow stable paths and fall below the key without pixel dissolve") {
+        roll::NotePainter painter(r.roll());
+        const auto area = r.where("roll.notes");
+        const auto original = painter.areaOf(note.start, note.length, note.pitch);
+        gfx::DrawList frame;
+        const auto render = [&]() {
+            frame.reset(900, 460, 1.0f, {});
+            gfx::Canvas canvas(frame, resources());
+            painter.notes(canvas, {0, 0, area.w, area.h});
+            return frame.quads;
+        };
+        motion.step(0.08, false);
+        const auto early = render();
+        REQUIRE(early.size() >= 3);
+        const auto sameTime = render();
+        REQUIRE(sameTime.size() == early.size());
+        for (std::size_t i = 0; i < early.size(); ++i) {
+            CHECK(early[i].dissolve == 0.0f);
+            CHECK(early[i].x == sameTime[i].x);
+            CHECK(early[i].y == sameTime[i].y);
+        }
+        motion.step(0.2, false);
+        const auto late = render();
+        REQUIRE_FALSE(late.empty());
+        CHECK(std::any_of(late.begin(), late.end(), [&](const gfx::Quad& q) { return q.y > original.bottom() + 8.0f; }));
+        CHECK(std::any_of(late.begin(), late.end(), [](const gfx::Quad& q) { return gfx::Color::unpack(q.c0).a < 200; }));
+        motion.step(0.15, false);
+        CHECK(motion.dying().empty());
+        CHECK(render().empty());
+    }
+    SECTION("a whole selection has a bounded draw cost") {
+        for (int i = 0; i < 500; ++i) {
+            auto other = note;
+            other.id = NoteId{static_cast<std::uint32_t>(5000 + i)};
+            motion.die(other);
+        }
+        motion.step(0.1, false);
+        gfx::DrawList frame;
+        frame.reset(900, 460, 1.0f, {});
+        gfx::Canvas canvas(frame, resources());
+        roll::NotePainter(r.roll()).notes(canvas, {0, 0, 900, 460});
+        CHECK_FALSE(frame.quads.empty());
+        CHECK(frame.quads.size() <= 720);
+    }
+}
+
 TEST_CASE("the right mouse button deletes, and keeps deleting while it is dragged") {
     Rig r;
     r.open({{0, kStep, 60}, {kStep, kStep, 60}, {2 * kStep, kStep, 60}, {3 * kStep, kStep, 60}, {3 * kStep, kStep, 62}});

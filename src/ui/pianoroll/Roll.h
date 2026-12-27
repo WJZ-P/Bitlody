@@ -44,7 +44,7 @@ struct Shown {
 
 class Roll {
 public:
-    static constexpr float kLeastRow = 6.0f, kMostRow = 24.0f, kUsualRow = 13.0f;       // height of a row
+    static constexpr float kLeastRow = 6.0f, kMostRow = 24.0f, kUsualRow = 19.5f;       // height of a row
 
     explicit Roll(UiContext& context);
 

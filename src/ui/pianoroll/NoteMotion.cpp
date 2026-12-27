@@ -1,5 +1,7 @@
 #include "ui/pianoroll/NoteMotion.h"
 
+#include <juce_core/juce_core.h>
+
 #include <algorithm>
 #include <utility>
 
@@ -113,10 +115,16 @@ void NoteMotion::hit(NoteId id, int pass) {
     i.hit.trigger();
 }
 
-void NoteMotion::born(NoteId id) { item(id).born.restart(); }
+void NoteMotion::born(NoteId id) {
+    // Undo during the release: restore one solid note, not two overlapping animations.
+    if (std::erase_if(dying_, [id](const Dying& d) { return d.note.id == id; }) != 0) item(id).born.finish();
+    else item(id).born.restart();
+}
 
 void NoteMotion::die(const Note& note) {
-    if (dying_.size() < kMostDying) dying_.push_back({note, Progress(0.18f, false)});
+    if (dying_.size() >= kMostDying) return;
+    const auto seed = static_cast<std::uint32_t>(juce::Time::getHighResolutionTicks()) ^ note.id.value * 2654435761u;
+    dying_.push_back({note, seed});
 }
 
 void NoteMotion::seen(NoteId id) {

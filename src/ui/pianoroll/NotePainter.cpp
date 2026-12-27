@@ -1,11 +1,13 @@
 #include "ui/pianoroll/NotePainter.h"
 
 #include "core/Music.h"
+#include "dsp/Oscillator.h"
 #include "ui/Particles.h"
 #include "ui/SongWatch.h"
 #include "ui/controls/Paint.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace bitlody::ui::roll {
@@ -13,6 +15,67 @@ namespace bitlody::ui::roll {
 namespace {
 
 float noteRadius(const Theme& theme, RectF r) noexcept { return std::min({theme.noteRadius, r.h * 0.5f, r.w * 0.5f}); }
+
+float smooth(float t, float start, float end) noexcept {
+    const float u = std::clamp((t - start) / (end - start), 0.0f, 1.0f);
+    return u * u * (3.0f - 2.0f * u);
+}
+
+// Cut a rotating rectangle at the two inner corners. The three trapezoids use the same
+// anti-aliased edges in the software and GL renderers, without a separate particle layer.
+void chip(Canvas& c, float x, float y, float w, float h, float angle, Color colour) {
+    const float cs = std::cos(angle), sn = std::sin(angle);
+    gfx::Point u{cs * w * 0.5f, sn * w * 0.5f}, v{-sn * h * 0.5f, cs * h * 0.5f};
+    if (u.x < 0) u = {-u.x, -u.y};
+    if (v.x < 0) v = {-v.x, -v.y};
+    if (u.x > v.x) std::swap(u, v);
+    const float x0 = x - v.x - u.x, x1 = x - v.x + u.x, x2 = x + v.x - u.x;
+    const float left = y - v.y - u.y, right = y + v.y + u.y;
+    const float corner = left + 2.0f * u.y, edge = left + 2.0f * v.y * u.x / v.x;
+    const float top = std::min(corner, edge), bottom = std::max(corner, edge);
+    c.trapezoid(x0, x1 - x0, left, top, left, bottom, colour);
+    c.trapezoid(x1, x2 - x1, top, 2*y - bottom, bottom, 2*y - top, colour);
+    c.trapezoid(x2, 2*x - x0 - x2, 2*y - bottom, right, 2*y - top, right, colour);
+}
+
+// Start with actual pieces of the note, not dust sprinkled on top. Replaying a seed
+// makes a frame at a given age identical regardless of frame rate or extra repaints.
+void breakApart(Canvas& c, RectF b, Color fill, std::uint32_t seed, float progress, int& budget) {
+    dsp::Random random(seed);
+    const int cols = static_cast<int>(std::clamp(b.w / 14.0f + 0.5f, b.w < 9.0f ? 1.0f : 2.0f, 5.0f));
+    const int rows = cols == 1 ? 3 : b.h >= 10.0f ? 2 : 1;
+    if (budget < cols * rows) { budget = 0; return; }
+    budget -= cols * rows;
+    float left = 0.0f;
+    for (int col = 0; col < cols; ++col) {
+        const float right = col + 1 == cols ? 1.0f : (col + 1.0f + 0.19f * random.bipolar()) / cols;
+        const float centre = (left + right) * 0.5f;
+        float top = 0.0f;
+        for (int row = 0; row < rows; ++row) {
+            const float bottom = row + 1 == rows ? 1.0f : (row + 1.0f + 0.19f * random.bipolar()) / rows;
+            const float mid = (top + bottom) * 0.5f;
+            const float delay = 0.075f * random.unit();
+            const float life = 0.74f + 0.18f * random.unit();
+            const float t = std::clamp((progress - delay) / life, 0.0f, 1.0f);
+            const float drift = (centre - 0.5f) * 36.0f + 16.0f * random.bipolar();
+            const float kick = -26.0f + (mid - 0.5f) * 58.0f + 18.0f * random.bipolar();
+            const float gravity = 85.0f + 42.0f * random.unit();
+            const float spin = 3.8f * random.bipolar();
+            const float tint = random.unit();
+            const float split = smooth(t, 0.0f, 0.24f);
+            const float fade = smooth(t, 0.34f, 1.0f);
+            const float width = b.w * (right - left), height = b.h * (bottom - top);
+            const float scale = (1.0f - 0.25f * split) * (1.0f - 0.65f * fade);
+            const float w = scale * std::lerp(width, std::min(width, 15.0f), split);
+            const float x = b.x + centre * b.w + drift * t * (2.0f - t);
+            const float y = b.y + mid * b.h + t * (kick + t * gravity);
+            const Color colour = fill.lighter(0.3f * tint * split).darker(0.16f * t).fade(1.0f - fade);
+            if (colour.visible()) chip(c, x, y, w, height * scale, spin * t * split, colour);
+            top = bottom;
+        }
+        left = right;
+    }
+}
 
 }  // namespace
 
@@ -83,17 +146,22 @@ void NotePainter::visitOthers(double from, double to, Fn&& fn) const {
 }
 
 void NotePainter::otherTracks(Canvas& c, RectF r) const {
-    if (!roll_.ui.editor().ghostNotes) return;
+    if (!roll_.ui.editor().ghostNotes || others_.empty()) return;
     const Theme& theme = *roll_.ui.theme;
-    const double from = roll_.time.start(), to = roll_.time.end();
-    const float h = roll_.rowHeight();
+    const double from = roll_.time.start(), to = roll_.time.end(), scale = roll_.time.scale();
+    const float h = roll_.rowHeight(), height = std::max(2.0f, h - 2.0f);
+    // Thousands of ghost notes share just 128 rows. Evaluate the animated axes once per frame.
+    std::array<float, 128> tops;
+    for (int pitch = 0; pitch < 128; ++pitch) tops[static_cast<std::size_t>(pitch)] = roll_.rowTop(pitch);
     visitOthers(from, to, [&](const Track& track, const Clip& clip) {
         const Color color = theme.track(clip.color >= 0 ? clip.color : track.color).base.withAlpha(0.25f);
         visitClipNotes(clip, [&](const Note& n, Tick start, Tick length) {
-            if (n.muted || static_cast<double>(start) >= to || static_cast<double>(start + length) <= from) return;
-            const float y = roll_.rowTop(n.pitch);
+            if (n.muted || n.pitch >= tops.size() || static_cast<double>(start) >= to || static_cast<double>(start + length) <= from) return;
+            const float y = tops[n.pitch];
             if (y + h <= 0.0f || y >= r.h) return;
-            const RectF b = areaOf(start, length, n.pitch).moved(r.x, r.y);
+            const float x = static_cast<float>((static_cast<double>(start) - from) * scale);
+            const float w = static_cast<float>(static_cast<double>(length) * scale);
+            const RectF b{x + 1.0f + r.x, y + 1.0f + r.y, std::max(2.0f, w - 1.5f), height};
             c.box(b, color, noteRadius(theme, b));
         });
     });
@@ -113,8 +181,11 @@ std::optional<NotePainter::Other> NotePainter::otherAt(double tick, int pitch) c
 // ------------------------------------------------------------------------------------------ notes
 void NotePainter::label(Canvas& c, RectF r, int pitch, Color fill) const {
     if (r.h < 9.0f || r.w < 25.0f) return;
-    const float size = r.h > 17.0f ? 11.0f : r.h > 13.0f ? 10.0f : 9.0f;
-    c.textIn(gfx::Font{gfx::Face::bold, size}, r.inset(4.0f, 0.0f), roll_.rowName(pitch), paint::onFill(*roll_.ui.theme, fill).withAlpha(0.75f));
+    const auto& name = roll_.rowName(pitch);
+    gfx::Font font{gfx::Face::bold, r.h > 17.0f ? 11.0f : r.h > 13.0f ? 10.0f : 9.0f};
+    // A taller row does not make a short note wider. Keep the accidental and octave visible.
+    if (font.size > 9.0f && c.measure(font, name) > r.w - 8.0f) font.size = 9.0f;
+    c.textIn(font, r.inset(r.w < 30.0f ? 2.5f : 4.0f, 0.0f), name, paint::onFill(*roll_.ui.theme, fill).withAlpha(0.75f));
 }
 
 void NotePainter::single(Canvas& c, RectF r, int pitch, int velocity, Color base) const {
@@ -213,16 +284,26 @@ void NotePainter::notes(Canvas& c, RectF r) const {
             if (roll_.isSelected(s.note->id)) draw(s, true);
         });
 
-    const Color base = roll_.ui.theme->track(roll_.colorIndex()).base;
+    const auto& fading = roll_.motion.dying();
+    if (fading.empty() || roll_.ui.reducedMotion) return;
+    const auto& theme = *roll_.ui.theme;
+    const Color base = theme.track(roll_.colorIndex()).base;
     const ClipFrame& f = roll_.frame();
-    for (const auto& d : roll_.motion.dying()) {
-        c.setDissolve(d.progress.linear());
-        for (int pass = 0; pass < f.passes(); ++pass) {
-            const RectF b = areaOf(f.toSong(d.note.start, pass), d.note.length, d.note.pitch).moved(r.x, r.y - 3.0f * d.progress.easeOut());
-            if (b.x > r.right()) break;
-            if (b.right() > r.x && b.bottom() > r.y && b.y < r.bottom()) single(c, b, d.note.pitch, d.note.velocity, base);
+    int budget = 240;  // visible pieces across all notes and loop passes, at most three quads each
+    for (const auto& d : fading) {
+        if (budget < 2) break;
+        const bool subdued = silent || d.note.muted;
+        const Color fill = base.mix(theme.rowOutside, subdued ? 0.72f : 0.42f * (1.0f - d.note.velocity / 127.0f)).lighter(0.06f);
+        const int first = f.loops ? f.passAt(static_cast<Tick>(from)) : 0;
+        for (int pass = first; pass < f.passes(); ++pass) {
+            const Tick start = f.toSong(d.note.start, pass);
+            if (budget < 2 || static_cast<double>(start) >= to) break;
+            if (f.loops && !f.heardAt(start)) continue;
+            const Tick length = f.loops ? std::min(d.note.length, f.span - d.note.start) : d.note.length;
+            const RectF b = areaOf(start, length, d.note.pitch).moved(r.x, r.y);
+            if (b.right() <= r.x || b.bottom() <= r.y || b.y >= r.bottom()) continue;
+            breakApart(c, b, fill, d.seed ^ static_cast<std::uint32_t>(pass) * 2654435761u, d.progress.linear(), budget);
         }
-        c.setDissolve(0.0f);
     }
 }
 

@@ -147,7 +147,7 @@ TEST_CASE("the clip grows by whole bars for notes behind its end") {
 }
 
 TEST_CASE("in a loop all passes show the same notes, and all of them can be edited") {
-    Rig r;
+    Rig r(900, 580);                                          // keep pitch 70 in view above the clip's middle C
     const ClipId clip = r.addClip(r.addTrack(), 0, 1, {{0, kStep, 60}});
     r.command("clip_loop", {{"clip", clip.str()}, {"length", "1 bar"}, {"end", "4"}});
     r.show(clip);
@@ -190,7 +190,7 @@ TEST_CASE("the brush fills every cell it passes, on the row where it began") {
 }
 
 TEST_CASE("a chord stamp sets a whole chord once, or again and again when it is pinned") {
-    Rig r;
+    Rig r(900, 540);                                          // room for A3 below the centre of an empty clip
     r.open({});
     r.editor().lastLength = kStep;
     r.roll().stamp = shape("minor");

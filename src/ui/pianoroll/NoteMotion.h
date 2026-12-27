@@ -1,12 +1,13 @@
 #pragma once
 // What moves in the picture of the notes although the song has already changed: notes glide to where they were
-// quantised to, new ones assemble, deleted ones crumble, and what sounds or was just touched lights up.
+// quantised to, new ones assemble, deleted ones break apart, and what sounds or was just touched lights up.
 //
 // Everything here is decoration. Without an animation in progress look() costs one comparison.
 #include "core/Diff.h"
 #include "core/Model.h"
 #include "ui/Anim.h"
 
+#include <cstdint>
 #include <vector>
 
 namespace bitlody::ui::roll {
@@ -28,7 +29,8 @@ public:
 
     struct Dying {
         Note note;
-        Progress progress{0.18f, false};
+        std::uint32_t seed;                     // one layout and flight path per deletion
+        Progress progress{0.40f, false};
     };
     const std::vector<Dying>& dying() const noexcept { return dying_; }
 
