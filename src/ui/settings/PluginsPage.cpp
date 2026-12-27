@@ -37,6 +37,7 @@ public:
         for (int i = 0; i < kMostFolders; ++i) {
             auto& row = form.row({}, {});
             row.setIcon("folder-simple");
+            row.setLiteralLabel();
             auto& remove = row.put(std::make_unique<IconButton>(ui, "x", Caption{"Look there no longer", "不再查找这个文件夹"}, Button::Look::flat), 26);
             remove.id = "settings.plugins.remove" + std::to_string(i + 1);
             remove.onClick = [this, i] {
@@ -76,6 +77,7 @@ public:
             const PluginInfo& p = shown_[static_cast<std::size_t>(i)];
             ListRow r;
             r.text = p.ref.name;
+            r.verbatim = true;
             r.icon = p.isInstrument ? "piano-keys" : p.isNoteEffect ? "music-notes" : "faders-horizontal";
             r.iconTint = p.isInstrument ? Tint(&Theme::accent) : Tint(&Theme::textDim);
             r.detail = p.ref.vendor.empty() ? p.ref.format : p.ref.vendor + " · " + p.ref.format;

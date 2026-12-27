@@ -67,9 +67,15 @@ enum class StretchMode {
     stretch     // length follows the song tempo, pitch is kept
 };
 
+// A fixed point of the local time map. Source and playback positions count ticks from the content origin.
+struct AudioAnchor {
+    Tick at = 0, source = 0;
+    bool operator==(const AudioAnchor&) const = default;
+};
+
 struct AudioContent {
     MediaId media;
-    double offsetSeconds = 0.0;     // position in the source heard at the clip start (source time)
+    double offsetSeconds = 0.0;     // file position at the content origin (before Clip::offset)
     double gainDb = 0.0;
     Tick fadeIn = 0;
     Tick fadeOut = 0;
@@ -77,6 +83,8 @@ struct AudioContent {
     double bpm = 0.0;               // tempo of the source, needed by repitch and stretch
     double semitones = 0.0;         // pitch shift, -24..24, fractional allowed
     bool reversed = false;
+    std::vector<AudioAnchor> warp;   // increasing in both coordinates, implicit (0,0), fixed last point
+    bool operator==(const AudioContent&) const = default;
 };
 
 // ----------------------------------------------------------------------------------------- Clips
@@ -211,6 +219,9 @@ struct Track {
     std::vector<Cow<Clip>> clips;               // sorted by start
     std::vector<Cow<AutomationLane>> automation;
 
+    // A pre-fader render, used only for playback. The editable MIDI and plug-in states stay intact.
+    MediaId frozenMedia;
+
     // Recording
     bool armed = false;
     MonitorMode monitor = MonitorMode::automatic;
@@ -288,6 +299,8 @@ struct Project {
     LoopRange loop;
     Cow<Json> viewState;
 
+    // Safe open is local to this document. Never change or serialize the plug-in state to bypass it.
+    bool bypassPlugins = false;
     std::uint32_t nextId = 1;
 
     // Creates a new empty song with a master track.

@@ -1,7 +1,6 @@
 #include "app/MainWindow.h"
 
 #include "api/ErrorText.h"
-#include "app/Autosave.h"
 #include "app/NativeWindow.h"
 #include "gfx/GLRenderer.h"
 #include "gfx/SoftRenderer.h"
@@ -306,10 +305,11 @@ MainWindow::Content& MainWindow::content() noexcept { return *static_cast<Conten
 void MainWindow::updateTitle() {
     const auto& ctx = content().context();
     const auto file = session_.songFile();
-    juce::String title = file == juce::File() ? toJuce(ctx.tr("Untitled song", "未命名歌曲")) : file.getFileNameWithoutExtension();
-    if (session_.document().isModified()) title << toJuce(ctx.tr(" (edited)", "（未保存）"));
+    juce::String title = file == juce::File() ? toJuce(ctx.shown(ctx.tr("Untitled song", "未命名歌曲"))) : file.getFileNameWithoutExtension();
+    if (session_.document().isModified()) title << toJuce(ctx.shown(ctx.tr(" (edited)", "（未保存）")));
+    if (session_.document().project().bypassPlugins) title << toJuce(" (" + ctx.label("recover.bypassed") + ")");
     title << " - Bitlody";
-    title = toJuce(ctx.shown(ui::fromJuce(title)));
+
     if (getName() != title) setName(title);
 }
 
@@ -318,15 +318,8 @@ void MainWindow::confirmDiscard(std::function<void()> then) {
     else then();
 }
 
-void MainWindow::offerRecovery(const juce::File& copy) {
-    auto& ctx = content().context();
-    if (!ctx.overlay) return;
-    using Role = ui::DialogButton::Role;
-    const auto time = copy.getLastModificationTime().formatted("%m-%d %H:%M");
-    ctx.overlay->showDialog(ctx.tr("Unsaved work found", "找到没保存的工作"),
-                            ui::fromJuce(toJuce(ctx.tr("Bitlody did not close normally last time. A copy from ", "上次 Bitlody 没有正常关闭，这里有一份 ")) + time + toJuce(ctx.tr(" is available.", " 的副本。"))),
-                            {{ctx.tr("Restore", "恢复"), Role::primary, [this, copy] { if (const auto r = Autosave::recover(session_, copy); !r) session_.ui.toast(errorText(r.error(), session_.chinese()), "error"); }},
-                             {ctx.tr("Discard", "丢弃"), Role::danger, [copy] { copy.deleteFile(); }}});
+void MainWindow::offerRecovery() {
+    if (auto* main = content().mainView()) main->files().chooseRecovery();
 }
 
 void MainWindow::checkRenderer(const juce::File& folder) { content().check(folder); }

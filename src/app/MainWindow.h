@@ -20,7 +20,7 @@ public:
 
     // Runs `then` at once when there is nothing to lose, otherwise asks whether to save first.
     void confirmDiscard(std::function<void()> then);
-    void offerRecovery(const juce::File& copy);
+    void offerRecovery();
 
     // `Bitlody --gl-check <folder>`: draws the current frame with OpenGL and with the software renderer,
     // writes both pictures and a report to the folder, and quits. Exit code 0 when they match.

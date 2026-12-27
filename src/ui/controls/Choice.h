@@ -100,6 +100,7 @@ public:
 
     std::string icon;                            // in front, for all options that have none of their own
     Tint iconTint = &Theme::textDim;
+    bool verbatim = false;                       // titles supplied by a user or a file
     bool flat = false;                           // without a face until the pointer comes
     bool wheelChanges = false;                   // the wheel goes through the options: for sounds, not for settings
     gfx::Font font = gfx::fonts::small;

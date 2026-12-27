@@ -127,7 +127,7 @@ void BrowserTree::drawText(Canvas& c, RectF r, const std::string& text, gfx::Fon
     }
     // Piece by piece, in turns with and without what was typed. The marks stay in place when the text is shortened,
     // because it only loses its end.
-    const std::string shown = ui.gfx.text.elide(font, text, r.w);
+    const std::string shown = ui.gfx.text.elide(font, text, r.w, c.verbatim());
     const float baseline = r.cy() + gfx::TextEngine::capHeight(font) / 2.0f;
     float x = r.x;
     std::size_t from = 0, i = 0, n = 0;
@@ -214,6 +214,9 @@ void BrowserTree::paintEntry(Canvas& c, const RowPaint& p) const {
     const bool strong = row.strong || p.chosen > 0.5f;
     const Color ink = folds && row.depth == 0 ? t.text : t.textDim.mix(t.text, std::max(p.chosen, row.strong ? 1.0f : 0.6f * p.hover));
     const auto match = matches_.find(item.key);
+    const auto kind = Entry::kindOf(item.key);
+    const gfx::ScopedVerbatim literal(c, kind == Entry::Kind::file || kind == Entry::Kind::folder || kind == Entry::Kind::plugin ||
+                                         kind == Entry::Kind::media || kind == Entry::Kind::clip);
     drawText(c, {x, q.y, std::max(0.0f, right - x), q.h}, row.text, strong ? fonts::strong : fonts::body, ink.fade(dim), match != matches_.end() ? &match->second : nullptr);
     if (fresh) c.setDissolve(0.0f);
 }

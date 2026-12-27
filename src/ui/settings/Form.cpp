@@ -139,7 +139,7 @@ int Form::layOut(int width) {
                 tallest = std::max(tallest, p.height);
             }
             const float left = kPadX + (r.icon_.empty() ? 0.0f : kIcon + 10.0f);
-            const float label = text.measure(fonts::body, r.label_.in(ui));
+            const float label = r.literalLabel_ ? text.measureAsIs(fonts::body, r.label_.in(ui)) : text.measure(fonts::body, r.label_.in(ui));
             const float beside = w - left - kPadX - (controls > 0 ? static_cast<float>(controls) + 16.0f : 0.0f);
             const bool below = controls > 0 && beside < std::min(150.0f, label);
             const float room = below ? w - left - kPadX : beside;
@@ -201,7 +201,10 @@ void Form::draw(Canvas& c) {
         before = &r;
         if (r.height_ || r.area_.bottom() < seen.y) continue;
         if (!r.icon_.empty()) c.icon(r.icon_, kPadX, r.text_.y + kLabelLine / 2.0f - kIcon / 2.0f + (r.noteLines_.empty() ? 0.0f : 0.5f), kIcon, r.iconTint_.in(t));
-        c.textIn(fonts::body, {r.text_.x, r.text_.y, r.text_.w, kLabelLine}, r.label_.in(ui), t.text);
+        {
+            const gfx::ScopedVerbatim literal(c, r.literalLabel_);
+            c.textIn(fonts::body, {r.text_.x, r.text_.y, r.text_.w, kLabelLine}, r.label_.in(ui), t.text);
+        }
         float y = r.text_.y + kLabelLine;
         for (const auto& line : r.noteLines_) {
             c.textIn(fonts::small, {r.text_.x, y, r.text_.w + 2.0f, kNoteLine}, line, t.textDim);

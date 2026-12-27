@@ -1,5 +1,6 @@
 // The editor for audio clips: the recording with the clip as a window onto it, and the settings of the clip beside it.
 // This file puts the parts together and gives them the keys and menus of the panel. What they share: AudioModel.h.
+#include "core/AudioTime.h"
 #include "engine/Engine.h"
 #include "ui/Panels.h"
 #include "ui/SongWatch.h"
@@ -7,6 +8,7 @@
 #include "ui/audioclip/AudioModel.h"
 #include "ui/audioclip/AudioTools.h"
 #include "ui/audioclip/Slicing.h"
+#include "ui/audioclip/TranscriptionView.h"
 #include "ui/audioclip/WaveOverview.h"
 #include "ui/audioclip/WaveView.h"
 #include "ui/controls/Control.h"
@@ -360,6 +362,7 @@ std::function<void()> AudioEditor::actionFor(const std::string& action) {
     if (action == "loop.selection") return [this] { act(PartAction::loop); };
     if (action == "transport.to_selection") return [this] { ui.engine().setPosition(part().start); requestFrame(); };
     if (action == "edit.split") return [this] { split(); };
+    if (action == "edit.join" && ui.editor().clips.size() > 1 && ui.editor().isSelected(model_.clip()->id)) return [this] { ui.run("audio_join"); };
     if (action == "edit.nudge_left") return [this, grid] { slip(-grid, 0.0); };
     if (action == "edit.nudge_right") return [this, grid] { slip(grid, 0.0); };
     if (action == "edit.nudge_left_fine") return [this] { slip(0, -0.005); };
@@ -585,7 +588,49 @@ void AudioEditor::openMenu(float x, float y) {
         e.model_.changeNow(e.ui.tr("Fade out", "淡出"), changes);
     })));
     for (std::size_t i = items.size() - 3; i < items.size(); ++i) items[i].enabled = inside;
+    const Tick period = clip.loop ? clip.loopLength : 0;
+    const Tick local = here - clip.start + clip.offset;
+    const Tick sourceAt = period > 0 ? floorMod(local, period) : local;
+    const Tick span = period > 0 ? period : clip.length + clip.offset;
+    std::vector<AudioAnchor> points = clip.audio.warp;
+    if (!points.empty()) points.pop_back();   // the fixed end belongs to the edit operation
+    std::vector<MenuItem> anchors;
+    const auto add = [&](std::string title, std::vector<AudioAnchor> changed) {
+        Json list = Json::array();
+        for (const auto& point : changed) list.push_back({{"at", ticksToBeats(point.at)}, {"source", ticksToBeats(point.source)}});
+        anchors.push_back(commandItem(ui, "clip_warp", {{"clip", id.str()}, {"anchors", std::move(list)}}, {}, std::move(title)));
+    };
+    // Move a transient to the playhead, or pin it so neighbouring edits cannot move it.
+    if (inside && sourceAt > 0 && sourceAt < span) {
+        const Tick source = static_cast<Tick>(std::llround(warpTick(clip.audio.warp, static_cast<double>(sourceAt))));
+        const auto setPoint = [&](std::string label, Tick at) {
+            auto changed = points;
+            std::erase_if(changed, [&](const auto& point) { return point.at == sourceAt; });
+            changed.push_back({at, source});
+            std::sort(changed.begin(), changed.end(), [](const auto& a, const auto& b) { return a.at < b.at; });
+            add(std::move(label), std::move(changed));
+            anchors.back().enabled = at > 0 && at < span;
+        };
+        setPoint(ui.label("audio.pin"), sourceAt);
+        const Tick destination = static_cast<Tick>(std::llround(ui.engine().transport().tick));
+        setPoint(ui.label("audio.playhead"), sourceAt + destination - here);
+        const Tick nearest = wave_.nearestGrid(here);
+        setPoint(ui.label("audio.grid"), sourceAt + nearest - here);
+    }
+    if (!points.empty()) {
+        const auto near = std::min_element(points.begin(), points.end(), [sourceAt](const AudioAnchor& a, const AudioAnchor& b) { return std::abs(a.at - sourceAt) < std::abs(b.at - sourceAt); });
+        points.erase(near);
+        add(ui.label("audio.remove"), std::move(points));
+        add(ui.label("audio.reset"), {});
+    }
+    if (!anchors.empty()) items.push_back(submenu(ui.label("audio.warp"), "arrows-out-line-horizontal", std::move(anchors)));
     items.push_back(submenu(ui.tr("Normalise", "归一化"), "arrow-line-up", inspector_->normaliseMenu()));
+    const auto transcribe = [alive, id, range = part()](bool piano) {
+        if (alive && alive->ui.editor().clip == id) previewNotes(*alive, id, range.start, range.end, piano);
+    };
+    items.push_back(submenu(model_.selection.empty() ? ui.label("transcribe.clip") : ui.label("transcribe.range"), "music-notes",
+        {item(ui.label("transcribe.melody"), "waveform", [transcribe] { transcribe(false); }),
+         item(ui.label("transcribe.piano"), "piano-keys", [transcribe] { transcribe(true); })}));
     items.push_back(item(ui.tr("Hear the whole recording", "试听整个素材"), "headphones", mine([](AudioEditor& e) { e.model_.audition.playFile(e.model_.song(), e.model_.media() != nullptr ? e.model_.media()->id : MediaId{}); })));
     items.push_back(MenuItem::line());
     for (auto& entry : clipMenu(ui, id)) items.push_back(std::move(entry));

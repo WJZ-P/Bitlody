@@ -93,6 +93,11 @@ bool DeviceChain::hasInstrument() const {
 }
 
 void DeviceChain::songChanged(const DocumentChange& change, const ProjectDiff* diff) {
+    if (windows_)
+        for (const auto& track : change.after->tracks)
+            if (track->frozenMedia)
+                for (const auto& d : track->devices)
+                    if (d->isPlugin() && isPluginWindowOpen(d->id)) closePluginWindow(d->id);
     if (change.kind == DocumentChange::Kind::load || diff == nullptr) {
         comparisons_.clear();
         retire(std::exchange(items_, {}));
@@ -603,6 +608,10 @@ void DeviceChain::openPluginWindow(DeviceId device) {
     const Track* owner = nullptr;
     const Device* d = ui.project().findDevice(device, &owner);
     if (d == nullptr || !d->isPlugin()) return;
+    if (owner->frozenMedia) {
+        if (ui.overlay) ui.overlay->toast(ui.tr("Unfreeze this track to open the plug-in", "请先解冻轨道，再打开插件窗口"));
+        return;
+    }
     PluginProcessor* plugin = ui.engine().plugin(device);
     if (plugin == nullptr) {
         const auto status = ui.engine().deviceStatus(device);

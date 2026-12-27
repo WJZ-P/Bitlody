@@ -328,7 +328,7 @@ float Canvas::text(Font font, float x, float baseline, std::string_view given, C
 float Canvas::textIn(Font font, RectF r, std::string_view s, Color c, Align align) {
     const float baseline = r.y + (r.h + TextEngine::capHeight(font)) / 2;
     const float x = align == Align::left ? r.x : align == Align::right ? r.right() : r.x + r.w / 2;
-    if (res_.text.measure(font, s) > r.w) return text(font, x, baseline, res_.text.elide(font, s, r.w), c, align);
+    if (measure(font, s) > r.w) return text(font, x, baseline, res_.text.elide(font, s, r.w, verbatim_), c, align);
     return text(font, x, baseline, s, c, align);
 }
 

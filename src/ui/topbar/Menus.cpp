@@ -152,6 +152,15 @@ std::vector<MenuItem> MenuBar::fileItems() {
     std::vector<MenuItem> items{key("song.new", "file-plus"), key("song.open", "folder-open"), submenu(ui.tr("Open recent", "最近打开"), "clock-counter-clockwise", recentItems())};
     items.back().enabled = !items.back().submenu.empty();
     items.push_back(MenuItem::line());
+    std::vector<MenuItem> recovery;
+    const auto recoveryItem = [&](const char* key, const char* icon, const std::function<void()>& action) {
+        recovery.push_back(item(ui.label(key), icon, action));
+        recovery.back().enabled = static_cast<bool>(action);
+    };
+    recoveryItem("file.safe", "folder-open", ui.window.onSafeOpen);
+    recoveryItem("file.points", "clock-counter-clockwise", ui.window.onRecover);
+    recoveryItem("file.locate", "magnifying-glass", ui.window.onRelink);
+    items.push_back(submenu(ui.label("file.recovery"), "clock-counter-clockwise", std::move(recovery)));
     items.push_back(key("song.save", "floppy-disk"));
     items.push_back(key("song.save_as"));
     items.push_back(MenuItem::line());
@@ -175,6 +184,7 @@ std::vector<MenuItem> MenuBar::recentItems() {
         const bool twice = std::count_if(files.begin(), files.end(), [&](const juce::File& other) { return other.getFileNameWithoutExtension().equalsIgnoreCase(name); }) > 1;
         const auto summary = SongFile::summary(file);
         items.back().shortcut = summary.empty() || twice ? fromJuce(file.getParentDirectory().getFileName()) : summary;
+        items.back().verbatim = true;
         items.back().checked = file == ui.session.songFile();
     }
     return items;

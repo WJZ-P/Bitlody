@@ -46,7 +46,7 @@ public:
 
     // Units
     float measure(Font font, std::string_view utf8);
-    std::string elide(Font font, std::string_view utf8, float maxWidth);          // shortens with "…"
+    std::string elide(Font font, std::string_view utf8, float maxWidth, bool verbatim = false);          // shortens with "…"
     std::vector<std::string> wrap(Font font, std::string_view utf8, float maxWidth);   // at spaces, anywhere between CJK characters, at '\n'
     static float capHeight(Font font) noexcept { return font.size * 0.70f; }       // for vertical centring
     static float lineHeight(Font font) noexcept { return std::round(font.size * 1.45f); }

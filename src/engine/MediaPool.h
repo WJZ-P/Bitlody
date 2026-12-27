@@ -53,10 +53,12 @@ public:
     // When set, setFolder(newFolder, true) copies only these files out of the folder of a saved song: other
     // songs may keep theirs in the same place. The engine sets it to what the song and its history use.
     std::function<std::vector<std::string>()> filesInUse;
+    // Test before sweeping an old working folder. Recovery snapshots may still share its audio.
+    std::function<bool(const juce::File&)> neededForRecovery;
 
     // Copies a file (wav, aiff, flac, ogg, mp3, and what the OS can decode) into the media folder and
     // returns its description without an id; the caller adds it to Project::media. Any thread.
-    Result<Media> import(const juce::File& file);
+    Result<Media> import(const juce::File& file, const Media* missing = nullptr);
     // Writes audio as 32-bit float WAV into the media folder (recordings, renders, generated samples).
     Result<Media> store(const AudioData& audio, const std::string& name);
     juce::File fileOf(const Media& media) const;

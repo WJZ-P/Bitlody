@@ -1,9 +1,12 @@
 #include "ui/main/SongFiles.h"
 
+#include "api/Recovery.h"
 #include "engine/Engine.h"
+#include "ui/controls/Choice.h"
 #include "ui/Overlay.h"
 #include "ui/song/DragItems.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -51,16 +54,70 @@ void SongFiles::newSong() {
     confirmDiscard([this] { ui_.run("song_new", {{"discard", true}}); });
 }
 
-void SongFiles::open() {
-    choose({Question::Kind::openSong, ui_.tr("Open song", "打开歌曲"), folder(kSongFolder), juce::String("*.") + kExtension}, [this](std::vector<juce::File> files) {
+void SongFiles::open(bool bypassPlugins) {
+    choose({Question::Kind::openSong, bypassPlugins ? ui_.tr("Open without plug-ins", "旁路插件打开") : ui_.tr("Open song", "打开歌曲"), folder(kSongFolder), juce::String("*.") + kExtension}, [this, bypassPlugins](std::vector<juce::File> files) {
         if (files.empty()) return;
         remember(kSongFolder, files.front());
-        open(files.front());
+        open(files.front(), bypassPlugins);
     });
 }
 
-void SongFiles::open(const juce::File& file) {
-    confirmDiscard([this, file] { ui_.run("song_open", {{"path", pathOf(file)}, {"discard", true}}); });
+void SongFiles::open(const juce::File& file, bool bypassPlugins) {
+    confirmDiscard([this, file, bypassPlugins] {
+        if (!ui_.run("song_open", {{"path", pathOf(file)}, {"discard", true}, {"bypass_plugins", bypassPlugins}})) return;
+        if (ui_.overlay && std::any_of(ui_.project().media.begin(), ui_.project().media.end(), [this](const auto& m) { return !ui_.engine().media().fileOf(m).existsAsFile(); }))
+            ui_.overlay->toast(ui_.label("locate.alert"), Overlay::Tone::warning, ui_.label("locate.action"), [this] { locateMissing(); });
+    });
+}
+
+void SongFiles::chooseRecovery() {
+    if (!ui_.overlay) return;
+    const auto copies = recovery::points(ui_.session.options().settingsDir);
+    if (copies.empty()) return ui_.overlay->toast(ui_.label("recover.empty"));
+    std::vector<Dropdown::Option> choices;
+    for (const auto& copy : copies) {
+        const auto label = copy.getLastModificationTime().formatted("%Y-%m-%d  %H:%M:%S") + "    " + juce::File::descriptionOfSizeInBytes(copy.getSize());
+        choices.push_back({Caption(fromJuce(label)), {}, fromJuce(copy.getFileName())});
+    }
+    auto selected = std::make_shared<std::string>(choices.front().id);
+    auto chooser = std::make_unique<Dropdown>(ui_, choices);
+    chooser->id = "recovery.point";
+    chooser->setSize(350, 32);
+    chooser->onChange = [selected, choices](int index) { *selected = choices.at(static_cast<std::size_t>(index)).id; };
+    const auto restore = [this, selected](bool safe) {
+        confirmDiscard([this, selected, safe] { ui_.run("song_recover", {{"id", *selected}, {"bypass_plugins", safe}, {"discard", true}}); });
+    };
+    using Role = DialogButton::Role;
+    ui_.overlay->showDialog(ui_.label("recover.title"), std::move(chooser),
+        {{ui_.label("recover.later"), Role::cancel, {}},
+         {ui_.label("recover.open"), Role::normal, [restore] { restore(false); }},
+         {ui_.label("recover.safe"), Role::primary, [restore] { restore(true); }}});
+}
+
+void SongFiles::locateMissing() {
+    if (!ui_.overlay) return;
+    const auto missing = ui_.ask("media_missing");
+    if (!missing) return;
+    std::vector<Dropdown::Option> choices;
+    for (const auto& m : missing->data.at("missing"))
+        choices.push_back({Caption(m.at("id").get<std::string>() + "   " + m.at("file").get<std::string>()), {}, m.at("id").get<std::string>()});
+    if (choices.empty()) return ui_.overlay->toast(ui_.label("locate.empty"));
+    auto selected = std::make_shared<std::string>(choices.front().id);
+    auto chooser = std::make_unique<Dropdown>(ui_, choices);
+    chooser->id = "relink.media";
+    chooser->verbatim = true;
+    chooser->setSize(360, 32);
+    chooser->onChange = [selected, choices](int index) { *selected = choices.at(static_cast<std::size_t>(index)).id; };
+    using Role = DialogButton::Role;
+    ui_.overlay->showDialog(ui_.label("locate.title"), std::move(chooser),
+        {{ui_.tr("Cancel", "取消"), Role::cancel, {}},
+         {ui_.label("locate.choose"), Role::primary, [this, selected, snapshot = ui_.doc().snapshot()] {
+             choose({Question::Kind::import, ui_.tr("Locate audio", "定位音频文件"), folder(kImportFolder), MediaPool::supportedPatterns()},
+                    [this, selected, snapshot](std::vector<juce::File> files) {
+                        if (files.empty() || ui_.doc().snapshot() != snapshot) return;
+                        ui_.run("media_relink", {{"media", *selected}, {"file", pathOf(files.front())}});
+                    });
+         }}});
 }
 
 void SongFiles::write(const juce::File& file, std::function<void()> then) {

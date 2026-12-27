@@ -33,6 +33,7 @@ struct ListRow {
     bool header = false;                         // a heading between the rows, cannot be selected
     int depth = 0;                               // set by TreeView
     enum class Fold { none, closed, open } fold = Fold::none;
+    bool verbatim = false;
 };
 
 class ListView : public Control {

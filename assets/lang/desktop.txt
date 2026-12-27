@@ -1,0 +1,47 @@
+# Key	English	简体中文	繁體中文
+file.recovery	Recovery	工程恢复	專案復原
+file.safe	Open without plug-ins...	旁路插件打开…	略過外掛開啟…
+file.points	Recover unsaved work...	选择恢复点…	選擇復原點…
+file.locate	Locate missing audio...	重新定位缺失素材…	重新定位遺失的素材…
+recover.title	Recover unsaved work	选择未保存的恢复点	選擇未儲存的復原點
+recover.empty	No recovery points found	没有找到恢复点	找不到復原點
+recover.later	Later	稍后	稍後
+recover.open	Restore	恢复	復原
+recover.safe	Skip plug-ins	旁路插件恢复	略過外掛復原
+recover.bypassed	Plug-ins bypassed	已旁路外部插件	已略過外部外掛
+locate.title	Locate missing audio	重新定位缺失素材	重新定位遺失的素材
+locate.empty	No missing audio	没有缺失的音频素材	沒有遺失的音訊素材
+locate.alert	This song has missing audio	这首歌有缺失的音频素材	這首歌有遺失的音訊素材
+locate.choose	Choose file...	选择文件…	選擇檔案…
+locate.action	Locate	重新定位	重新定位
+track.freeze	Freeze track	冻结轨道	凍結音軌
+track.thaw	Unfreeze track	解冻轨道	解凍音軌
+track.frozen	Frozen	已冻结	已凍結
+transcribe.clip	Transcribe clip	片段扒谱	辨識片段音符
+transcribe.range	Transcribe selection	选区扒谱	辨識所選音符
+transcribe.melody	Melody without a model...	单旋律（无需模型）…	單旋律（不需模型）…
+transcribe.piano	Piano with a local model...	钢琴（本地模型）…	鋼琴（本機模型）…
+transcribe.busy	Analyzing the selected audio...	正在分析所选音频…	正在分析所選音訊…
+transcribe.title	Review transcription	检查扒谱结果	檢查辨識結果
+transcribe.none	No notes found in this range	这段音频未检测到音符	這段音訊未偵測到音符
+transcribe.apply	Add MIDI track	写入新 MIDI 轨	寫入新的 MIDI 音軌
+transcribe.note	Note	音高	音高
+transcribe.time	Start – end (s)	起止时间（秒）	起訖時間（秒）
+transcribe.velocity	Velocity	力度	力度
+transcribe.evidence	Evidence	依据	依據
+roll.write	Write target	写入轨	寫入音軌
+roll.exit	Exit multi-clip view	退出联合视图	結束聯合檢視
+roll.clips	Selected clips	所选片段	所選片段
+roll.choose	Write notes to	选择写入片段	選擇寫入片段
+roll.ghost	Show ghost notes from unselected clips	显示未选片段的幽灵音符	顯示未選片段的幽靈音符
+common.cancel	Cancel	取消	取消
+audio.loop	Loop audio	循环音频	循環音訊
+audio.join	Join with 8 ms overlap	合并并交叉淡化 8 毫秒	合併並交叉淡化 8 毫秒
+audio.concat	Join without overlap	合并并保留原时长	合併並保留原時長
+audio.fade	Crossfade and keep the cut	交叉淡化并保留切点	交叉淡化並保留切點
+audio.warp	Time anchors (tape speed)	时间锚点（变速）	時間錨點（變速）
+audio.pin	Pin this point	固定此处	固定此處
+audio.playhead	Move this point to playhead	将此处移至播放头	將此處移至播放頭
+audio.grid	Move this point to nearest grid line	将此处对齐到最近网格线	將此處對齊到最近格線
+audio.remove	Remove nearest anchor	移除最近的锚点	移除最近的錨點
+audio.reset	Reset timing	重置时间锚点	重設時間錨點

@@ -161,7 +161,7 @@ public:
     // folder of its own, where recordings arrive.
     juce::File songFile() const { return songFile_; }                   // empty for a song that was never saved
     void newSong();
-    Result<void> openSong(const juce::File& file);
+    Result<void> openSong(const juce::File& file, bool bypassPlugins = false);
     Result<void> saveSong(const juce::File& file);                      // also "save as"
     std::vector<juce::File> recentSongs() const;
     Signal<> songFileChanged;                                           // opened, saved or renamed

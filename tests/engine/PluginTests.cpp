@@ -252,3 +252,17 @@ TEST_CASE("Plug-ins get whole blocks and know the bar and the loop") {
     CHECK(plugins.newest->longest == kGrid);
     CHECK_THAT(out.l.back(), WithinAbs(rig.beat() / 16.0, 1.0e-3));
 }
+
+TEST_CASE("safe open never calls the plug-in factory even after the catalogue changes") {
+    FakePlugins plugins;
+    Project p = emptySong();
+    const auto track = addTrack(p);
+    const auto device = addPlugin(p, track, "synth", "0.8 0.1 Pad");
+    p.bypassPlugins = true;
+    EngineRig rig(p, with(plugins));
+    rig.engine.plugins().catalogChanged();
+    rig.run(1000);
+    CHECK(plugins.created == 0);
+    CHECK(rig.engine.plugin(device) == nullptr);
+    CHECK(rig.engine.deviceStatus(device).state == DeviceState::failed);
+}

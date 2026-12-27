@@ -33,6 +33,7 @@ public:
             return it;
         }
         void setLabel(Caption label);
+        void setLiteralLabel() { literalLabel_ = true; form_.dirty(); }
         void setNote(Caption note);
         void setVisible(bool visible);
         bool isVisible() const noexcept { return visible_; }
@@ -53,6 +54,7 @@ public:
         Tint iconTint_ = &Theme::textDim;
         std::vector<Piece> pieces_;
         std::function<int(int width)> height_;      // a block instead of a row: one view over the whole width
+        bool literalLabel_ = false;
         bool visible_ = true, startsCard_ = false, bare_ = false, joined_ = false;
         Caption title_, titleNote_;                 // of the group that begins here
         // Results of the layout

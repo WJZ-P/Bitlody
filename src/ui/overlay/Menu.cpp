@@ -65,7 +65,7 @@ MenuPanel::MenuPanel(MenuFloater& menu, UiContext& context, const std::vector<Me
         iconColumn_ = iconColumn_ || picture || item.checked;
         checkRight = checkRight || (picture && item.checked);
         submenus = submenus || !item.submenu.empty();
-        widestText = std::max(widestText, std::min(kMaxText, ui.gfx.text.measure(fonts::body, item.text)));
+        widestText = std::max(widestText, std::min(kMaxText, (item.verbatim ? ui.gfx.text.measureAsIs(fonts::body, item.text) : ui.gfx.text.measure(fonts::body, item.text))));
         if (!item.shortcut.empty()) widestShortcut = std::max(widestShortcut, ui.gfx.text.measure(fonts::small, item.shortcut));
     }
     tops_.push_back(y);
@@ -280,6 +280,7 @@ void MenuPanel::drawItems(Canvas& c, RectF b) {
                 c.textIn(fonts::small, {r.x, r.y, right - r.x, r.h}, item.shortcut, ink.detail, Align::right);
                 right -= c.measure(fonts::small, item.shortcut) + 8.0f;
             }
+            const gfx::ScopedVerbatim literal(c, item.verbatim);
             c.textIn(fonts::body, {r.x + textX_, r.y, right - r.x - textX_ + 1.0f, r.h}, item.text, item.danger ? ink.danger : ink.text);
         }
     }

@@ -4,6 +4,7 @@
 #include "api/Session.h"
 #include "gfx/Canvas.h"
 #include "ui/Theme.h"
+#include "ui/Strings.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -32,6 +33,7 @@ struct UiContext {
     bool reducedMotion = false;
     // One of languages(). Texts are only written in English and Simplified Chinese; Traditional is made when they are drawn.
     void setLanguage(const std::string& id);
+    std::string label(std::string_view key) const { return Strings::desktop().get(key, language()); }
     std::string language() const { return !chinese ? "en" : traditional_ ? "zh-Hant" : "zh"; }
     // For the few texts that others draw: titles of windows and of the dialogs of the system.
     std::string shown(const std::string& text) const { return std::string(gfx.text.shown(text)); }
@@ -65,7 +67,7 @@ struct UiContext {
     // panel is shown alone.
     struct Window {
         std::function<void(const std::string& page)> onSettings;    // page: "" (the last one) "audio" "midi" "plugins" "appearance" "ai" "shortcuts" "about"
-        std::function<void()> onExport, onImport, onOpenSong, onSaveSongAs, onWelcome;
+        std::function<void()> onExport, onImport, onOpenSong, onSaveSongAs, onWelcome, onSafeOpen, onRecover, onRelink;
         std::function<void(const juce::File& song)> onOpenFile;
         std::function<void(DeviceId plugin)> onPluginWindow;
         void showSettings(const std::string& page = {}) const { if (onSettings) onSettings(page); }

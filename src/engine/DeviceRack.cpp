@@ -142,6 +142,10 @@ void DeviceRack::update(const Cow<Device>& model, const std::set<MediaId>& files
 void DeviceRack::create(Entry& e, const Cow<Device>& model) {
     e.model = model;
     if (model->isPlugin()) {
+        if (project_->bypassPlugins) {
+            e.status = {DeviceState::failed, "External plug-ins are bypassed for this session."};
+            return;
+        }
         if (!setup_.createPlugin) {
             e.status = {DeviceState::missing, "Plug-ins are not available here."};
             return;

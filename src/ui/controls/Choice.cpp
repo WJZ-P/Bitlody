@@ -305,6 +305,7 @@ void Dropdown::open() {
             const auto& o = options_[static_cast<std::size_t>(i)];
             MenuItem m;
             m.text = o.text.in(ui);
+            m.verbatim = verbatim;
             m.icon = o.icon;
             m.checked = i == index_;
             m.action = [self, i] { if (self != nullptr) self->choose(i); };
@@ -378,6 +379,7 @@ void Dropdown::draw(Canvas& c) {
         x += 18.0f;
     }
     const float in = swap_.easeOut();
+    const gfx::ScopedVerbatim literal(c, verbatim);
     c.textIn(font, {x, r.y + 3.0f * (1.0f - in), std::max(0.0f, r.right() - caret - pad - 3.0f - x), r.h}, shownText(), t.text.fade(in));
     c.icon("caret-down", r.right() - caret - pad + 1.0f, r.cy() - caret / 2.0f + 1.5f * opened, caret, t.textFaint.mix(t.text, 0.7f * h).mix(t.accent, opened));
 }

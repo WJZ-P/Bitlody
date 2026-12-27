@@ -2,6 +2,7 @@
 
 #include "api/ErrorText.h"
 #include "api/SongFile.h"
+#include "api/Recovery.h"
 #include "core/Diff.h"
 #include "core/ProjectJson.h"
 
@@ -126,10 +127,14 @@ Session::Session(SessionOptions options) : options_(std::move(options)) {
     settings_ = std::make_unique<Settings>(persistent ? options_.settingsDir.getChildFile("settings.json") : juce::File());
     document_ = std::make_unique<Document>();
     engine_ = std::make_unique<Engine>(*document_, Engine::Options{options_.settingsDir, options_.scannerProgram, options_.openAudioDevice});
+    if (persistent)
+        engine_->media().neededForRecovery = [settings = options_.settingsDir](const juce::File& folder) { return recovery::references(settings, folder); };
     midiMapper_ = std::make_unique<MidiMapper>(*this);
     proposals_ = std::make_unique<ProposalStore>(*this);
     connections_.push_back(document_->changed.connect([this](const DocumentChange& c) {
-        if (editor_.prune(*c.after)) editor_.notify();
+        const bool resetNotes = c.kind == DocumentChange::Kind::load && (!editor_.notes.empty() || !editor_.jointSelection().empty());
+        if (resetNotes) editor_.setNotesByClip({});   // ids can occur again in a different song
+        if (editor_.prune(*c.after) || resetNotes) editor_.notify();
     }));
     connections_.push_back(editor_.changed.connect([this] { engine_->setKeyboardFocus(editor_.track); }));
 }
@@ -138,6 +143,7 @@ Session::~Session() {
     server_.reset();            // no more calls from outside
     connections_.clear();
     midiMapper_.reset();
+    commands_ = CommandRegistry{};   // finish command workers before destroying the media pool they use
     engine_.reset();
 }
 
@@ -150,7 +156,11 @@ std::string Session::systemLanguage() {
     return "zh";
 }
 
-std::string Session::language() const { return settings_->get<std::string>("ui.language", options_.settingsDir != juce::File() ? systemLanguage() : "en"); }
+std::string Session::language() const {
+    const auto id = settings_->get<std::string>("ui.language", options_.settingsDir != juce::File() ? systemLanguage() : "en");
+    if (id == "zh-Hans") return "zh";
+    return id == "zh" || id == "zh-Hant" ? id : "en";
+}
 
 CommandResult Session::run(const std::string& command, Json params) {
     CommandContext context{*this, *document_, Actor::user()};
@@ -235,7 +245,7 @@ void Session::newSong() {
     songFileChanged();
 }
 
-Result<void> Session::openSong(const juce::File& file) {
+Result<void> Session::openSong(const juce::File& file, bool bypassPlugins) {
     const auto j = SongFile::readSong(file);
     if (!j) return j.error();
     auto project = projectFromJson(*j);
@@ -252,8 +262,13 @@ Result<void> Session::openSong(const juce::File& file) {
     }
     engine_->stop();
     proposals_->clear();
-    songFile_ = file;
+    project->bypassPlugins = bypassPlugins;
+    // A safe copy gets Save As, keeping the original file intact.
+    songFile_ = bypassPlugins ? juce::File() : file;
     engine_->media().setFolder(media, false);
+    for (auto& track : project->tracks)
+        if (const auto* render = project->findMedia(track->frozenMedia); render && !engine_->media().fileOf(*render).existsAsFile())
+            track.edit().frozenMedia = {};          // a missing render must not silence a playable instrument
     document_->load(std::move(*project));
     rememberRecent(file);
     songFileChanged();

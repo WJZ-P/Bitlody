@@ -37,7 +37,7 @@ RectF Ruler::areaOf(const Marker& m, Tick next) const {
     const float x0 = stage_.axis.xOf(m.pos);
     if (m.length > 0) return {x0 + 1.0f, 2.0f, stage_.axis.xOf(m.pos + m.length) - x0 - 2.0f, 13.0f};
     // The flag of a marker is as long as its name, unless the next one is closer.
-    const float w = ui.gfx.text.measure(kName, m.name) + 15.0f;
+    const float w = ui.gfx.text.measureAsIs(kName, m.name) + 15.0f;
     return {x0, 2.0f, std::max(9.0f, std::min(w, stage_.axis.xOf(next) - x0 - 2.0f)), 13.0f};
 }
 
@@ -117,7 +117,7 @@ void Ruler::rename(MarkerId marker) {
     name_ = std::make_unique<TextField>(ui);
     name_->id = "arrange.marker_name";
     name_->font = gfx::fonts::small;
-    name_->setText(ui.shown(it->name));
+    name_->setText(it->name);
     name_->onCommit = [this](const std::string& text) { finishNaming(text); };
     name_->onCancel = [this] { finishNaming({}); };
     const float x = std::clamp(stage_.axis.xOf(it->pos), 0.0f, std::max(0.0f, area().w - 130.0f));
@@ -132,7 +132,7 @@ void Ruler::finishNaming(const std::string& name) {
     if (!marker || name.empty()) return;
     const auto& markers = ui.project().markers;
     const auto it = std::find_if(markers.begin(), markers.end(), [&](const Marker& m) { return m.id == marker; });
-    if (it == markers.end() || ui.shown(it->name) == name) return;
+    if (it == markers.end() || it->name == name) return;
     (void) ui.doc().edit({ui.tr("Rename marker", "标记改名")}, [&](Project& p) {
         edit::MarkerChanges changes;
         changes.name = name;
@@ -486,6 +486,7 @@ void Ruler::draw(Canvas& c) {
         const Marker& m = p.markers[i];
         const RectF q = areaOf(m, i + 1 < p.markers.size() ? p.markers[i + 1].pos : edit::kMaxPosition);
         if (!c.isVisible(q) || m.id == naming_) continue;
+        const gfx::ScopedVerbatim literal(c);
         const Color base = t.track(m.color).base, ink = t.dark ? base.lighter(0.4f) : base.darker(0.45f);
         const bool lit = m.id == marker_ || (over_ && over_->marker == m.id && isHovered());
         if (m.length > 0) {

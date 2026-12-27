@@ -1,4 +1,5 @@
 #include "engine/graph/PlanBuilder.h"
+#include "core/AudioTime.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,17 +17,32 @@ bool sameObjects(const std::vector<Cow<T>>& a, const std::vector<Cow<T>>& b) noe
 bool sameClip(const PlayClip& a, const PlayClip& b) noexcept {
     const ClipSource &x = a.source, &y = b.source;
     return a.start == b.start && a.end == b.end && a.startTick == b.startTick && a.endTick == b.endTick && a.gain == b.gain && a.fadeIn == b.fadeIn && a.fadeOut == b.fadeOut
+        && a.timing == b.timing && a.period == b.period && a.origin == b.origin && a.warp == b.warp
         && a.softIn == b.softIn && a.softOut == b.softOut && x.audio == y.audio && x.position == y.position && x.step == y.step && x.followsTempo == y.followsTempo && x.perTick == y.perTick;
 }
 
-std::shared_ptr<const ClipTimeline> compileClips(const Track& track, const SongTime& time, const PlanBuilder::Request& request, bool& complete) {
+std::shared_ptr<const ClipTimeline> compileClips(const Track& track, const std::shared_ptr<const SongTime>& clock, const PlanBuilder::Request& request, bool& complete) {
+    const SongTime& time = *clock;
     auto out = std::make_shared<ClipTimeline>();
     complete = true;
     for (const auto& ref : track.clips) {
         const Clip& clip = *ref;
         if (clip.muted || clip.type != ClipType::audio || !request.clipSource) continue;
         PlayClip p;
-        p.source = request.clipSource(clip, time);
+        if (mappedAudio(clip)) {
+            // Prepare just one pass. A cut inside a pass retains the original file position.
+            Clip basis = clip;
+            basis.start -= clip.offset;
+            basis.length = clip.loop ? clip.loopLength : clip.offset + clip.length;
+            p.timing = clock;
+            p.period = clip.loop ? clip.loopLength : 0;
+            p.origin = static_cast<double>(basis.start);
+            p.originSeconds = time.map.ticksToSeconds(p.origin);
+            p.warp = clip.audio.warp;
+            p.source = request.clipSource(basis, time);
+        } else {
+            p.source = request.clipSource(clip, time);
+        }
         if (!p.source.audio || p.source.provisional) complete = false;
         if (!p.source.audio) continue;
         p.startTick = static_cast<double>(clip.start);
@@ -238,7 +254,7 @@ PlanBuilder::CompiledTrack& PlanBuilder::compile(const Cow<Track>& ref, const Re
     const bool sameClips = !isNew && c.time == time_ && (c.source.same(ref) || sameObjects(c.source->clips, track.clips));
     if (!sameClips || c.swing != request.project.swing) c.notes = compileNotes(track, *time_, request.project.swing);
     if (!sameClips || !c.clipsComplete) {
-        auto clips = compileClips(track, *time_, request, c.clipsComplete);
+        auto clips = compileClips(track, time_, request, c.clipsComplete);
         // The same content keeps the same object, so that the player does not see a change.
         if (!(clips && c.clips && std::equal(clips->clips.begin(), clips->clips.end(), c.clips->clips.begin(), c.clips->clips.end(), sameClip))) c.clips = std::move(clips);
     }

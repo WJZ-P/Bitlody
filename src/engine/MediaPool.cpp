@@ -101,7 +101,7 @@ struct MediaPool::Impl final : private juce::AsyncUpdater {
         if (isUnsaved(f)) {
             const auto oldest = juce::Time::getCurrentTime() - juce::RelativeTime::days(kUnsavedDays);
             for (const auto& other : root.findChildFiles(juce::File::findDirectories, false, juce::String(kUnsavedPrefix) + "*"))
-                if (other != f && other.getLastModificationTime() < oldest) other.deleteRecursively();
+                if (other != f && other.getLastModificationTime() < oldest && !other.isSymbolicLink() && (!pool.neededForRecovery || !pool.neededForRecovery(other))) other.deleteRecursively();
         }
         return f.createDirectory().wasOk();
     }
@@ -397,7 +397,7 @@ void MediaPool::setUnsavedRoot(const juce::File& root) {
 
 juce::File MediaPool::fileOf(const Media& media) const { return impl_->fileOf(media.file); }
 
-Result<Media> MediaPool::import(const juce::File& file) {
+Result<Media> MediaPool::import(const juce::File& file, const Media* missing) {
     const auto name = file.getFileName().toStdString();
     if (!file.existsAsFile()) return makeError("not_found", "There is no file " + pathOf(file) + ".");
     auto reader = openAudioFile(file);
@@ -410,6 +410,8 @@ Result<Media> MediaPool::import(const juce::File& file) {
     m.sampleRate = reader->sampleRate;
     m.channels = reader->numChannels > 1 ? 2 : 1;
     m.frames = reader->lengthInSamples;
+    if (missing && missing->frames > 0 && (m.frames != missing->frames || m.sampleRate != missing->sampleRate || m.channels != missing->channels))
+        return makeError("media_mismatch", "The file has a different length, sample rate or channel count.", "Choose the original recording.");
     const AudioDataPtr audio = m.seconds() <= 60.0 ? impl_->load(file) : nullptr;       // loops are short
     m.bpm = loopTempo(*reader, stem, audio.get());
     reader.reset();
@@ -419,7 +421,10 @@ Result<Media> MediaPool::import(const juce::File& file) {
     if (!copyFile(file, arriving, hash)) return impl_->abandon(arriving, file.getFileName());
     // Files that come from another media folder already have the hash in their name.
     const auto suffix = "-" + hash.text();
-    const auto settled = impl_->settle(arriving, (stem.endsWith(suffix) ? stem : safeStem(stem) + suffix) + file.getFileExtension().toLowerCase());
+    auto target = (stem.endsWith(suffix) ? stem : safeStem(stem) + suffix) + file.getFileExtension().toLowerCase();
+    // Replacing the missing path in place would also change undo snapshots that reference it.
+    if (missing && target.equalsIgnoreCase(fromUtf8(missing->file))) target = "relinked-" + target;
+    const auto settled = impl_->settle(arriving, target);
     if (!settled) return settled.error();
     if (stem.endsWith(suffix)) m.name = stem.dropLastCharacters(suffix.length()).toStdString();
     m.file = settled->getFileName().toStdString();

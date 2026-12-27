@@ -48,7 +48,7 @@ void addAskAi(UiContext& ui, std::vector<MenuItem>& items, const std::string& id
 void askName(UiContext& ui, const std::string& title, const std::string& name, const std::string& command, const char* key, const std::string& id) {
     if (ui.overlay == nullptr) return;
     UiContext* u = &ui;
-    const std::string old = ui.shown(name);         // the field starts with what is on the screen
+    const std::string old = name;
     ui.overlay->askText(title, old, [u, command, key = std::string(key), id, old](std::string name) {
         if (!name.empty() && name != old) u->run(command, {{key, id}, {"name", name}});
     });
@@ -202,6 +202,9 @@ std::vector<MenuItem> trackMenu(UiContext& ui, TrackId id) {
     items.push_back(checked(commandItem(ui, "track_solo", with({{"on", !t->solo}}), {}, ui.tr("Solo", "独奏")), t->solo));
     if (t->type == TrackType::instrument || t->type == TrackType::audio)
         items.push_back(checked(commandItem(ui, "track_arm", with({{"on", !t->armed}}), {}, ui.tr("Arm for recording", "待录")), t->armed));
+    if (t->type == TrackType::instrument && tracks.size() == 1)
+        items.push_back(commandItem(ui, t->frozenMedia ? "track_unfreeze" : "track_freeze", {{"track", id.str()}}, "waveform",
+                                    t->frozenMedia ? ui.label("track.thaw") : ui.label("track.freeze")));
     items.push_back(checked(commandItem(ui, "track_lock", with({{"on", !t->locked}}), {}, ui.tr("Locked for AI", "锁定（AI 不能改）")), t->locked));
     items.push_back(MenuItem::line());
     items.push_back(submenu(ui.tr("Add track", "添加轨道"), "plus", addTrackMenu(ui)));
@@ -252,6 +255,17 @@ std::vector<MenuItem> clipMenu(UiContext& ui, ClipId id) {
         if (clips.size() > 1 || c->loop) items.push_back(commandItem(ui, "clip_join", target, "arrows-merge", clips.size() > 1 ? ui.tr("Join", "合并") : ui.tr("Write the loop out as notes", "把循环展开成音符")));
         if (c->linkGroup != 0) items.push_back(commandItem(ui, "clip_make_unique", target, "link-break"));
     } else {
+        items.push_back(checked(commandItem(ui, "clip_loop", with({{"on", !c->loop}}), "repeat", ui.label("audio.loop")), c->loop));
+        if (clips.size() >= 2) {
+            items.push_back(commandItem(ui, "audio_join", target, "arrows-merge", ui.label("audio.join")));
+            items.push_back(commandItem(ui, "audio_join", with({{"crossfade_ms", 0}}), {}, ui.label("audio.concat")));
+            if (clips.size() == 2) {
+                std::vector<MenuItem> fades;
+                for (const int ms : {5, 20, 50, 100, 250})
+                    fades.push_back(commandItem(ui, "audio_join", with({{"crossfade_ms", ms}, {"keep_cut", true}}), {}, std::to_string(ms) + " ms"));
+                items.push_back(submenu(ui.label("audio.fade"), "arrows-merge", std::move(fades)));
+            }
+        }
         items.push_back(checked(commandItem(ui, "clip_set", with({{"reverse", !c->audio.reversed}}), {}, ui.tr("Reversed", "倒放")), c->audio.reversed));
     }
     addAskAi(ui, items, id.str());

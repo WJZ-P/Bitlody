@@ -41,7 +41,6 @@ auto fields(const AutomationPoint& p) { return std::tie(p.pos, p.value, p.curve,
 auto fields(const Media& m) { return std::tie(m.id, m.name, m.file, m.sampleRate, m.channels, m.frames, m.bpm); }
 auto fields(const MidiMapping& m) { return std::tie(m.device, m.channel, m.controller, m.track, m.target.device, m.target.param, m.from, m.to); }
 auto fields(const PluginRef& r) { return std::tie(r.format, r.identifier, r.name, r.vendor, r.version, r.path); }
-auto fields(const AudioContent& a) { return std::tie(a.media, a.offsetSeconds, a.gainDb, a.fadeIn, a.fadeOut, a.stretch, a.bpm, a.semitones, a.reversed); }
 
 template <class T>
 bool equal(const T& a, const T& b) {
@@ -63,7 +62,7 @@ bool equalFrame(const Clip& a, const Clip& b) {
 }
 // The mixer strip and the properties of a track, without contents and session state.
 bool equalStrip(const Track& a, const Track& b) {
-    const auto all = [](const Track& t) { return std::tie(t.type, t.name, t.color, t.parent, t.mute, t.solo, t.volumeDb, t.pan, t.midiInput, t.midiChannel, t.audioInput, t.audioStereo, t.locked); };
+    const auto all = [](const Track& t) { return std::tie(t.type, t.name, t.color, t.parent, t.mute, t.solo, t.volumeDb, t.pan, t.midiInput, t.midiChannel, t.audioInput, t.audioStereo, t.locked, t.frozenMedia); };
     return all(a) == all(b) && equal(a.sends, b.sends);
 }
 bool equalSession(const Track& a, const Track& b) { return a.armed == b.armed && a.monitor == b.monitor && a.height == b.height && a.folded == b.folded; }
@@ -465,6 +464,7 @@ private:
 
         const AudioContent &x = b.audio, &y = a.audio;
         if (x.media != y.media) add("audio file of " + name);
+        if (x.warp != y.warp) add("time anchors of " + name);
         if (x.gainDb != y.gainDb) add("gain of " + name + " " + change(x.gainDb, y.gainDb, 1, "dB"));
         if (x.semitones != y.semitones) add("pitch of " + name + " " + change(x.semitones, y.semitones, 1, "semitones"));
         if (x.fadeIn != y.fadeIn) add("fade-in of " + name + " " + beatsChange(x.fadeIn, y.fadeIn));
@@ -611,6 +611,7 @@ private:
         for (const auto& s : b.sends)
             if (!sendTo(a, s.target)) add("removed send of " + name + " to " + old_.name(s.target));
         if (a.parent != b.parent) add("moved " + name + (a.parent ? " into group " + now_.name(a.parent) : " out of group " + old_.name(b.parent)));
+        if (a.frozenMedia != b.frozenMedia) add((a.frozenMedia ? "froze " : "unfroze ") + name);
         if (a.locked != b.locked) add((a.locked ? "locked " : "unlocked ") + name);
         if (a.color != b.color) add("colour of " + name);
         if (std::tie(a.midiInput, a.midiChannel, a.audioInput, a.audioStereo) != std::tie(b.midiInput, b.midiChannel, b.audioInput, b.audioStereo)) add("input of " + name);
@@ -1098,6 +1099,7 @@ private:
         field(a, b.audio, t.audio, &AudioContent::bpm, "file tempo", name, " BPM");
         field(a, b.audio, t.audio, &AudioContent::semitones, "pitch", name, " semitones");
         field(a, b.audio, t.audio, &AudioContent::reversed, "reversing", name);
+        field(a, b.audio, t.audio, &AudioContent::warp, "time anchors", name);
         a.fadeIn = std::clamp<Tick>(a.fadeIn, 0, out.length);
         a.fadeOut = std::clamp<Tick>(a.fadeOut, 0, out.length - a.fadeIn);
     }
@@ -1133,6 +1135,7 @@ private:
         field(out, b, t, &Track::audioInput, "audio input", name);
         field(out, b, t, &Track::audioStereo, "stereo input", name);
         field(out, b, t, &Track::locked, "lock", name);
+        field(out, b, t, &Track::frozenMedia, "freeze", name);
         field(out, b, t, &Track::armed, nullptr, name);
         field(out, b, t, &Track::monitor, nullptr, name);
         field(out, b, t, &Track::height, nullptr, name);
@@ -1531,7 +1534,7 @@ private:
     void keepUsedMedia() {
         const auto isUsed = [&](const std::string& id) {
             const auto usedOn = [&](const Track& t) {
-                return std::any_of(t.clips.begin(), t.clips.end(), [&](const auto& c) { return c->type == ClipType::audio && c->audio.media.str() == id; })
+                return t.frozenMedia.str() == id || std::any_of(t.clips.begin(), t.clips.end(), [&](const auto& c) { return c->type == ClipType::audio && c->audio.media.str() == id; })
                     || std::any_of(t.devices.begin(), t.devices.end(), [&](const auto& d) { return mentions(*d->state, id); });
             };
             return usedOn(*out_.master) || std::any_of(out_.tracks.begin(), out_.tracks.end(), [&](const auto& t) { return usedOn(*t); });

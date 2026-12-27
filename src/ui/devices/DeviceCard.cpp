@@ -335,6 +335,7 @@ void DeviceCard::draw(Canvas& c) {
         const gfx::ScopedAlpha fade(c, open);
         const bool trouble = status_.state != DeviceState::ready && status_.state != DeviceState::loading;
         c.iconIn(trouble ? "warning" : deviceIcon(model()), {26.0f, 0.0f, 16.0f, static_cast<float>(kHeader)}, 14.0f, trouble ? t.warn : t.textFaint.mix(tint, on_));
+        const gfx::ScopedVerbatim literal(c, model().isPlugin());
         if (titleRoom_ > 8.0f) c.textIn(fonts::strong, {titleX_, 0.0f, titleRoom_, static_cast<float>(kHeader)}, title_, t.textDim.mix(t.text, on_));
     }
 }

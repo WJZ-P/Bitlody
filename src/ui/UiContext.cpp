@@ -22,7 +22,7 @@ const std::vector<Language>& languages() {
 }
 
 void UiContext::setLanguage(const std::string& id) {
-    chinese = id != "en";
+    chinese = id == "zh" || id == "zh-Hant" || id == "zh-Hans";
     traditional_ = id == "zh-Hant";
     gfx.text.setWords(traditional_ ? &gfx::WordTable::traditional() : nullptr);
     requestFrame();

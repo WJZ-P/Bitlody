@@ -1,5 +1,6 @@
 // Songs and other files: opening, saving, asking before something is lost, dropping files anywhere.
 #include "Rig.h"
+#include "api/Recovery.h"
 
 using namespace bitlody;
 using namespace bitlody::ui;
@@ -137,4 +138,52 @@ TEST_CASE("files can be dropped anywhere in the window") {
     folder["notes.txt"].replaceWithText("hello");
     rig.dropFiles({folder["notes.txt"]}, 700, 960);
     CHECK(rig.song().tracks.size() == before);
+}
+
+TEST_CASE("recovery chooses an older point and opens it with plug-ins bypassed") {
+    Folder folder;
+    Rig r(1152, 720, folder.file);
+    Project copy = Project::createEmpty();
+    copy.name = "Earlier";
+    REQUIRE(recovery::write(folder.file, "autosave-ui", 5, copy, {}, {}));
+    copy.name = "Later";
+    REQUIRE(recovery::write(folder.file, "autosave-ui", 6, copy, {}, {}));
+    r.window->files().chooseRecovery();
+    r.frames();
+    REQUIRE(r.dialogIsOpen());
+    r.click("recovery.point");
+    r.frames();
+    r.key("end");
+    r.key("enter");
+    r.frames();
+    r.click("dialog.2");
+    REQUIRE(r.waitUntil([&] { return r.song().name == "Earlier"; }));
+    CHECK(r.song().bypassPlugins);
+    CHECK(r.session->songFile() == juce::File());
+    CHECK(r.session->document().isModified());
+    r.window->files().save();
+    REQUIRE(r.asked.size() == 1);
+    CHECK(r.asked.front().question.kind == SongFiles::Question::Kind::saveSong);
+}
+
+TEST_CASE("cancelling the missing file chooser leaves the recording unchanged") {
+    Rig r;
+    MediaId id;
+    REQUIRE(r.session->document().edit({"Missing"}, [&](Project& p) -> Result<void> {
+        Media m;
+        id = m.id = p.makeId<MediaId>();
+        m.file = "missing-take.wav";
+        p.media.push_back(m);
+        return {};
+    }));
+    const auto before = r.session->document().snapshot();
+    r.window->files().locateMissing();
+    r.frames();
+    REQUIRE(r.find("relink.media") != nullptr);
+    r.click("dialog.1");
+    r.messages();
+    REQUIRE(r.asked.size() == 1);
+    r.asked.front().answer({});
+    CHECK(r.session->document().snapshot() == before);
+    CHECK(r.song().findMedia(id)->file == "missing-take.wav");
 }

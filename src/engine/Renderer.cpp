@@ -2,6 +2,7 @@
 
 #include "core/Edit.h"
 #include "engine/ClipAudio.h"
+#include "engine/Freeze.h"
 #include "engine/graph/Graph.h"
 #include "engine/graph/PlanBuilder.h"
 
@@ -104,6 +105,7 @@ void Renderer::later() {
 // ------------------------------------------------------------------------------------ message thread
 std::shared_ptr<RenderJob> Renderer::start(RenderRequest request, bool chaseNotes, Done done) {
     auto task = std::make_unique<Task>();
+    request.project = playbackProject(std::move(request.project));
     task->request = std::move(request);
     task->chaseNotes = chaseNotes;
     task->done = std::move(done);

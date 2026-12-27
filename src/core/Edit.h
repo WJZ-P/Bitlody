@@ -156,9 +156,24 @@ Result<ClipId> splitClip(Project& project, ClipId id, Tick at);
 // where the edge went.
 Result<Tick> resizeClip(Project& project, ClipId id, Edge edge, Tick position);
 
-// Repeats the first `length` ticks of the content of a MIDI clip. Without a length: the loop the clip had
+// Repeats the first `length` ticks of a clip. Without a length: the loop the clip had
 // before, or else exactly what it shows now (notes outside of that are dropped, unless it is linked).
 Result<void> setClipLoop(Project& project, ClipId id, bool loop, Tick length = 0);
+
+// Tape-style local retiming. Points are in ticks within the content (one pass for a loop).
+// The start and end are held in place automatically. An empty list restores the original timing.
+Result<void> setAudioWarp(Project& project, ClipId id, std::vector<AudioAnchor> points);
+
+// A dry render of adjacent audio takes, without track or master processing. Overlap stays in
+// this temporary project only. Install its WAV as a single edit after checking the snapshot.
+struct AudioJoin {
+    ProjectPtr dry;
+    TrackId track;
+    Tick start = 0, end = 0, cut = 0;
+    bool muted = false;
+};
+Result<AudioJoin> planAudioJoin(const Project& p, const std::vector<ClipId>& clips, double crossfadeMs, bool keepCut);
+Result<std::vector<ClipId>> installAudioJoin(Project& p, const AudioJoin& plan, Media recording);
 
 // Replaces MIDI clips of one track by a single clip that sounds the same: loops written out, hidden notes
 // gone, notes of muted clips muted, controllers as in playedControls(). The first clip keeps its id. Also

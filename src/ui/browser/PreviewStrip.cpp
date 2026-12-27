@@ -122,7 +122,12 @@ void PreviewStrip::draw(Canvas& c) {
     } else {
         // The name matters more, so what follows it gets what is left.
         const float note = subject_.note.empty() ? 0.0f : std::min(c.measure(fonts::small, subject_.note), line.w * 0.5f);
-        c.textIn(fonts::small, {line.x, line.y, line.w - note - (note > 0.0f ? 8.0f : 0.0f), line.h}, subject_.title, t.text);
+        {
+            const auto kind = Entry::kindOf(subject_.key);
+            const gfx::ScopedVerbatim literal(c, kind == Entry::Kind::file || kind == Entry::Kind::plugin ||
+                                                 kind == Entry::Kind::media || kind == Entry::Kind::clip);
+            c.textIn(fonts::small, {line.x, line.y, line.w - note - (note > 0.0f ? 8.0f : 0.0f), line.h}, subject_.title, t.text);
+        }
         if (note > 0.0f) c.textIn(fonts::small, {right - note, line.y, note + 0.5f, line.h}, subject_.note, t.textFaint, Align::right);
     }
     const bool failed = isMine() && audition_.state() == Audition::State::failed;

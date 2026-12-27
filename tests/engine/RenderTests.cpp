@@ -360,3 +360,37 @@ TEST_CASE("Rendering waits for recordings and their stretched copies") {
     const auto live = rig.run(100000);
     CHECK(std::equal(live.l.begin(), live.l.end(), out.begin()));
 }
+
+TEST_CASE("frozen playback and offline output use the render without starting the original plug-in") {
+    FakePlugins plugins;
+    Project p = emptySong();
+    const auto track = addTrack(p);
+    const auto device = addPlugin(p, track, "synth", "0.8 0.1 Pad");
+    Engine::Options options;
+    options.createPlugin = plugins.factory();
+    EngineRig rig(p, options);
+    REQUIRE(plugins.created == 1);
+    const auto source = *rig.document.project().findDevice(device)->pluginState;
+    AudioData cache = AudioData::silence(2, 48000, 48000);
+    for (auto& channel : cache.channels) std::fill(channel.begin(), channel.end(), 0.25f);
+    auto file = rig.engine.media().store(cache, "Frozen");
+    REQUIRE(file);
+    rig.edit([&](Project& song) {
+        file->id = song.makeId<MediaId>();
+        song.media.push_back(*file);
+        song.editTrack(track)->frozenMedia = file->id;
+    });
+    CHECK(rig.engine.plugin(device) == nullptr);
+    rig.engine.playFrom(0);
+    const auto actual = rig.run(8192);
+    CHECK_THAT(actual.l.back(), WithinAbs(0.25, 0.00001));
+    const auto offline = render(rig, range(0, 1));
+    REQUIRE(offline);
+    CHECK(offline->warnings.empty());
+    CHECK_THAT(offline->mix.channels.front().at(5000), WithinAbs(0.25, 0.00001));
+    CHECK(plugins.created == 1);
+    REQUIRE(rig.document.undo());
+    REQUIRE(rig.engine.plugin(device) != nullptr);
+    CHECK(*rig.document.project().findDevice(device)->pluginState == source);
+    CHECK_THAT(rig.run(8192).l.back(), WithinAbs(0.8, 0.00001));
+}

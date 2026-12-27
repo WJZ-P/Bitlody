@@ -86,6 +86,9 @@ MainView::MainView(UiContext& context)
     w.onExport = [this] { exportSong(); };
     w.onImport = [this] { files_.importFiles(); };
     w.onOpenSong = [this] { files_.open(); };
+    w.onSafeOpen = [this] { files_.open(true); };
+    w.onRecover = [this] { files_.chooseRecovery(); };
+    w.onRelink = [this] { files_.locateMissing(); };
     w.onOpenFile = [this](const juce::File& song) { files_.open(song); };
     w.onSaveSongAs = [this] { files_.saveAs(); };
     w.onWelcome = [this] { showWelcome(); };

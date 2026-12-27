@@ -63,10 +63,10 @@ void StripHeader::tick(double dt) {
     // The icon is only for those whose name leaves room for it.
     room_ = room;
     name_ = strip_.name();
-    const float wish = ui.gfx.text.measure(kNameFont, name_);
+    const float wish = strip_.isMaster() ? ui.gfx.text.measure(kNameFont, name_) : ui.gfx.text.measureAsIs(kNameFont, name_);
     iconFits_ = wish + 15.0f <= room;
-    shownName_ = wish > room ? ui.gfx.text.elide(kNameFont, name_, room) : name_;
-    textWidth_ = std::min(wish, ui.gfx.text.measure(kNameFont, shownName_));
+    shownName_ = wish > room ? ui.gfx.text.elide(kNameFont, name_, room, !strip_.isMaster()) : name_;
+    textWidth_ = std::min(wish, strip_.isMaster() ? ui.gfx.text.measure(kNameFont, shownName_) : ui.gfx.text.measureAsIs(kNameFont, shownName_));
     tooltip = wish > room ? name_ : std::string();
     requestFrame();
 }
@@ -96,6 +96,7 @@ void StripHeader::draw(Canvas& c) {
         c.icon(trackIcon(track), x, r.cy() - 6.0f, 12.0f, ink.fade(0.85f));
         x += 15.0f;
     }
+    const gfx::ScopedVerbatim literal(c, !strip_.isMaster());
     c.text(kNameFont, x, r.cy() + gfx::TextEngine::capHeight(kNameFont) / 2.0f, shownName_, ink);
     if (group) c.iconIn(track.folded ? "caret-double-right" : "caret-double-left", {r.right() - kFoldWidth, 0.0f, kFoldWidth - 2.0f, r.h}, 10.0f, ink.fade(overFold_ ? 1.0f : 0.65f));
 }
@@ -173,14 +174,14 @@ void StripHeader::rename() {
             if (self == nullptr) return;
             const auto first = text.find_first_not_of(" \t");
             const std::string name = first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(" \t") - first + 1);
-            if (!name.empty() && name != self->ui.shown(self->strip_.name())) self->ui.run("track_set", {{"track", self->strip_.track().str()}, {"name", name}});
+            if (!name.empty() && name != self->strip_.name()) self->ui.run("track_set", {{"track", self->strip_.track().str()}, {"name", name}});
             if (self != nullptr) self->editor_->setVisible(false);
         };
         editor_->onCancel = [self] { if (self != nullptr) self->editor_->setVisible(false); };
         addChildComponent(*editor_);
     }
     editor_->id = id + ".entry";
-    editor_->setText(ui.shown(strip_.name()));
+    editor_->setText(strip_.name());
     editor_->setVisible(true);
     resized();
     editor_->startTyping(true);

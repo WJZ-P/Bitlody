@@ -9,6 +9,7 @@
 #include "core/MidiFile.h"
 
 #include <algorithm>
+#include <exception>
 #include <optional>
 
 namespace bitlody::cmd {
@@ -172,6 +173,69 @@ void addMediaCommands(CommandRegistry& registry, const MemoryPtr& memory) {
                      optional("tempo", boolean("MIDI files: take over tempo, meter, key and markers; default only when the song is empty"))};
     import.run = [](CommandContext& context, const Args& args) { return runEdit(context, "Import file", [&](EditScope& s) { return importFile(s, args); }); };
     registry.add(std::move(import));
+
+    Command missing;
+    missing.name = "media_missing";
+    missing.title = "Missing audio";
+    missing.titleZh = "缺失素材";
+    missing.description = "Lists missing audio by media id and expected file, duration, sample rate and channels.";
+    missing.advanced = true;
+    missing.run = [](CommandContext& context, const Args&) -> CommandResult {
+        Json list = Json::array();
+        for (const auto& m : context.project().media)
+            if (!context.session.engine().media().fileOf(m).existsAsFile())
+                list.push_back({{"id", m.id.str()}, {"file", m.file}, {"name", m.name}, {"seconds", m.seconds()}, {"sample_rate", m.sampleRate}, {"channels", m.channels}});
+        return success({{"missing", list}});
+    };
+    registry.add(std::move(missing));
+
+    Command relink;
+    relink.name = "media_relink";
+    relink.title = "Locate missing audio";
+    relink.titleZh = "重新定位缺失素材";
+    relink.description = "Reconnect a missing media id to its original recording. Checks sample rate, channels and frame count. Undoable.";
+    relink.kind = CommandKind::edit;
+    relink.advanced = true;
+    relink.params = {required("media", text("Media id from media_missing")), required("file", text("Full path of the original audio file"))};
+    relink.runAsync = [memory](CommandContext& context, const Args& a, CommandDone done) {
+        if (context.isProposal()) return done(makeError("not_supported", "Relink media on the open song, outside a proposal."));
+        const auto project = context.doc.snapshot();
+        const auto* m = project->findMedia(a.id<MediaId>("media"));
+        if (!m) return done(makeError("not_found", "Unknown audio file id."));
+        auto& pool = context.session.engine().media();
+        if (pool.fileOf(*m).existsAsFile()) return done(makeError("not_missing", "The audio file is already present."));
+        if (context.actor.isAi())
+            for (const auto& track : project->tracks)
+                if (track->locked && std::any_of(track->clips.begin(), track->clips.end(), [&](const auto& c) { return c->type == ClipType::audio && c->audio.media == m->id; }))
+                    return done(makeError("locked", "This recording is used by a locked track."));
+        const auto source = readExistingFile(a.text("file"), "file");
+        if (!source) return done(source.error());
+        const auto result = std::make_shared<Result<Media>>(makeError("read_failed", "Could not import the audio."));
+        memory->worker().run([&pool, result, file = *source, original = *m] {
+            try { *result = pool.import(file, &original); }
+            catch (const std::exception& e) { *result = makeError("read_failed", e.what()); }
+        },
+            [context, project, result, id = m->id, done = std::move(done)]() mutable {
+                if (!*result) return done(result->error());
+                if (context.doc.snapshot() != project || context.doc.inGroup()) return done(makeError("source_changed", "The song changed. Select the file again."));
+                done(runEdit(context, "Locate missing audio", [&](EditScope& scope) -> Result<Outcome> {
+                    for (auto& media : scope.song.media) {
+                        if (media.id != id) continue;
+                        const auto name = media.name;
+                        const double bpm = media.bpm;
+                        media = **result;
+                        media.id = id;
+                        media.name = name;
+                        media.bpm = bpm;
+                        Outcome out;
+                        out.data = {{"media", id.str()}, {"file", media.file}};
+                        return out;
+                    }
+                    return makeError("not_found", "The media was removed.");
+                }));
+            });
+    };
+    registry.add(std::move(relink));
 
     Command midi;
     midi.name = "midi_import";

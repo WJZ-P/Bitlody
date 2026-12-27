@@ -53,6 +53,7 @@ std::string trackText(Session& session, const Project& p, TrackId id) {
     if (t->mute) s += " | muted";
     if (t->solo) s += " | solo";
     if (t->locked) s += " | locked";
+    if (t->frozenMedia) s += " | frozen " + t->frozenMedia.str();
     if (t->parent) s += " | in " + trackName(p, t->parent);
     for (const auto& send : t->sends) s += " | to " + trackName(p, send.target) + " " + (send.enabled ? levelText(send.levelDb) : "off") + (send.preFader ? " pre-fader" : "");
     return s;
@@ -93,6 +94,12 @@ std::string clipText(const Project& p, ClipId id) {
         if (a.semitones != 0.0) s += ", " + numberText(a.semitones, 2) + " st";
         if (a.stretch != StretchMode::off) s += ", " + std::string(toString(a.stretch)) + (a.bpm > 0.0 ? " from " + numberText(a.bpm, 2) + " BPM" : "");
         if (a.reversed) s += ", reversed";
+        if (c->loop) s += ", loops " + time.lengthText(c->loopLength, c->start);
+        if (!a.warp.empty()) {
+            s += ", time anchors (source -> playback, beats)";
+            for (std::size_t i = 0; i + 1 < a.warp.size(); ++i)
+                s += " " + numberText(ticksToBeats(a.warp[i].source), 6) + " -> " + numberText(ticksToBeats(a.warp[i].at), 6);
+        }
     }
     if (c->muted) s += ", muted";
     return s;

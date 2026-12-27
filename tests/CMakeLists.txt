@@ -47,3 +47,9 @@ endforeach()
 if(BITLODY_BUILD_TEST_PLUGINS)
     add_subdirectory(plugins)
 endif()
+
+# The optional piano worker has a dependency-free decoder test. The host needs no Python.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME transcription_worker COMMAND "${Python3_EXECUTABLE}" -I -B "${CMAKE_CURRENT_SOURCE_DIR}/transcription/worker_tests.py")
+endif()

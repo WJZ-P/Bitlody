@@ -196,7 +196,7 @@ bool TrackHeader::rename() {
     name_ = std::make_unique<TextField>(ui);
     name_->id = id + ".name";
     name_->font = gfx::fonts::strong;
-    name_->setText(ui.shown(t->name));
+    name_->setText(t->name);
     name_->onCommit = [this](const std::string& text) { finishNaming(text, 0); };
     name_->onCancel = [this] { finishNaming({}, 0); };
     name_->onKey = [this](const juce::KeyPress& key) {
@@ -215,7 +215,7 @@ void TrackHeader::finishNaming(const std::string& name, int step) {
     name_->setVisible(false);                       // this runs inside a callback of the field, so it is deleted later
     const Track* t = track();
     if (t == nullptr) return;
-    if (!name.empty() && name != ui.shown(t->name)) ui.run("track_set", {{"track", t->id.str()}, {"name", name}});
+    if (!name.empty() && name != t->name) ui.run("track_set", {{"track", t->id.str()}, {"name", name}});
     if (step == 0) return;
     const auto& rows = stage_.rows.all();
     const auto me = std::find_if(rows.begin(), rows.end(), [&](const Row& r) { return r.isTrack() && r.track == trackId(); });
@@ -236,6 +236,7 @@ void TrackHeader::readTrack(const Track& t) {
     icon_ = t.type == TrackType::group && !t.folded ? "folder-open.fill" : filled(trackIcon(t));
     kind_ = trackKind(ui, t);
     title_ = t.type == TrackType::master ? ui.tr("Master", "主输出") : t.name;
+    if (t.frozenMedia) title_ = "[" + ui.label("track.frozen") + "] " + title_;
 }
 
 void TrackHeader::tick(double dt) {
@@ -306,7 +307,10 @@ void TrackHeader::draw(Canvas& c) {
     const Color ink = th.text.mix(th.textFaint, 1.0f - heard);
     if (type_ == TrackType::group) c.iconIn(open_.value() > 0.5f ? "caret-down.fill" : "caret-right.fill", at_.caret, 9.0f, th.textDim.mix(th.text, over));
     c.iconIn(icon_, at_.icon, 16.0f, colors.base.mix(th.textFaint, 0.7f * (1.0f - heard)));
-    if (!isTyping()) c.textIn(gfx::fonts::strong, at_.name, title_, ink);
+    if (!isTyping()) {
+        const gfx::ScopedVerbatim literal(c, t->type != TrackType::master);
+        c.textIn(gfx::fonts::strong, at_.name, title_, ink);
+    }
     if (at_.more) c.textIn(gfx::fonts::small, {at_.name.x, 45.0f, size::headers - 6.0f - 62.0f - at_.name.x, 18.0f}, kind_, th.textDim);
 }
 
@@ -329,6 +333,7 @@ void ProposedHeader::draw(Canvas& c) {
     c.outline(b, th.ai.withAlpha(0.75f), 5.0f, 1.0f);
     const float line = b.cy();
     c.iconIn(filled(trackIcon(*t)), {b.x + 12.0f, line - 8.0f, 16.0f, 16.0f}, 16.0f, th.ai);
+    const gfx::ScopedVerbatim literal(c);
     c.textIn(gfx::fonts::strong, {b.x + 34.0f, line - 9.0f, b.w - 64.0f, 18.0f}, t->name, th.text);
     c.iconIn("sparkle.fill", {b.right() - 26.0f, line - 8.0f, 16.0f, 16.0f}, 12.0f, th.ai);
 }

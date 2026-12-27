@@ -142,8 +142,8 @@ float TextEngine::measureAsIs(Font font, std::string_view text) {
     return w;
 }
 
-std::string TextEngine::elide(Font font, std::string_view given, float maxWidth) {
-    const std::string_view text = shown(given);
+std::string TextEngine::elide(Font font, std::string_view given, float maxWidth, bool verbatim) {
+    const std::string_view text = verbatim ? given : shown(given);
     if (measureAsIs(font, text) <= maxWidth) return std::string(text);
     const float dots = advance(font, 0x2026);
     if (dots > maxWidth) return {};

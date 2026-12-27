@@ -23,6 +23,7 @@ void collect(const Json& value, std::set<MediaId>& out) {
 }
 
 void collect(const Track& t, std::set<MediaId>& out) {
+    if (t.frozenMedia) out.insert(t.frozenMedia);
     for (const auto& c : t.clips)
         if (c->type == ClipType::audio) out.insert(c->audio.media);
     for (const auto& d : t.devices) collect(*d->state, out);

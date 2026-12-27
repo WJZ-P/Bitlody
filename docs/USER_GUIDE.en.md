@@ -43,14 +43,24 @@ Every step can be undone (`Ctrl+Z`). The history button at the top lists them al
 
 **Compare several parts.** Drag a selection around MIDI clips in the arrangement or hold `Shift` and click each clip. Double-click any selected MIDI clip to see the parts together on the same timeline. Press `Shift+F` to fit them all in the piano roll.
 
-The pencil in the toolbar shows the active track and clip number. Outlined notes belong to this clip. Click a coloured note from another selected clip to switch without moving the view. Overlapping notes favour the active clip. Use the menu beside the pencil to choose a different clip or **Exit multi-clip view**. Edits apply to one clip at a time. Linked clips still share their notes. Faint ghost notes are for reference.
+The pencil in the toolbar shows the active track and clip number. Outlined notes belong to this clip. Click a coloured note from another selected clip to switch without moving the view. Overlapping notes favour the active clip. Use the menu beside the pencil to choose a different clip or **Exit multi-clip view**. New notes go only to the active clip. Faint ghost notes are for reference.
+
+**Edit voices together.** Drag a box from an empty spot with Select, or hold `Ctrl` and drag with the pencil. Drag a selected note to move the whole selection. Arrow keys move it in steps, `Alt` with up or down adjusts velocity and `Delete` removes the notes. Press `Esc` during a drag to cancel or `Ctrl+Z` afterwards to undo it in one step. Linked notes and loop copies change once. If a target is locked, nothing changes. Scripts can read `notes_by_clip` from `ui_state` and call `notes_edit_selection`.
 
 - `K` keeps notes in the current key. `Alt+V` shows the notes of other tracks faintly.
 - `Q` quantizes, `Alt+Q` opens the quantize options; `Ctrl+L` is legato, `Alt+S` strums. The context menu also has humanize, variations, arpeggios and more.
 - Arrow keys move the selected notes. `Shift` with up or down moves them by an octave, `Alt` with up or down changes the velocity.
 - The small lane at the bottom shows velocity, chance, pitch bend or controller data.
 
+## Audio editing and transcription
+
+Select recordings on the same track and press `Ctrl+J` to join them. The default crossfade overlaps touching takes by 8 ms. Right-click for options that retain the original duration or the cut. Drag the lower right edge to loop a recording. Right-click the waveform for time anchors. Local speed changes also affect pitch. See [Audio editing](AUDIO_EDITING.md#audio-editing).
+
+Drag across part of the waveform, right-click and choose **Transcribe selection → Melody without a model**. Check and correct individual candidates before adding a MIDI track. The recording stays intact. Check harmonies, overlapping voices and slides carefully. The optional piano mode needs an approved local model and a separate runtime.
+
 ## Mixing and devices
+
+Right-click a disarmed instrument track and choose **Freeze track** to use rendered audio in place of the live devices. Faders, pan, sends and buses stay live. Choose **Unfreeze track** to return to the original instruments. Editing the notes, devices or tempo also unfreezes the track. External sidechains are unsupported for freezing.
 
 - Drag faders and knobs up and down, hold `Shift` for fine steps, double-click to reset. Double-click a level to type it, for example `-6` or `+=2`.
 - The wheel only ever scrolls. To change a value with it, rest the pointer on the knob or fader and hold `Alt`; add `Shift` for fine steps.
@@ -68,6 +78,10 @@ The pencil in the toolbar shows the active track and clip number. Outlined notes
 ## Plug-ins
 
 In Settings → Plug-ins, choose “Look for new ones”. They then appear under “Plug-ins” in the browser. Scanning runs in its own process; plug-ins with problems are skipped and listed with the reason, and you can try them again once they are repaired. Double-click the title of a device to open the plug-in's own window.
+
+### Browse instrument files
+
+Search your sample folders by name. Audition a sound and double-click to load it. Replacing a different instrument requires confirmation. For Kontakt, load the sound in the matching rack first and right-click the file to link that rack. Missing favourites keep their entries with a warning.
 
 ### Choosing sounds with AI
 
@@ -94,6 +108,10 @@ Scripts work the same way: `bitlody-cli list` shows every command, `bitlody-cli 
 ## Export
 
 Press `Ctrl+Shift+E`. Export the whole song or the loop, as a mix or as stems, in WAV, FLAC or OGG. The loudness can stay as it is or be matched to the level of streaming services. Afterwards you see the loudness and the true peak.
+
+## File → Recovery
+
+Bitlody checks unsaved work every 20 seconds and keeps up to five recovery points. After a crash, choose an earlier revision and optionally skip external plug-ins. Save the result as a new file. Closing a window normally clears its automatic copies. **Open without plug-ins** opens a detached copy and preserves plug-in state. **Locate missing audio** checks duration, sample rate and channel count before reconnecting a recording. This change can be undone.
 
 ## When something goes wrong
 

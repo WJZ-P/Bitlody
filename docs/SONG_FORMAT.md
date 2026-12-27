@@ -21,6 +21,8 @@ UTF-8、带缩进的 JSON，方便人和 AI 直接阅读，也方便比较两个
 
 - `tempo`、`meters`、`key`、`swing`、`loop`、`markers`：速度、拍号、调、摇摆、循环和标记
 - `media`：用到的音频，`file` 是 `media/` 里的文件名
+- 乐器轨道可有 `frozenMedia`，指向推子前的冻结录音。原始 MIDI、设备和自动化保留。没有该字段时按原方式实时播放。打开工程时如果找不到冻结录音，自动恢复实时轨。旁路打开的状态只在当前会话有效。
+- 音频片段也可设置 `loop`、`loopLength` 和内容偏移 `offset`，单位为 tick。`audio.offset` 表示内容起点在录音中的秒数。可选的 `audio.warp` 由 `[播放位置, 原位置]` 数对组成，两个位置都从内容起点算起，单位为 tick。起点 `[0,0]` 隐含，终点固定，两个坐标都严格递增。
 - `tracks`：轨道，各有 `devices`（设备和参数，插件状态也在里面）、`clips`（片段）、`sends` 和自动化
 
 读写都在 `src/core/ProjectJson.cpp`，有往返测试。
@@ -56,6 +58,10 @@ It is an ordinary ZIP archive (ZIP64 beyond 4 GB). Rename it to `.zip`, or run `
 `container` in `info.json` is the version of the format, now 1. A program that only knows older versions must not try to read a newer one. Entries with unknown names are to be ignored.
 
 `song.json` is indented UTF-8 JSON. Times are in ticks, 960 to a beat (`ticksPerBeat`). Notes are `[start, length, pitch, velocity]`, counted from the start of the clip. `media[].file` is a name inside `media/`.
+
+An instrument track may have a `frozenMedia` id referring to its pre-fader recording. Original MIDI, devices and automation remain in the track. If the recording is missing on open, playback falls back to the original instrument. Safe opening is session-only.
+
+Audio clips support `loop`, `loopLength` and content `offset` in ticks. The file position of the content origin is `audio.offset` in seconds. Optional `audio.warp` entries are `[playback tick, source tick]` relative to that origin. Both coordinates increase strictly. The origin `[0,0]` is implicit and the last entry fixes the end of the map.
 
 Small songs are written completely and then replace the old file. Songs with more than 48 MB of audio keep their recordings in place: new recordings, `song.json` and a new directory are added at the end, and the file is tidied up once more than a quarter of it is no longer needed. If saving is interrupted, the state of the previous save is still complete and is what opens next time.
 

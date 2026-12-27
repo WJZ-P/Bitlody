@@ -255,6 +255,7 @@ void ListView::drawRow(Canvas& c, const RowPaint& p, const ListRow& row) const {
         right -= w + 8.0f;
     }
     const bool strong = row.strong || p.chosen > 0.5f;
+    const gfx::ScopedVerbatim literal(c, row.verbatim);
     c.textIn(strong ? fonts::strong : fonts::body, {x, q.y, std::max(0.0f, right - x), q.h}, row.text, (row.fold != ListRow::Fold::none ? t.text : t.textDim.mix(t.text, std::max(p.chosen, row.strong ? 1.0f : 0.6f * p.hover))).fade(dim));
 }
 

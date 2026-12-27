@@ -55,6 +55,7 @@ public:
     void pushAlpha(float factor);               // multiplies everything drawn until the pop
     void popAlpha();
     void setSnap(bool on) noexcept { snap_ = on; }
+    bool verbatim() const noexcept { return verbatim_; }
     void setVerbatim(bool on) noexcept { verbatim_ = on; }      // text() draws exactly what it gets, for text being edited
     void setAdditive(bool on) noexcept { additive_ = on; }
     // Pixel dissolve: everything drawn while this is set loses `amount` (0..1) of its little square cells.
@@ -93,7 +94,7 @@ public:
     float text(Font font, float x, float baseline, std::string_view utf8, Color c, Align align = Align::left);
     float textIn(Font font, RectF r, std::string_view utf8, Color c, Align align = Align::left);   // vertically centred; elided when wider than r
     float textBlock(Font font, RectF r, std::string_view utf8, Color c, bool measureOnly = false); // wrapped paragraph from the top of r, returns its height
-    float measure(Font font, std::string_view utf8) { return res_.text.measure(font, utf8); }
+    float measure(Font font, std::string_view utf8) { return verbatim_ ? res_.text.measureAsIs(font, utf8) : res_.text.measure(font, utf8); }
 
     // ---- Pictures
     void brand(float x, float y, float size, Color tint = Color(255, 255, 255));
@@ -117,6 +118,17 @@ private:
     std::vector<std::pair<float, float>> offsets_;
     std::vector<Clip> clips_;
     std::vector<float> alphas_;
+};
+
+// Use around file paths, plug-in labels and user names, including elision and measurement.
+struct ScopedVerbatim {
+    explicit ScopedVerbatim(Canvas& c, bool on = true) : canvas(c), previous(c.verbatim()) { canvas.setVerbatim(on || previous); }
+    ~ScopedVerbatim() { canvas.setVerbatim(previous); }
+    ScopedVerbatim(const ScopedVerbatim&) = delete;
+    ScopedVerbatim& operator=(const ScopedVerbatim&) = delete;
+private:
+    Canvas& canvas;
+    bool previous;
 };
 
 struct ScopedOffset {

@@ -25,6 +25,7 @@ void registerSongCommands(CommandRegistry& registry) {
     cmd::addAnalyzeCommands(registry, memory);
     cmd::addExportCommands(registry, memory);
     cmd::addMediaCommands(registry, memory);
+    cmd::addFreezeCommands(registry, memory);
     cmd::addClipboardCommands(registry, memory);
 }
 

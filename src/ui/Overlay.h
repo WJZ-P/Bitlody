@@ -23,6 +23,7 @@ struct MenuItem {
     bool danger = false;                   // deletes something
     bool separator = false;
     std::vector<MenuItem> submenu;
+    bool verbatim = false;                 // a user name or path
 
     static MenuItem line() { MenuItem m; m.separator = true; return m; }
 };

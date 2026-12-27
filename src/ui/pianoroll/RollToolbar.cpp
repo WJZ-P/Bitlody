@@ -51,6 +51,7 @@ RollToolbar::RollToolbar(UiContext& context, Roll& roll, RollMenus& menus, LaneS
     };
     clip_ = chip("roll.clip", [this] { return clipMenuItems(); });
     clip_->flat = true;
+    clip_->verbatim = true;
     scale_ = chip("roll.scale", [this] { return menus_.scale(); });
     scale_->icon = "music-notes";
     grid_ = std::make_unique<GridChip>(ui);
@@ -170,15 +171,16 @@ std::vector<MenuItem> RollToolbar::clipMenuItems() {
             MenuItem m = item(std::move(name), {}, [self, id = clip.id] {
                 if (self != nullptr) self->roll_.switchClip(id);
             });
+            m.verbatim = true;
             m.checked = clip.id == roll_.clipId();
             m.swatch = theme().track(track.color).base;
-            if (m.checked) m.shortcut = ui.tr("Write target  ", "写入轨  ");
+            if (m.checked) m.shortcut = ui.label("roll.write") + "  ";
             m.shortcut += roll_.tempo().format(clip.start, clip.start % kTicks16th != 0);
             items.push_back(std::move(m));
         }
         items.push_back(MenuItem::line());
-        items.push_back(commandItem(ui, "ui_select", {{"clips", Json::array({roll_.clipId().str()})}}, "piano-roll", ui.tr("Exit multi-clip view", "退出联合视图")));
-        items.push_back(submenu(ui.tr("Selected clips", "所选片段"), "stack", clipMenu(ui, roll_.clipId())));
+        items.push_back(commandItem(ui, "ui_select", {{"clips", Json::array({roll_.clipId().str()})}}, "piano-roll", ui.label("roll.exit")));
+        items.push_back(submenu(ui.label("roll.clips"), "stack", clipMenu(ui, roll_.clipId())));
         return items;
     }
     if (roll_.clip() != nullptr) items = clipMenu(ui, roll_.clipId());
@@ -186,6 +188,7 @@ std::vector<MenuItem> RollToolbar::clipMenuItems() {
     for (const auto& c : roll_.track()->clips) {
         if (c->type != ClipType::midi) continue;
         MenuItem m = item((c->name.empty() ? roll_.track()->name : c->name) + "   " + std::to_string(roll_.tempo().barIndexAt(c->start) + 1), {}, [this, clip = c->id] { ui.run("ui_select", {{"clip", clip.str()}}); });
+        m.verbatim = true;
         m.checked = c->id == roll_.clipId();
         m.swatch = theme().track(c->color >= 0 ? c->color : roll_.track()->color).base;
         others.push_back(std::move(m));
@@ -213,7 +216,7 @@ std::vector<MenuItem> RollToolbar::moreItems() {
         m.checked = on;
         return m;
     };
-    if (isHidden(clip_.get())) items.push_back(submenu(roll_.multiClip() ? ui.tr("Write notes to", "选择写入片段") : ui.tr("Clip", "片段"), "stack", clipMenuItems()));
+    if (isHidden(clip_.get())) items.push_back(submenu(roll_.multiClip() ? ui.label("roll.choose") : ui.tr("Clip", "片段"), "stack", clipMenuItems()));
     if (isHidden(grid_.get())) items.push_back(submenu(ui.tr("Grid", "网格"), "magnet-straight", menus_.grid()));
     if (isHidden(scale_.get())) items.push_back(submenu(ui.tr("Key and scale", "调与音阶"), "music-notes", menus_.scale()));
     if (isHidden(transform_.get())) items.push_back(submenu(ui.tr("Transform", "变换"), "magic-wand", menus_.transform(*more_, more_->area())));
@@ -223,7 +226,7 @@ std::vector<MenuItem> RollToolbar::moreItems() {
 
     const EditorState& e = ui.editor();
     items.push_back(lit(menus_.mine("roll.ghost_notes", "eye"), e.ghostNotes));
-    if (roll_.multiClip()) items.back().text = ui.tr("Show ghost notes from unselected clips", "显示未选片段的幽灵音符");
+    if (roll_.multiClip()) items.back().text = ui.label("roll.ghost");
     items.push_back(lit(item(ui.tr("Hear notes while drawing", "画音符时试听"), "speaker-high", [this] {
         ui.editor().auditionNotes = !ui.editor().auditionNotes;
         ui.editor().notify();

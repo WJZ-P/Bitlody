@@ -92,6 +92,7 @@ void addTransportCommands(CommandRegistry&, const MemoryPtr&);      // transport
 void addLookCommands(CommandRegistry&, const MemoryPtr&);           // look: pictures of the song
 void addAnalyzeCommands(CommandRegistry&, const MemoryPtr&);        // analyze: how it sounds, in numbers
 void addExportCommands(CommandRegistry&, const MemoryPtr&);         // export_audio, render_preview
+void addFreezeCommands(CommandRegistry& registry, const MemoryPtr& memory);
 void addMediaCommands(CommandRegistry&, const MemoryPtr&);          // media_import, midi_import, midi_export
 void addClipboardCommands(CommandRegistry&, const MemoryPtr&);      // copy, cut, paste and the like for what is selected
 

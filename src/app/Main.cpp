@@ -11,6 +11,7 @@
 //     --scan-plugin ...           internal: scan one plug-in in this process
 //     --prepare-instrument ...    internal: validate a VST3 preset in this process
 #include "app/Autosave.h"
+#include "api/Recovery.h"
 #include "api/ErrorText.h"
 #include "app/Log.h"
 #include "app/MainWindow.h"
@@ -67,7 +68,7 @@ public:
         options.scannerProgram = juce::File::getSpecialLocation(juce::File::currentExecutableFile);
         options.port = option("--port").getIntValue();
         options.openAudioDevice = !args.contains("--no-audio");
-        const auto abandoned = Autosave::findAbandoned(options.settingsDir);
+        const auto abandoned = recovery::points(options.settingsDir);
         const bool headless = args.contains("--headless");
         const auto check = option("--gl-check"), panel = option("--view");
 
@@ -81,7 +82,14 @@ public:
         steps_.push_back({song ? "Opening the song" : "Almost there", song ? "正在打开歌曲" : "马上就好", [this, args, check, abandoned] {
             const bool opened = openSongFrom(args);
             if (check.isNotEmpty() && window_) window_->checkRenderer(juce::File::getCurrentWorkingDirectory().getChildFile(check));
-            else if (!opened && window_ && abandoned != juce::File()) window_->offerRecovery(abandoned);
+            else if (!opened && window_ && !abandoned.empty()) {
+                auto& settings = session_->settings();
+                const auto newest = abandoned.front().getFileName().toStdString();
+                if (settings.get<std::string>("recovery.offered", {}) != newest) {
+                    settings.set("recovery.offered", newest);
+                    window_->offerRecovery();
+                }
+            }
         }});
 
         const Json settings = Json::parse(options.settingsDir.getChildFile("settings.json").loadFileAsString().toStdString(), nullptr, false);
@@ -154,7 +162,7 @@ private:
             if (!isSong(a)) continue;
             const auto file = juce::File::getCurrentWorkingDirectory().getChildFile(a.unquoted());
             const auto open = [this, file] {
-                if (const auto r = session_->openSong(file); !r) {
+                if (const auto r = session_->openSong(file, getCommandLineParameterArray().contains("--no-plugins")); !r) {
                     juce::Logger::writeToLog("Bitlody: " + toJuce(r.error().message));
                     if (session_->ui.toast) session_->ui.toast(errorText(r.error(), session_->chinese()), "error");
                 }

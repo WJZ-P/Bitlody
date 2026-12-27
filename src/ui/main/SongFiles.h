@@ -18,8 +18,10 @@ public:
     ~SongFiles();
 
     void newSong();
-    void open();                                    // asks for the file
-    void open(const juce::File& file);
+    void chooseRecovery();
+    void locateMissing();
+    void open(bool bypassPlugins = false);                                    // asks for the file
+    void open(const juce::File& file, bool bypassPlugins = false);
     void save(std::function<void()> then = {});     // asks for a name the first time
     void saveAs(std::function<void()> then = {});
     void importFiles();                             // audio and MIDI, behind the last track

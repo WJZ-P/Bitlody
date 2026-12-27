@@ -95,6 +95,15 @@ std::string clipList(const Project& p, const Track& t, const Wanted& wanted, std
         if (!c.name.empty() && !sameName(c.name, t.name) && !isCopy) s += " \"" + c.name + "\"";
         s += " " + time.shortText({c.start, c.end()});
         if (!isCopy && c.type == ClipType::midi) s += " (" + std::to_string(heardNotes(c)) + (c.loop ? ", loop " + time.lengthText(c.loopLength, c.start) : "") + ")";
+        if (c.type == ClipType::audio) {
+            if (c.loop) s += " loop " + time.lengthText(c.loopLength, c.start);
+            if (!c.audio.warp.empty()) {
+                s += " " + std::to_string(c.audio.warp.size() - 1) + " time anchors";
+                if (wanted.clips)
+                    for (std::size_t i = 0; i + 1 < c.audio.warp.size(); ++i)
+                        s += " " + numberText(ticksToBeats(c.audio.warp[i].source), 6) + "->" + numberText(ticksToBeats(c.audio.warp[i].at), 6);
+            }
+        }
         if (c.muted) s += " muted";
         parts.push_back(std::move(s));
     }
@@ -124,6 +133,7 @@ std::string trackLine(CommandContext& context, const Track& t, const Wanted& wan
     if (t.mute) cells.push_back("MUTED");
     if (t.solo) cells.push_back("SOLO");
     if (t.armed) cells.push_back("armed");
+    if (t.frozenMedia) cells.push_back("frozen " + t.frozenMedia.str());
     if (t.locked) cells.push_back("LOCKED by the user");
     return s + joined(cells, " | ");
 }
@@ -171,12 +181,24 @@ Json trackJson(CommandContext& context, const Track& t) {
     for (const auto& c : t.clips) {
         Json j = {{"id", c->id.str()}, {"name", c->name}, {"type", toString(c->type)}, {"start", ticksToBeats(c->start)}, {"length", ticksToBeats(c->length)}, {"muted", c->muted}, {"linked", !linkedClips(p, *c).empty()}};
         if (c->type == ClipType::midi) j["notes"] = heardNotes(*c);
+        else {
+            j["media"] = c->audio.media.str();
+            j["offset_seconds"] = c->audio.offsetSeconds;
+            j["content_offset"] = ticksToBeats(c->offset);
+            j["loop"] = c->loop;
+            if (c->loop) j["loop_length"] = ticksToBeats(c->loopLength);
+            auto& list = j["anchors"] = Json::array();
+            for (std::size_t i = 0; i + 1 < c->audio.warp.size(); ++i) {
+                const auto& point = c->audio.warp[i];
+                list.push_back({{"source", ticksToBeats(point.source)}, {"at", ticksToBeats(point.at)}});
+            }
+        }
         clips.push_back(std::move(j));
     }
     for (const auto& d : t.devices) devices.push_back({{"id", d->id.str()}, {"type", d->type}, {"name", d->name}, {"on", d->enabled}});
     for (const auto& s : t.sends) sends.push_back({{"to", s.target.str()}, {"level", s.levelDb}, {"on", s.enabled}});
     return {{"id", t.id.str()}, {"name", t.name}, {"type", toString(t.type)}, {"sound", soundText(context.session, t)}, {"group", t.parent.str()}, {"volume", t.volumeDb}, {"pan", t.pan}, {"mute", t.mute}, {"solo", t.solo},
-            {"armed", t.armed}, {"locked", t.locked}, {"clips", std::move(clips)}, {"devices", std::move(devices)}, {"sends", std::move(sends)}};
+            {"armed", t.armed}, {"locked", t.locked}, {"frozen", static_cast<bool>(t.frozenMedia)}, {"clips", std::move(clips)}, {"devices", std::move(devices)}, {"sends", std::move(sends)}};
 }
 
 CommandResult readSong(CommandContext& context, const Args& args) {

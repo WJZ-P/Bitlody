@@ -127,6 +127,7 @@ public:
     void draw(Canvas& c) override {
         const Theme& t = theme();
         if (isHovered()) c.box(area().inset(0.0f, 1.0f), t.raised.withAlpha(0.45f), t.controlRadius);
+        const gfx::ScopedVerbatim literal(c);
         c.textIn(fonts::small, {22.0f, 0.0f, area().w * 0.48f - 26.0f, area().h}, slider_.spec().name, t.text.mix(t.textDim, 0.25f));
         c.textIn(fonts::small, {area().w * 0.77f, 0.0f, area().w * 0.23f - 6.0f, area().h}, value_, t.textDim, Align::right);
         c.rect({22.0f, area().h - c.hairline(), area().w - 28.0f, c.hairline()}, t.lineSoft.fade(0.6f));

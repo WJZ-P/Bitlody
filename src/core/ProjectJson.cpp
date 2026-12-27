@@ -1,5 +1,6 @@
 #include "core/ProjectJson.h"
 
+#include "core/AudioTime.h"
 #include "core/Music.h"
 
 #include <unordered_map>
@@ -133,6 +134,14 @@ Clip readClip(const Json& j) {
         a.bpm = it->value("bpm", 0.0);
         a.semitones = it->value("semitones", 0.0);
         a.reversed = it->value("reversed", false);
+        if (const auto points = it->find("warp"); points != it->end()) {
+            if (!points->is_array() || points->size() > kMaxAudioAnchors + 1) throw Fail{"invalid audio time map"};
+            for (const auto& point : *points) {
+                if (!point.is_array() || point.size() != 2 || !point[0].is_number_integer() || !point[1].is_number_integer()) throw Fail{"expected [at, source] for an audio time anchor"};
+                a.warp.push_back({point[0].get<Tick>(), point[1].get<Tick>()});
+            }
+            if (!validAudioWarp(a.warp)) throw Fail{"audio time anchors must increase in both coordinates and end at a fixed point"};
+        }
     }
     return c;
 }
@@ -153,6 +162,7 @@ Track readTrack(const Json& j) {
     t.pan = j.value("pan", 0.0);
     t.armed = j.value("armed", false);
     t.locked = j.value("locked", false);
+    t.frozenMedia = readId<MediaId>(j, "frozenMedia");
     t.monitor = parseMonitorMode(j.value("monitor", std::string("auto"))).value_or(MonitorMode::automatic);
     t.midiInput = j.value("midiInput", std::string());
     t.midiChannel = j.value("midiChannel", 0);
@@ -229,6 +239,10 @@ Json clipToJson(const Clip& c, bool withNotes) {
         if (a.bpm != 0.0) q["bpm"] = roundTo(a.bpm, 4);
         if (a.semitones != 0.0) q["semitones"] = roundTo(a.semitones, 4);
         if (a.reversed) q["reversed"] = true;
+        if (!a.warp.empty()) {
+            auto& points = q["warp"] = Json::array();
+            for (const auto& point : a.warp) points.push_back(Json::array({point.at, point.source}));
+        }
         j["audio"] = std::move(q);
     } else if (withNotes) {
         Json notes = Json::array();
@@ -252,6 +266,7 @@ Json trackToJson(const Track& t) {
     j["pan"] = roundTo(t.pan, 4);
     if (t.armed) j["armed"] = true;
     if (t.locked) j["locked"] = true;
+    if (t.frozenMedia) j["frozenMedia"] = t.frozenMedia.str();
     if (t.monitor != MonitorMode::automatic) j["monitor"] = toString(t.monitor);
     if (!t.midiInput.empty()) j["midiInput"] = t.midiInput;
     if (t.midiChannel != 0) j["midiChannel"] = t.midiChannel;

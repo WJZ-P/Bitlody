@@ -220,6 +220,7 @@ void Project::normalise() {
     };
 
     const auto fixTrack = [&](Cow<Track>& ref, bool isMaster) {
+        if (ref->frozenMedia && (ref->type != TrackType::instrument || !findMedia(ref->frozenMedia))) ref.edit().frozenMedia = {};
         const Track& t = *ref;
         const bool badParent = t.parent && (isMaster || !groups.count(t.parent) || parentCycle(t.id));
         const bool badSends = std::any_of(t.sends.begin(), t.sends.end(), [&](const Send& s) { return isMaster || s.target == t.id || !returns.count(s.target); });

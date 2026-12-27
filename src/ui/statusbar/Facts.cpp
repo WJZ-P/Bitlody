@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <limits>
+#include <unordered_set>
 #include <vector>
 
 namespace bitlody::ui::statusbar {
@@ -85,6 +86,11 @@ struct Span {
 std::string selectedText(const UiContext& ui, std::size_t n, const char* one, const char* many, const char* zh) { return ui.chinese ? "已选 " + std::to_string(n) + " " + zh : counted(ui, n, one, many, zh) + " selected"; }
 
 std::string notesText(const UiContext& ui, const Project& song, const EditorState& editor) {
+    if (const auto& joint = editor.jointSelection(); !joint.empty()) {
+        std::unordered_set<NoteId> unique;
+        for (const auto& [id, notes] : joint) unique.insert(notes.begin(), notes.end());
+        return selectedText(ui, unique.size(), "note", "notes", "个音符") + kDot + counted(ui, joint.size(), "clip", "clips", "个片段");
+    }
     const Clip* clip = editor.clip ? song.findClip(editor.clip) : nullptr;
     if (clip == nullptr || clip->type != ClipType::midi || editor.notes.empty()) return {};
     const Picked<NoteId> picked(editor.notes);

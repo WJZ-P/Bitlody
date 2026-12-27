@@ -1,5 +1,6 @@
 #include "ui/arrange/ClipPainter.h"
 
+#include "core/AudioTime.h"
 #include "devices/Param.h"
 #include "engine/Engine.h"
 #include "ui/controls/Paint.h"
@@ -159,7 +160,7 @@ void ClipPainter::drawWave(Canvas& c, const TimeAxis& axis, const Project& song,
     const double speed = steadySpeed(song, a), rate = peaks->sampleRate, sign = a.reversed ? -1.0 : 1.0, clipStart = tempo.ticksToSeconds(static_cast<double>(clip.start));
     const auto frameAt = [&](float x) {
         const double tick = axis.tickAt(x) - static_cast<double>(clip.start);
-        const double seconds = speed > 0.0 ? tick * speed : tempo.ticksToSeconds(axis.tickAt(x)) - clipStart;
+        const double seconds = mappedAudio(clip) ? audioElapsed(tempo, clip, axis.tickAt(x)) : speed > 0.0 ? tick * speed : tempo.ticksToSeconds(axis.tickAt(x)) - clipStart;
         return (a.offsetSeconds + sign * seconds) * rate;
     };
     const float gain = loud(dbToGain(a.gainDb)), half = area.h * 0.5f, middle = area.cy(), unit = static_cast<float>(axis.perTick());
@@ -266,6 +267,7 @@ void ClipPainter::drawTitle(Canvas& c, const Project& song, const Clip& clip, co
     const std::string* name = &clip.name;
     if (name->empty() && clip.type == ClipType::audio)
         if (const Media* media = song.findMedia(clip.audio.media)) name = &media->name;
+    const gfx::ScopedVerbatim literal(c);
     c.textIn(kTitle, {x, y, right - x, shape.title}, *name, ink);
 }
 
@@ -327,22 +329,22 @@ void ClipPainter::draw(Canvas& c, const TimeAxis& axis, const Project& song, con
     if (!tiny) {
         const Color ink = look.ghost ? t.ai.lighter(t.dark ? 0.4f : 0.0f) : col.note;
         const RectF content = shape.content();
-        if (clip.type == ClipType::midi) {
-            // Every pass of a loop but the first is a repetition: a thin line and a notch in the title.
-            if (clip.loop && clip.loopLength > 0) {
-                const float unit = static_cast<float>(axis.perTick()) * static_cast<float>(clip.loopLength);
-                if (unit >= 5.0f) {
-                    const Tick begin = clip.start - floorMod(clip.offset, clip.loopLength);
-                    const Tick skipped = std::max<Tick>(1, static_cast<Tick>((static_cast<double>(axis.tickAt(c.clip().x)) - static_cast<double>(begin)) / static_cast<double>(clip.loopLength)));
-                    for (Tick at = begin + skipped * clip.loopLength; at < clip.end(); at += clip.loopLength) {
-                        const float x = axis.xOf(at);
-                        if (x > c.clip().right()) break;
-                        if (at <= clip.start) continue;
-                        c.rect({x, r.y + shape.title, 1.0f, r.h - shape.title}, col.note.fade(0.28f));
-                        c.box({x - 1.5f, r.y + shape.title - 3.0f, 4.0f, 3.0f}, col.clipTitle.fade(0.55f), 1.0f);
-                    }
+        // Every pass of a loop but the first is a repetition: a thin line and a notch in the title.
+        if (clip.loop && clip.loopLength > 0) {
+            const float unit = static_cast<float>(axis.perTick()) * static_cast<float>(clip.loopLength);
+            if (unit >= 5.0f) {
+                const Tick begin = clip.start - floorMod(clip.offset, clip.loopLength);
+                const Tick skipped = std::max<Tick>(1, static_cast<Tick>((static_cast<double>(axis.tickAt(c.clip().x)) - static_cast<double>(begin)) / static_cast<double>(clip.loopLength)));
+                for (Tick at = begin + skipped * clip.loopLength; at < clip.end(); at += clip.loopLength) {
+                    const float x = axis.xOf(at);
+                    if (x > c.clip().right()) break;
+                    if (at <= clip.start) continue;
+                    c.rect({x, r.y + shape.title, 1.0f, r.h - shape.title}, col.note.fade(0.28f));
+                    c.box({x - 1.5f, r.y + shape.title - 3.0f, 4.0f, 3.0f}, col.clipTitle.fade(0.55f), 1.0f);
                 }
             }
+        }
+        if (clip.type == ClipType::midi) {
             drawNotes(c, axis, clip, content, ink, look.ghost ? t.ai.fade(0.5f) : col.noteDim, look);
             if (look.proposedNotes != nullptr) drawProposedNotes(c, axis, clip, content, *look.proposedNotes);
         } else {
@@ -411,6 +413,7 @@ void ClipPainter::drawIncoming(Canvas& c, RectF box, const std::string& name, co
     strip.radius = t.clipRadius;
     strip.corners = gfx::topCorners;
     c.box({box.x, box.y, box.w, 13.0f}, strip);
+    const gfx::ScopedVerbatim literal(c);
     c.textIn(kTitle, {box.x + 5.0f, box.y, std::max(0.0f, box.w - 8.0f), 13.0f}, name, paint::onFill(t, color));
     if (peaks != nullptr && peaks->frames > 0 && box.w > 6.0f) {
         const RectF in{box.x + 2.0f, box.y + 16.0f, box.w - 4.0f, box.h - 19.0f};

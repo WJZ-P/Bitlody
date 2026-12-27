@@ -89,3 +89,10 @@ Exports and long analyses can take more than a call may last. Then the answer sa
 ## From a terminal or a script
 
 `bitlody-cli call <command> --param value`, `bitlody-cli list`, `bitlody-cli describe <command>`. Give long texts such as notes with `--file` or on standard input (`-`), not as an argument: the Windows command line changes `%`, `|` and `!`.
+
+## Editing selected parts
+
+- Read `ui_state` for `write_clip`, `participating_clips` and `notes_by_clip`. When the user asks to move selected notes across voices, use `notes_edit_selection` once for the group. Use `beats` for a time shift, `semitones` for pitch, `velocity_delta` for velocity or `delete` to remove the selection. Linked content changes once. Resolve locked targets before retrying.
+- For adjacent takes on one audio track, `audio_join` overlaps the boundary by 8 ms by default. Use `crossfade_ms=0` to keep duration. `keep_cut=true` keeps two clips on a crossfaded pair. `clip_warp` anchors use content-relative beats. Local speed changes affect pitch.
+- `track_freeze` renders one instrument before its fader. `track_unfreeze` restores live processing. Read `song_read` for frozen tracks. Changes to the source can unfreeze them.
+- Inspect missing files with `media_missing`. Only relink a file the user identifies as the original. `song_recovery` lists crash copies. Ask before discarding unsaved work. Open an independent copy with `song_open` and `bypass_plugins=true` when troubleshooting an unavailable plug-in.

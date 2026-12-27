@@ -5,6 +5,7 @@
 
 #include "core/Edit.h"
 #include "engine/ClipAudio.h"
+#include "engine/Freeze.h"
 #include "engine/DeviceRack.h"
 #include "engine/Renderer.h"
 #include "engine/graph/PlanBuilder.h"
@@ -78,7 +79,7 @@ struct Engine::Impl final : private juce::AsyncUpdater, private juce::Timer {
         applySettings();
         playback.order(stopped({}, 0.0));
         start({}, {});                      // ready to be pumped, also when there will never be a device
-        rack.follow(doc.snapshot());
+        rack.follow(playbackProject(doc.snapshot()));
         rebuild();
         midi.setSink([this](const LiveMidi& m) {
             LiveEvent e;
@@ -127,7 +128,14 @@ struct Engine::Impl final : private juce::AsyncUpdater, private juce::Timer {
             load();
             return;
         }
-        rack.follow(change.after);
+        // A relink keeps the media id and all clip identities. Refresh cached sources nevertheless.
+        if (change.before->media.size() == change.after->media.size() &&
+            !std::equal(change.before->media.begin(), change.before->media.end(), change.after->media.begin(),
+                [](const Media& a, const Media& b) { return a.id == b.id && a.file == b.file; })) {
+            clips.clear();
+            builder.clear();
+        }
+        rack.follow(playbackProject(change.after));
         if (soundDiffers(*change.before, *change.after)) rebuild();
         // Times and tempo of the place where the song stands may be others now.
         if (auto order = playback.lastOrder(); !order.playing) {
@@ -150,7 +158,7 @@ struct Engine::Impl final : private juce::AsyncUpdater, private juce::Timer {
         rack.clear();
         clips.clear();
         builder.clear();
-        rack.follow(doc.snapshot());
+        rack.follow(playbackProject(doc.snapshot()));
         auto plan = build(playback.format().sampleRate);
         {
             const Playback::Pause pause(playback);
@@ -177,7 +185,7 @@ struct Engine::Impl final : private juce::AsyncUpdater, private juce::Timer {
     }
 
     std::unique_ptr<const Plan> build(double sampleRate) {
-        const ProjectPtr project = doc.snapshot();
+        const ProjectPtr project = playbackProject(doc.snapshot());
         PlanBuilder::Request r{*project, sampleRate};
         r.loop = true;
         r.chaseNotes = settings.chaseNotes;
@@ -621,7 +629,15 @@ std::uint32_t Engine::noteCounter(TrackId track) const noexcept {
 }
 
 // --------------------------------------------------------------------------------------- devices
-DeviceStatus Engine::deviceStatus(DeviceId device) const { return impl_->rack.status(device); }
+DeviceStatus Engine::deviceStatus(DeviceId device) const {
+    auto status = impl_->rack.status(device);
+    if (status.state == DeviceState::missing) {
+        const Track* owner = nullptr;
+        if (impl_->doc.project().findDevice(device, &owner) && owner->frozenMedia)
+            return {DeviceState::ready, "Frozen"};
+    }
+    return status;
+}
 
 std::vector<ParamSpec> Engine::deviceParams(DeviceId device) const {
     const auto slot = impl_->rack.slot(device);

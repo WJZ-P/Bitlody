@@ -54,3 +54,21 @@ TEST_CASE("what is shown is measured, not what is written", "[words]") {
     CHECK(quads(false) == 7);
     CHECK(quads(true) == 6);
 }
+
+TEST_CASE("names and paths keep their literal glyphs even while fitting a narrow label", "[words]") {
+    Resources r;
+    r.text.setWords(&WordTable::traditional());
+    const std::string path = "保存工程文件/音频轨道和插件.wav";
+    const float w = r.text.measureAsIs(fonts::body, "保存工程文件…");
+    CHECK(r.text.elide(fonts::body, path, w, true) == "保存工程文件…");
+    DrawList list;
+    list.reset(400, 100, 1.0f, Color(0, 0, 0));
+    Canvas c(list, r);
+    {
+        const ScopedVerbatim literal(c);
+        CHECK(c.measure(fonts::body, "这里没有内存") == r.text.measureAsIs(fonts::body, "这里没有内存"));
+        c.textIn(fonts::body, {0, 0, 300, 24}, "这里没有内存", Color(255, 255, 255));
+    }
+    CHECK(list.quads.size() == 6);
+    CHECK_FALSE(c.verbatim());
+}
