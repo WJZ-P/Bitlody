@@ -23,6 +23,8 @@
 
 ## ダウンロード
 
+[**正式版 v0.2.0 をダウンロード**](https://github.com/WJZ-P/Bitlody/releases/tag/v0.2.0) · 複数トラックのノート編集、録音の結合と部分的な速度調整、単旋律の採譜プレビュー、複数の復元ポイント、音色の試聴、トラックのフリーズに対応しました。下の表は最新のナイトリービルドです。
+
 | システム | ファイル |
 |---|---|
 | Windows 10 / 11（64ビット） | [インストーラー](https://github.com/WJZ-P/Bitlody/releases/download/nightly/Bitlody-windows-x64-setup.exe) · [インストール不要の.zip](https://github.com/WJZ-P/Bitlody/releases/download/nightly/Bitlody-windows-x64.zip) |

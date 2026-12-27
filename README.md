@@ -23,6 +23,8 @@
 
 ## 下载
 
+[**下载正式版 v0.2.0**](https://github.com/WJZ-P/Bitlody/releases/tag/v0.2.0) · 新增跨轨音符编辑、[录音拼接和局部变速](docs/AUDIO_EDITING.md)、[单旋律扒谱预览](docs/TRANSCRIPTION.md)、多代恢复、音色试听和乐器轨冻结。下表为持续更新的 nightly 构建。
+
 | 系统 | 文件 |
 |---|---|
 | Windows 10 / 11（64 位） | [安装程序](https://github.com/WJZ-P/Bitlody/releases/download/nightly/Bitlody-windows-x64-setup.exe) · [免安装压缩包](https://github.com/WJZ-P/Bitlody/releases/download/nightly/Bitlody-windows-x64.zip) |

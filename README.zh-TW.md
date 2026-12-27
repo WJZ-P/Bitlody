@@ -23,6 +23,8 @@
 
 ## 下載
 
+[**下載正式版 v0.2.0**](https://github.com/WJZ-P/Bitlody/releases/tag/v0.2.0) · 新增跨音軌編輯音符、錄音合併與局部變速、單旋律辨識預覽、多個復原點、音色試聽和音軌凍結。下表是持續更新的 nightly 版本。
+
 | 系統 | 檔案 |
 |---|---|
 | Windows 10 / 11（64 位元） | [安裝程式](https://github.com/WJZ-P/Bitlody/releases/download/nightly/Bitlody-windows-x64-setup.exe) · [免安裝壓縮檔](https://github.com/WJZ-P/Bitlody/releases/download/nightly/Bitlody-windows-x64.zip) |

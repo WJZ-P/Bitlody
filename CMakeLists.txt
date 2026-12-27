@@ -7,7 +7,7 @@ if(POLICY CMP0141)
     set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 endif()
 
-project(Bitlody VERSION 0.1.0 DESCRIPTION "AI-native digital audio workstation" LANGUAGES C CXX)
+project(Bitlody VERSION 0.2.0 DESCRIPTION "AI-native digital audio workstation" LANGUAGES C CXX)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
     message(FATAL_ERROR "Please configure into a separate folder, e.g.  cmake -B build")
