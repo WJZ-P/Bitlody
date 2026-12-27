@@ -23,7 +23,7 @@ Write the first half and let it answer with the second. You can see, hear and un
 
 ## Download
 
-[**Download v0.2.0**](https://github.com/WJZ-P/Bitlody/releases/tag/v0.2.0) for multi-track note editing, [audio joins and time anchors](docs/AUDIO_EDITING.md#audio-editing), melody transcription previews, recovery points, instrument previews and track freezing. The table below links to the latest nightly builds.
+[**Download v0.2.1**](https://github.com/WJZ-P/Bitlody/releases/tag/v0.2.1) for multi-track note editing, [audio joins and time anchors](docs/AUDIO_EDITING.md#audio-editing), melody transcription previews, recovery points, instrument previews and track freezing. The table below links to the latest nightly builds.
 
 | System | File |
 |---|---|

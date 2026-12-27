@@ -3,6 +3,7 @@
 #include "engine/Background.h"
 #include "engine/media/AudioFiles.h"
 #include "engine/media/Peaks.h"
+#include "engine/media/WorkingFolders.h"
 
 #include <juce_events/juce_events.h>
 
@@ -26,8 +27,6 @@ constexpr std::int64_t kMostRecentBytes = 256 << 20;    // decoded audio that no
 constexpr std::size_t kMostRecent = 32;
 constexpr std::size_t kMostOverviews = 1000;
 constexpr double kRetryAfter = 3.0, kCheckAfter = 2.0;  // seconds
-constexpr int kUnsavedDays = 14;                        // folders left behind by a crash are kept this long
-constexpr const char* kUnsavedPrefix = "Song-";
 constexpr const char* kArriving = "arriving.part";
 
 double now() noexcept { return juce::Time::getMillisecondCounterHiRes() * 0.001; }
@@ -98,11 +97,7 @@ struct MediaPool::Impl final : private juce::AsyncUpdater {
     // The folder is only created when something is put into it.
     bool createFolder(const juce::File& f) const {
         if (f.isDirectory()) return true;
-        if (isUnsaved(f)) {
-            const auto oldest = juce::Time::getCurrentTime() - juce::RelativeTime::days(kUnsavedDays);
-            for (const auto& other : root.findChildFiles(juce::File::findDirectories, false, juce::String(kUnsavedPrefix) + "*"))
-                if (other != f && other.getLastModificationTime() < oldest && !other.isSymbolicLink() && (!pool.neededForRecovery || !pool.neededForRecovery(other))) other.deleteRecursively();
-        }
+        if (isUnsaved(f)) sweepWorkingFolders(root, f, juce::Time::getCurrentTime(), pool.neededForRecovery);
         return f.createDirectory().wasOk();
     }
 
@@ -378,7 +373,12 @@ Result<juce::File> MediaPool::newWorkingFolder() {
 }
 void MediaPool::keepWorkingFolder() {
     const std::lock_guard lock(impl_->mutex);
-    if (impl_->isUnsaved(impl_->folder) && impl_->folder.isDirectory()) impl_->folder.setLastModificationTime(juce::Time::getCurrentTime());
+    if (!impl_->isUnsaved(impl_->folder) || !impl_->folder.isDirectory()) return;
+    // Setting the modification time of a directory may be unsupported on Windows.
+    // Touch an ordinary file in our own scratch folder instead.
+    const auto marker = impl_->folder.getChildFile(kLastUse);
+    if (!marker.existsAsFile()) (void)marker.create();
+    marker.setLastModificationTime(juce::Time::getCurrentTime());
 }
 bool MediaPool::isWorkingFolder() const {
     const std::lock_guard lock(impl_->mutex);

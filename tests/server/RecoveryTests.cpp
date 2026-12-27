@@ -1,5 +1,6 @@
 #include "Support.h"
 #include "api/Recovery.h"
+#include "engine/media/WorkingFolders.h"
 #include "core/ProjectJson.h"
 
 #include <string>
@@ -79,8 +80,10 @@ TEST_CASE("live recovery points are hidden and a crash folder survives the two-w
     const auto media = temp.folder.getChildFile("Unsaved").getChildFile("Song-old");
     REQUIRE(media.createDirectory());
     REQUIRE(media.getChildFile("take.wav").replaceWithText("untouched"));
-    const auto old = juce::Time::getCurrentTime() - juce::RelativeTime::days(25);
-    REQUIRE(media.setLastModificationTime(old));
+    const auto orphan = media.getSiblingFile("Song-orphan");
+    REQUIRE(orphan.createDirectory());
+    const auto active = media.getSiblingFile("Song-active");
+    REQUIRE(active.createDirectory());
     Project p = Project::createEmpty();
     Media m;
     m.id = p.makeId<MediaId>();
@@ -91,6 +94,17 @@ TEST_CASE("live recovery points are hidden and a crash folder survives the two-w
     CHECK(recovery::points(temp.folder).empty());
     recovery::markActive("autosave-old", false);
     CHECK(recovery::references(temp.folder, media));
+    // Advance the sweep clock for both folders. The orphan is a control that proves
+    // the expiry branch ran, regardless of platform folder timestamp support.
+    const auto future = juce::Time::getCurrentTime() + juce::RelativeTime::days(25);
+    auto& pool = app.session().engine().media();
+    const auto marker = active.getChildFile(engine::kLastUse);
+    REQUIRE(marker.create());
+    REQUIRE(marker.setLastModificationTime(future - juce::RelativeTime::days(1)));
+    engine::sweepWorkingFolders(media.getParentDirectory(), pool.folder(), future, pool.neededForRecovery);
+    CHECK_FALSE(orphan.exists());
+    CHECK(active.isDirectory());
+    REQUIRE(media.getChildFile("take.wav").existsAsFile());
     REQUIRE(app.ai("song_recover", {{"id", "autosave-old.1.bitlody"}}));
     CHECK(media.getChildFile("take.wav").loadFileAsString() == "untouched");
     CHECK(app.session().engine().media().fileOf(m) != media.getChildFile("take.wav"));
