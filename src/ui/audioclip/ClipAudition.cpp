@@ -2,6 +2,7 @@
 
 #include "api/ErrorText.h"
 #include "core/TempoMap.h"
+#include "engine/DryClip.h"
 #include "ui/Overlay.h"
 
 #include <algorithm>
@@ -11,22 +12,6 @@
 namespace bitlody::ui::audioclip {
 
 namespace {
-
-// A song with nothing but this clip in it.
-ProjectPtr songWith(const Project& song, Clip clip) {
-    auto alone = std::make_shared<Project>(Project::createEmpty());
-    alone->tempo = song.tempo;
-    alone->meters = song.meters;
-    alone->nextId = song.nextId;                            // the ids of the clip and its file are taken
-    if (const Media* media = song.findMedia(clip.audio.media)) alone->media.push_back(*media);
-    clip.muted = false;
-    Track track;
-    track.id = alone->makeId<TrackId>();
-    track.type = TrackType::audio;
-    track.clips.emplace_back(std::move(clip));
-    alone->tracks.emplace_back(std::move(track));
-    return alone;
-}
 
 auto soundOf(const Clip& c) {
     const AudioContent& a = c.audio;
@@ -58,7 +43,7 @@ void ClipAudition::play(const Project& song, const Clip& clip, Tick start, Tick 
     forgetFile();
     recipe_ = std::move(wanted);
     RenderRequest request;
-    request.project = songWith(song, clip);
+    request.project = dryClipSong(song, clip);
     request.start = start;
     request.end = end;
     request.tailSeconds = 0.0;
